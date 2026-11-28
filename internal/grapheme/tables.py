@@ -7,6 +7,7 @@ import struct
 
 ROOT = Path(__file__).resolve().parent
 SOURCES = {
+    "Scripts.txt": "9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf",
     "GraphemeBreakProperty.txt": "d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89",
     "emoji-data.txt": "2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b",
     "DerivedCoreProperties.txt": "24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08",
@@ -16,6 +17,7 @@ SOURCES = {
     "GraphemeBreakTest.txt": "e2d134d2c52919bace503ebb6a551c1855fe1a1faec18478c78fff254a1793ec",
 }
 OUTPUTS = {
+    "han.bin": "2eff84e40272c0b437a61db3d2f96fcea1b875feab1bfcb2da9c035d50f4fa99",
     "properties.bin": "1d0b56a4b4c9dcbbf0e6226a06cdd51ab04828ebef483fd2a20561f2b982b107",
     "ivs.bin": "f2e833437e99747dbff248aa5ce7d4046895be5817d336fd9acdf28d946f29c7",
     "testdata/GraphemeBreakTest.txt": SOURCES["GraphemeBreakTest.txt"],
@@ -74,7 +76,12 @@ def compile_tables(directory):
         if not props[base] & 128 or not 0xE0100 <= selector <= 0xE01EF:
             raise ValueError(f"Invalid IVS in source: {field}")
         keys.add(base << 8 | (selector - 0xE0100))
-    return {"properties.bin": ranges, "ivs.bin": b"".join(struct.pack(">I", k) for k in sorted(keys)),
+    han = bytearray()
+    for field, script in records(source["Scripts.txt"]):
+        if script == "Han":
+            bounds = [int(x, 16) for x in field.split("..")]
+            han.extend(struct.pack(">II", bounds[0], bounds[-1]))
+    return {"han.bin": han, "properties.bin": ranges, "ivs.bin": b"".join(struct.pack(">I", k) for k in sorted(keys)),
             "testdata/GraphemeBreakTest.txt": source["GraphemeBreakTest.txt"]}
 
 

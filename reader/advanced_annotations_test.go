@@ -140,3 +140,19 @@ func TestKuntenRubyBaseEligibility(t *testing.T) {
 		}
 	}
 }
+
+func TestKuntenUnicode17Ideographs(t *testing.T) {
+	for _, glyph := range []string{"\U0002EBF0", "\U000323B0"} {
+		for _, base := range []string{glyph, "｜A" + glyph + "《よみ》"} {
+			input := base + "［＃（" + glyph + "）］［＃レ］"
+			d, ds, err := Read(context.Background(), strings.NewReader(input), "aozora")
+			if err != nil || len(ds) != 0 {
+				t.Fatalf("%s: %v %v", input, err, ds)
+			}
+			nodes := d.Blocks[0].Inlines
+			if len(nodes) != 1 || nodes[0].Type != "kanbun" || nodes[0].Reading != glyph || nodes[0].Text != "レ" || len(nodes[0].Children) != 1 || nodes[0].Children[0].Span.End != len(base) {
+				t.Fatalf("%s: %+v", input, nodes)
+			}
+		}
+	}
+}

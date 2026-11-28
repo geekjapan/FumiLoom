@@ -377,6 +377,7 @@ func (p *parser) publishInlines(ctx context.Context, d *document.Document, b *do
 		}
 		body := annotation(n)
 		if style := pairs[i]; style != 0 {
+			active ^= style
 			if style == combine || style == warichu {
 				if !strings.HasSuffix(body, "終わり") {
 					scopes = append(scopes, scope{len(out), n.Span})
@@ -403,7 +404,6 @@ func (p *parser) publishInlines(ctx context.Context, d *document.Document, b *do
 					insideWarichu = !insideWarichu
 				}
 			} else {
-				active ^= style
 				*marks = append(*marks, n.Span)
 			}
 			handled[n.Span] = true
@@ -415,7 +415,7 @@ func (p *parser) publishInlines(ctx context.Context, d *document.Document, b *do
 			handled[n.Span] = true
 		}
 		if target, style := reference(body); style != 0 {
-			if !split[i] && p.applyReference(&out, start, target, style, n.Span) {
+			if active&style == 0 && !split[i] && p.applyReference(&out, start, target, style, n.Span) {
 				handled[n.Span] = true
 				last := out[len(out)-1]
 				if last.Type != "group" || len(last.Marks) == 0 || last.Marks[len(last.Marks)-1] != n.Span {
@@ -425,7 +425,9 @@ func (p *parser) publishInlines(ctx context.Context, d *document.Document, b *do
 				continue
 			}
 			problems[n.Span] = "reference needs one adjacent match with intact ruby bases"
-			if style == combine {
+			if active&style != 0 {
+				problems[n.Span] = "reference repeats the style of its enclosing range"
+			} else if style == combine {
 				problems[n.Span] = "combined text needs a unique adjacent match with intact graphemes and ruby bases"
 			}
 		} else if styleNames[strings.TrimSuffix(body, "終わり")] != 0 {
@@ -443,8 +445,8 @@ func (p *parser) publishInlines(ctx context.Context, d *document.Document, b *do
 		} else if strings.HasSuffix(body, "）入る") {
 			problems[n.Span] = "image annotation needs a description and valid optional dimensions"
 		}
-		if active != 0 && n.Type != "break" {
-			applyStyle(&n, active)
+		if leafStyle := active &^ (combine | warichu); leafStyle != 0 && n.Type != "break" {
+			applyStyle(&n, leafStyle)
 		}
 		out = append(out, n)
 		if n.Type != "text" && n.Type != "ruby" {

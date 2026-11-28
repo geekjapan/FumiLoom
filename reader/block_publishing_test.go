@@ -86,7 +86,7 @@ func TestPublishingEncodedBoundary(t *testing.T) {
 }
 
 func FuzzPublishingRead(f *testing.F) {
-	for _, s := range []string{"［＃ここから地付き］\n甲\n［＃ここで地付き終わり］", "［＃ここから横組み］\n［＃ここから１字下げ］\n芽\n［＃ここで横組み終わり］", "雨\n［＃改ページ］\n港", "［＃地から２字上げ］小舟《こぶね》［＃「小舟」に傍点］", "［＃挿絵（img/sea.png）入る］"} {
+	for _, s := range []string{"［＃ここから地付き］\n甲\n［＃ここで地付き終わり］", "［＃ここから横組み］\n［＃ここから１字下げ］\n芽\n［＃ここで横組み終わり］", "雨\n［＃改ページ］\n港", "［＃地から２字上げ］小舟《こぶね》［＃「小舟」に傍点］", "［＃挿絵（img/sea.png）入る］", "※［＃字、U+0061］《えー》\u0301", "※［＃字、U+845B］《かずら》\U000e0100", "［＃縦中横］1［＃「1」は縦中横］［＃縦中横終わり］"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {

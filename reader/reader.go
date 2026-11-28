@@ -361,7 +361,7 @@ func implicitBase(s string) int {
 		r, _ := utf8.DecodeRuneInString(s[i:])
 		var current *unicode.RangeTable
 		switch {
-		case unicode.Is(unicode.Han, r) || strings.ContainsRune("仝々〆〇ヶ", r):
+		case grapheme.IsIdeograph(r) || strings.ContainsRune("仝々〆〇ヶ", r):
 			current = unicode.Han
 		case unicode.Is(unicode.Hiragana, r):
 			current = unicode.Hiragana
@@ -445,7 +445,7 @@ func (p *parser) implicitChildren(b *document.Block, at int) []document.Inline {
 				break
 			}
 			r, _ := utf8.DecodeRuneInString(n.Text[split:])
-			if !unicode.Is(unicode.Han, r) && !strings.ContainsRune("仝々〆〇ヶ", r) {
+			if !grapheme.IsIdeograph(r) && !strings.ContainsRune("仝々〆〇ヶ", r) {
 				break
 			}
 			if split > 0 {
@@ -489,7 +489,7 @@ func (p *parser) parseLine(ctx context.Context, b *document.Block, line string, 
 				if value != "" && !dividesCluster(node.Text, line[n:]) {
 					node.Type, node.Reading = "ruby", value
 					r, _ := utf8.DecodeRuneInString(node.Text)
-					if len(b.Inlines) > 0 && b.Inlines[len(b.Inlines)-1].Type == "gaiji" && (unicode.Is(unicode.Han, r) || strings.ContainsRune("仝々〆〇ヶ", r)) {
+					if len(b.Inlines) > 0 && b.Inlines[len(b.Inlines)-1].Type == "gaiji" && (grapheme.IsIdeograph(r) || strings.ContainsRune("仝々〆〇ヶ", r)) {
 						node.Children = p.implicitChildren(b, offset)
 						node.Children = append(node.Children, document.Inline{Type: "text", Text: node.Text, Span: p.span(offset, offset+len(node.Text))})
 						node.Text = ""
@@ -572,9 +572,13 @@ func (p *parser) parseLine(ctx context.Context, b *document.Block, line string, 
 				if value != "" {
 					code, msg = "unsupported-ruby", "reading without an eligible base"
 					if len(b.Inlines) > 0 && b.Inlines[len(b.Inlines)-1].Type == "gaiji" && b.Inlines[len(b.Inlines)-1].Span.End == p.source.Offset(offset) {
-						node.Children = p.implicitChildren(b, offset)
-						node.Type, node.Reading, code = "ruby", value, ""
-						node.Marks = []document.Span{p.span(offset, offset+len("《")), p.span(offset+n-len("》"), offset+n)}
+						if dividesCluster(b.Inlines[len(b.Inlines)-1].PlainText(), line[n:]) {
+							code, msg = "malformed-ruby", "implicit ruby would split an extended grapheme"
+						} else {
+							node.Children = p.implicitChildren(b, offset)
+							node.Type, node.Reading, code = "ruby", value, ""
+							node.Marks = []document.Span{p.span(offset, offset+len("《")), p.span(offset+n-len("》"), offset+n)}
+						}
 					}
 
 				}

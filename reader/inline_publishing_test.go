@@ -135,6 +135,7 @@ func TestCompoundRubyBases(t *testing.T) {
 		childTypes    []string
 	}{
 		{"波の峰" + star + "川《ほし》", "波の", []string{"text", "gaiji", "text"}},
+		{"波の\U0002EBF0" + star + "\U000323B0《ほし》", "波の", []string{"text", "gaiji", "text"}},
 		{"波の峰" + star + "《ほし》", "波の", []string{"text", "gaiji"}},
 		{"｜港" + star + "《ほし》", "", []string{"text", "gaiji"}},
 		{"｜" + star + star + "《ほし》", "", []string{"gaiji", "gaiji"}},
@@ -274,6 +275,46 @@ func TestWarichuBreakInsideCombinedText(t *testing.T) {
 		note := w.Children[index]
 		if note.Type != "unknown" || !strings.Contains(note.Text, "縦中横") || note.Text != input[note.Span.Start:note.Span.End] || ds[i].Code != "invalid-publishing-annotation" || ds[i].Span != note.Span {
 			t.Fatal(note, ds)
+		}
+	}
+}
+
+func TestImplicitGaijiRubyKeepsSplitGraphemeLiteral(t *testing.T) {
+	for _, tc := range []struct{ base, tail string }{
+		{"※［＃字、U+0061］", "\u0301"},
+		{"※［＃字、U+845B］", "\U000E0100"},
+	} {
+		const reading = "《えー》"
+		d, ds, err := Read(t.Context(), strings.NewReader(tc.base+reading+tc.tail), "aozora")
+		if err != nil || len(ds) == 0 || ds[0].Code != "malformed-ruby" {
+			t.Fatal(tc, ds, err)
+		}
+		nodes := d.Blocks[0].Inlines
+		if len(nodes) != 3 || nodes[0].Gaiji.Raw != tc.base || nodes[1].Type != "unknown" || nodes[1].Text != reading || nodes[1].Span != (document.Span{Start: len(tc.base), End: len(tc.base + reading)}) || ds[0].Span != nodes[1].Span || nodes[2].Text != tc.tail {
+			t.Fatal(tc, nodes, ds)
+		}
+	}
+}
+
+func TestRangeAndReferenceDuplicate(t *testing.T) {
+	for _, tc := range []struct{ name, prep string }{{"太字", "は"}, {"横組み", "は"}, {"傍点", "に"}, {"縦中横", "は"}} {
+		note := "［＃「光」" + tc.prep + tc.name + "］"
+		input := "［＃" + tc.name + "］光" + note + "［＃" + tc.name + "終わり］"
+		d, ds, err := Read(t.Context(), strings.NewReader(input), "aozora")
+		if err != nil || len(ds) != 1 || ds[0].Code != "invalid-publishing-annotation" || input[ds[0].Span.Start:ds[0].Span.End] != note {
+			t.Fatal(tc, ds, err)
+		}
+		nodes := d.Blocks[0].Inlines
+		if tc.name == "縦中横" {
+			if nodes[0].Layout == nil || !nodes[0].Layout.Combine {
+				t.Fatal(nodes)
+			}
+			nodes = nodes[0].Children
+		} else if nodes[0].Layout == nil {
+			t.Fatal(nodes)
+		}
+		if len(nodes) != 2 || nodes[1].Type != "unknown" || nodes[1].Text != note || nodes[1].Span != ds[0].Span {
+			t.Fatal(tc, nodes)
 		}
 	}
 }

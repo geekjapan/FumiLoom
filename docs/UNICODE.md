@@ -4,12 +4,15 @@
 
 補助異体字セレクター U+E0100–U+E01EF の直前に Ideographic 属性を持ち、正準分解・互換分解を持たない文字がある場合、固定した IVD で二文字の組を照合する。収載された組は `registered`、収載されていない組は `unregistered` として双方の文字を返す。それ以外は `misplaced` としてセレクター自体を返す。結合文字を飛ばして別の基底に結び付ける処理はしない。U+FE00–U+FE0F は書記素境界判定の対象で、IVD の登録照合対象外。フォントにおける字形の有無は判定しない。[UTS #37 改訂 16](https://www.unicode.org/reports/tr37/tr37-16.html)
 
+ルビや訓点に用いる漢字の分類は Unicode 17.0.0 の Script=Han を使う。拡張 I・J や互換漢字を含む。Tangut・Nüshu は別の Script に属する。IVS の基底条件とは独立に判定する。
+
 ## 原資料ごとの評価
 
 Unicode のデータ利用条件は `Public/` および `ivd/data/` 配下のコンピューターデータを対象に、個別の指定がある場合を除いて Unicode License v3 を適用する。下表の各ファイルのヘッダーと掲載元の条件を確認し、各用途で同ライセンスに基づいて同梱する。UCD と emoji-data の著作権表示は © 2025 Unicode, Inc.、IVD_Sequences は Copyright 2006–2026 Unicode, Inc.。許諾は著作権・許諾表示の保持を条件に改変・再配布を認める。配布時は関連文書に [許諾全文](../internal/decode/UNICODE-LICENSE.txt) を含める。規格の本文、字形図版、コレクションのフォントは収録対象外。[Terms of Use](https://www.unicode.org/copyright.html)・[Unicode License v3](https://www.unicode.org/license.txt)
 
 | 原資料 | 本件に使う内容と収録形態 | 原ファイル SHA-256 |
 | --- | --- | --- |
+| [Scripts.txt](https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt) | Script=Han。ルビ・訓点対象の漢字判定に使う範囲だけを収録 | `9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf` |
 | [GraphemeBreakProperty.txt](https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakProperty.txt) | Grapheme_Cluster_Break。GB3–9b・12–13 の分類だけを生成表に収録 | `d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89` |
 | [emoji-data.txt](https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt) | Extended_Pictographic。GB11 用のビットを収録 | `2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b` |
 | [DerivedCoreProperties.txt](https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt) | Indic_Conjunct_Break。GB9c 用の分類を収録 | `24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08` |
@@ -20,7 +23,7 @@ Unicode のデータ利用条件は `Public/` および `ivd/data/` 配下のコ
 
 ## 再生成と照合
 
-表にリンクした原ファイル七点をそのファイル名で同一ディレクトリに保存する。生成スクリプトは原ファイルの SHA-256 を照合し、生成結果の SHA-256 も照合してから書き出す。生成・通常変換・試験はネットワーク接続不要。
+表にリンクした原ファイル八点をそのファイル名で同一ディレクトリに保存する。生成スクリプトは原ファイルの SHA-256 を照合し、生成結果の SHA-256 も照合してから書き出す。生成・通常変換・試験はネットワーク接続不要。
 
 ```sh
 python3 internal/grapheme/tables.py --rebuild-from /path/to/unicode-inputs
@@ -30,6 +33,7 @@ go test ./internal/grapheme
 
 | 同梱生成物 | 内容 | SHA-256 |
 | --- | --- | --- |
+| han.bin | Script=Han の範囲の始点・終点をビッグエンディアン 32 ビットで格納 | `2eff84e40272c0b437a61db3d2f96fcea1b875feab1bfcb2da9c035d50f4fa99` |
 | properties.bin | GCB、Extended_Pictographic、InCB、分解のない Ideographic を 1 バイトに格納。同値区間の最終コードポイントをビッグエンディアン 32 ビットで前置 | `1d0b56a4b4c9dcbbf0e6226a06cdd51ab04828ebef483fd2a20561f2b982b107` |
 | ivs.bin | 基底を上位 24 ビット、セレクターの U+E0100 からの差を下位 8 ビットに格納した昇順の 29,642 組 | `f2e833437e99747dbff248aa5ce7d4046895be5817d336fd9acdf28d946f29c7` |
 

@@ -106,3 +106,16 @@ func FuzzGrapheme(f *testing.F) {
 		}
 	})
 }
+
+func TestIsIdeograph(t *testing.T) {
+	for _, r := range []rune{'葛', 0x2EBF0, 0x323B0, 0x33479, 0xF900, 0x2F800} {
+		if !IsIdeograph(r) {
+			t.Errorf("%U: expected Han", r)
+		}
+	}
+	for _, r := range []rune{'A', 0x2EE5E, 0x3347A, 0x17000, 0x1B170, -1} {
+		if IsIdeograph(r) {
+			t.Errorf("%U: unexpected Han", r)
+		}
+	}
+}

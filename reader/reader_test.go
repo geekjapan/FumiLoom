@@ -224,7 +224,7 @@ func FuzzRead(f *testing.F) {
 
 func TestImplicitBases(t *testing.T) {
 	for _, tc := range []struct{ prefix, base string }{
-		{"山の", "仝々〆〇ヶ丘"}, {"蓮", "ひらがな"}, {"かな", "ミラー"}, {"霧 ", "Lamp"}, {"語", "Ｆｕｍｉ"}, {"波", "ｶﾞﾗｽ"}, {"波", "カ\u3099ラス"}, {"星", "e\u0301clair"}, {"谷の", "𠮷野"}, {"星の", "湖"},
+		{"山の", "仝々〆〇ヶ丘"}, {"蓮", "ひらがな"}, {"かな", "ミラー"}, {"霧 ", "Lamp"}, {"語", "Ｆｕｍｉ"}, {"波", "ｶﾞﾗｽ"}, {"波", "カ\u3099ラス"}, {"星", "e\u0301clair"}, {"谷の", "𠮷野"}, {"谷の", "\U0002EBF0野"}, {"谷の", "\U000323B0野"}, {"星の", "湖"},
 	} {
 		src := tc.prefix + tc.base + "《印》港《みなと》"
 		d, w, err := Read(context.Background(), strings.NewReader(src), "aozora")

@@ -80,8 +80,9 @@ func kunten(body string) (mark, reading string) {
 	}
 	body, ok = strings.CutSuffix(body, "）")
 	first, _ := utf8.DecodeRuneInString(body)
-	if ok && unicode.In(first, unicode.Han, unicode.Hiragana, unicode.Katakana) && strings.IndexFunc(body, func(r rune) bool {
-		return !unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana) && r != 'ー' && !unicode.IsMark(r)
+	isBase := func(r rune) bool { return grapheme.IsIdeograph(r) || unicode.In(r, unicode.Hiragana, unicode.Katakana) }
+	if ok && isBase(first) && strings.IndexFunc(body, func(r rune) bool {
+		return !isBase(r) && r != 'ー' && !unicode.IsMark(r)
 	}) < 0 {
 		return "", body
 	}
@@ -92,7 +93,7 @@ func hasKuntenBase(n document.Inline) bool {
 	if n.Type == "gaiji" {
 		return true
 	}
-	if (n.Type == "text" || n.Type == "ruby") && strings.ContainsFunc(n.Text, func(r rune) bool { return unicode.Is(unicode.Han, r) }) {
+	if (n.Type == "text" || n.Type == "ruby") && strings.ContainsFunc(n.Text, grapheme.IsIdeograph) {
 		return true
 	}
 	for _, child := range n.Children {
@@ -118,7 +119,7 @@ func (p *parser) kuntenBase(base document.Inline) (head, child document.Inline, 
 			start = i
 		}
 		r, _ := utf8.DecodeRuneInString(text[start:])
-		if !unicode.Is(unicode.Han, r) {
+		if !grapheme.IsIdeograph(r) {
 			break
 		}
 		if start != 0 {

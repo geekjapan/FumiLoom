@@ -12,6 +12,9 @@ import (
 //go:embed properties.bin
 var properties []byte
 
+//go:embed han.bin
+var han []byte
+
 //go:embed ivs.bin
 var ivs []byte
 
@@ -39,6 +42,14 @@ const (
 	linker          = 3 << 5
 	ideographicBase = 128
 )
+
+// IsIdeograph reports membership of Unicode 17's Han script for annotations.
+func IsIdeograph(r rune) bool {
+	i := sort.Search(len(han)/8, func(i int) bool {
+		return binary.BigEndian.Uint32(han[8*i+4:]) >= uint32(r)
+	})
+	return i < len(han)/8 && binary.BigEndian.Uint32(han[8*i:]) <= uint32(r)
+}
 
 func property(r rune) byte {
 	if r < 128 {
