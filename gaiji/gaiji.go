@@ -14,6 +14,7 @@ import (
 	"github.com/geekjapan/FumiLoom/internal/grapheme"
 )
 
+var sourceLocation = regexp.MustCompile("^[0-9]+-(本文|脚注)-[0-9]+$")
 var point = regexp.MustCompile("^U[+]([0-9a-fA-F]{4,6})$")
 var coordinate = regexp.MustCompile("^([12])-([0-9]{1,2})-([0-9]{1,2})$")
 
@@ -63,7 +64,7 @@ func Parse(body, raw string) *document.Gaiji {
 			}
 		}
 		if strings.HasPrefix(code, "U+") || level ||
-			(len(field) > 0 && field[0] >= '0' && field[0] <= '9' && strings.Count(field, "-") == 2 && !strings.ContainsAny(field, "上中下一二三四五六七八九十")) {
+			(len(field) > 0 && field[0] >= '0' && field[0] <= '9' && strings.Count(field, "-") == 2 && !strings.ContainsAny(field, "上中下一二三四五六七八九十") && !sourceLocation.MatchString(field)) {
 			if codes.Len() > 0 {
 				codes.WriteString("、")
 			}

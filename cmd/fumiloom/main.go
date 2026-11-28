@@ -248,8 +248,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	convert := func(w io.Writer) error {
 		diagnostics, err := fumiloom.Convert(ctx, input, w, opts)
 		// The final context error is reported after temporary output cleanup.
-		if n := len(diagnostics); n > 0 && diagnostics[n-1].Code == contextio.ErrorCode(err) {
-			diagnostics = diagnostics[:n-1]
+		if code := contextio.ErrorCode(err); code != "" && len(diagnostics) > 0 && diagnostics[len(diagnostics)-1].Code == code {
+			diagnostics = diagnostics[:len(diagnostics)-1]
 		}
 		return reportDiagnostics(stderr, *diagnosticsFormat, diagnostics, err)
 	}
