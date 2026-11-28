@@ -218,3 +218,33 @@ func TestBatchFailFastStopsInFlight(t *testing.T) {
 		t.Fatalf("temporary files remain: %v, %v", entries, err)
 	}
 }
+
+func TestBatchOptionsRejectedBeforePublication(t *testing.T) {
+	src, out := t.TempDir(), t.TempDir()
+	valid := batchFile(t, src, "a.txt", "海", Options{To: "html"})
+	for _, opts := range []Options{
+		{To: "html", WritingMode: "diagonal"}, {To: "html", Language: "!"}, {To: "html", Authors: []string{" "}},
+		{To: "html", Modified: "2024-00-01T00:00:00Z"}, {To: "html", Transforms: []Transform{nil}},
+	} {
+		jobs := []BatchJob{valid, {Input: filepath.Join(src, "missing.txt"), Options: opts}}
+		report, err := Batch(t.Context(), jobs, BatchOptions{OutputDir: out})
+		if !errors.Is(err, ErrInvalidOptions) || report != nil {
+			t.Fatalf("options %+v: %v %v", opts, report, err)
+		}
+		if entries, err := os.ReadDir(out); err != nil || len(entries) != 0 {
+			t.Fatalf("invalid plan committed output: %v %v", entries, err)
+		}
+	}
+}
+
+func TestBatchOptionErrorPriority(t *testing.T) {
+	jobs := []BatchJob{batchFile(t, t.TempDir(), "note.md", "# one", Options{To: "html", Transforms: []Transform{
+		func(context.Context, *document.Document) ([]document.Diagnostic, error) {
+			return nil, errors.Join(ErrInvalidOptions, document.ErrInvalid)
+		},
+	}})}
+	results, err := Batch(t.Context(), jobs, BatchOptions{OutputDir: t.TempDir()})
+	if !errors.Is(err, ErrBatchJobs) || len(results) != 1 || results[0].ErrorCode != "invalid-options" {
+		t.Fatalf("%v %v", results, err)
+	}
+}

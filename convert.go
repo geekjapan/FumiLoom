@@ -109,6 +109,31 @@ func (opts Options) ValidateFormats() error {
 	return nil
 }
 
+// Validate checks explicit settings without opening an input or calling a transform.
+func (opts Options) Validate() error {
+	if err := opts.ValidateFormats(); err != nil {
+		return err
+	}
+	if !gaiji.ValidPolicy(opts.GaijiPolicy) {
+		return fmt.Errorf("%w: unsupported gaiji policy %q", ErrInvalidOptions, opts.GaijiPolicy)
+	}
+	if mode := opts.WritingMode; mode != "" && mode != "horizontal" && mode != "vertical" {
+		return fmt.Errorf("%w: unsupported writing mode %q", ErrInvalidOptions, mode)
+	}
+	for _, transform := range opts.Transforms {
+		if transform == nil {
+			return fmt.Errorf("%w: nil transform", ErrInvalidOptions)
+		}
+	}
+	if opts.Title != "" || opts.Language != "" || opts.Authors != nil || opts.Identifier != "" || opts.Modified != "" {
+		// Supply the smallest valid inherited title and language until the reader supplies its metadata.
+		if err := opts.applyMetadata(&document.Metadata{Title: "x", Language: "ja"}); err != nil {
+			return fmt.Errorf("%w: %w", ErrInvalidOptions, err)
+		}
+	}
+	return nil
+}
+
 // Convert borrows the streams. The caller controls their lifetime and commits
 // file output only after success. A failed stream write can leave a prefix.
 func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]document.Diagnostic, error) {
@@ -123,16 +148,10 @@ func convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if err := opts.ValidateFormats(); err != nil {
+	if err := opts.Validate(); err != nil {
 		return nil, err
 	}
-	if !gaiji.ValidPolicy(opts.GaijiPolicy) {
-		return nil, fmt.Errorf("%w: unsupported gaiji policy %q", ErrInvalidOptions, opts.GaijiPolicy)
-	}
 	mode := opts.WritingMode
-	if mode != "" && mode != "horizontal" && mode != "vertical" {
-		return nil, fmt.Errorf("%w: unsupported writing mode %q", ErrInvalidOptions, mode)
-	}
 	if r == nil || (opts.To != "" && w == nil) {
 		return nil, fmt.Errorf("missing conversion stream")
 	}
@@ -224,7 +243,7 @@ func convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 			return ds, err
 		}
 		if apply == nil {
-			return ds, fmt.Errorf("nil transform")
+			return ds, fmt.Errorf("%w: nil transform", ErrInvalidOptions)
 		}
 		extra, err := apply(ctx, d)
 		addDiagnostics(extra)

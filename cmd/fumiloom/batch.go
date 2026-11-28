@@ -27,7 +27,7 @@ func runBatch(ctx context.Context, stdout, stderr io.Writer, inputs []string, op
 		options.GaijiMap, err = gaiji.Load(ctx, f)
 		if err != nil {
 			fmt.Fprintln(stderr, err)
-			return 2
+			return mapExitCode(err)
 		}
 	}
 	if resourceDir != "" {

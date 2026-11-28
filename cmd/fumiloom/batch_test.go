@@ -2,12 +2,15 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"github.com/geekjapan/FumiLoom/gaiji"
 	"io"
 	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
+	"testing/iotest"
 
 	"github.com/geekjapan/FumiLoom"
 )
@@ -81,5 +84,39 @@ func TestPinnedOutputParent(t *testing.T) {
 	}
 	if st, err := os.Stat(original); err != nil || !st.IsDir() {
 		t.Fatalf("replacement parent changed: %v", err)
+	}
+}
+
+func TestBatchOptionExitCodes(t *testing.T) {
+	src, out := t.TempDir(), t.TempDir()
+	input := filepath.Join(src, "one.md")
+	if err := os.WriteFile(input, []byte("# One"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	mapping := filepath.Join(src, "invalid.tsv")
+	if err := os.WriteFile(mapping, []byte("not a map"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		args []string
+		want int
+	}{
+		{[]string{"--writing-mode", "diagonal"}, 2}, {[]string{"--language", "!"}, 2},
+		{[]string{"--gaiji-map", mapping}, 2}, {[]string{"--gaiji-map", filepath.Join(src, "absent.tsv")}, 1},
+	} {
+		args := append([]string{"batch", "--output-dir", out, "--to", "html"}, tc.args...)
+		var json bytes.Buffer
+		if got := run(t.Context(), append(args, input), &json, io.Discard); got != tc.want || json.Len() != 0 {
+			t.Fatalf("%v returned %d report %s", args, got, json.Bytes())
+		}
+	}
+}
+
+func TestMapReadFailureIsExecutionError(t *testing.T) {
+	for _, cause := range []error{io.ErrUnexpectedEOF, context.Canceled, context.DeadlineExceeded} {
+		_, err := gaiji.Load(t.Context(), iotest.ErrReader(cause))
+		if err == nil || mapExitCode(err) != 1 {
+			t.Fatalf("%v classified as invalid map: %v", cause, err)
+		}
 	}
 }

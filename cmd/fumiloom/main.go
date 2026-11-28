@@ -179,7 +179,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		}
 		return runBatch(ctx, stdout, stderr, inputs, opts, batch, resourceRoot, mapFile)
 	}
-	if err := opts.ValidateFormats(); err != nil {
+	if err := opts.Validate(); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
@@ -187,7 +187,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "--resource-root cannot be used with archives")
 		return 2
 	}
-	if !gaiji.ValidPolicy(opts.GaijiPolicy) || len(inputs) != 1 || inputs[0] == "" ||
+	if len(inputs) != 1 || inputs[0] == "" ||
 		(*diagnosticsFormat != "text" && *diagnosticsFormat != "json") ||
 		(command == "inspect" && opts.To != "json") ||
 		(command == "convert" && (output == "" || opts.To == "")) {
@@ -270,6 +270,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return operationError(err)
 	}
 	return 0
+}
+
+func mapExitCode(err error) int {
+	if errors.Is(err, gaiji.ErrInvalidMap) {
+		return 2
+	}
+	return 1
 }
 
 func reportDiagnostics(stderr io.Writer, format string, diagnostics []document.Diagnostic, err error) error {

@@ -169,7 +169,7 @@ func Batch(ctx context.Context, jobs []BatchJob, cfg BatchOptions) ([]JobResult,
 		if j.Options.To == "" {
 			return nil, fmt.Errorf("%w: missing output format at job %d", ErrInvalidOptions, i)
 		}
-		if err := j.Options.ValidateFormats(); err != nil {
+		if err := j.Options.Validate(); err != nil {
 			return nil, err
 		}
 		stem := strings.TrimSuffix(base, ext)
@@ -282,10 +282,10 @@ func runBatchJobs(parent context.Context, results []JobResult, workers int, fail
 					r.ErrorCode = "io-failure"
 					if errors.Is(err, ErrStrictWarning) {
 						r.ErrorCode = "strict-warning"
-					} else if errors.Is(err, document.ErrInvalid) {
-						r.ErrorCode = "invalid-document"
 					} else if errors.Is(err, ErrInvalidOptions) {
 						r.ErrorCode = "invalid-options"
+					} else if errors.Is(err, document.ErrInvalid) {
+						r.ErrorCode = "invalid-document"
 					} else if errors.Is(err, os.ErrExist) {
 						r.ErrorCode = "destination-exists"
 					}
