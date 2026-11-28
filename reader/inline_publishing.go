@@ -2,13 +2,16 @@
 package reader
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/internal/grapheme"
 )
 
 type inlineStyle uint8
@@ -18,9 +21,10 @@ const (
 	dots
 	bold
 	horizontal
+	warichu
 )
 
-var styleNames = map[string]inlineStyle{"縦中横": combine, "傍点": dots, "太字": bold, "横組み": horizontal}
+var styleNames = map[string]inlineStyle{"縦中横": combine, "傍点": dots, "太字": bold, "横組み": horizontal, "割り注": warichu}
 
 func applyStyle(node *document.Inline, style inlineStyle) {
 	layout := document.InlineLayout{}
@@ -49,7 +53,40 @@ func annotation(n document.Inline) string {
 	return ""
 }
 
-func pairedStyles(nodes []document.Inline) map[int]inlineStyle {
+// Project candidate markers onto the visible text to test both ends of a
+// range, including a combining character immediately after its closing note.
+func splitClusterMarkers(nodes []document.Inline) map[int]bool {
+	type markerPos struct{ node, offset int }
+	var text strings.Builder
+	var marks []markerPos
+	for i, n := range nodes {
+		body := annotation(n)
+		_, style := reference(body)
+		if style != 0 || styleNames[strings.TrimSuffix(body, "終わり")] != 0 {
+			marks = append(marks, markerPos{i, text.Len()})
+		} else {
+			text.WriteString(n.PlainText())
+		}
+	}
+	var invalid map[int]bool
+	for start, end := range grapheme.Clusters(text.String()) {
+		for len(marks) > 0 && marks[0].offset < end {
+			if marks[0].offset > start {
+				if invalid == nil {
+					invalid = map[int]bool{}
+				}
+				invalid[marks[0].node] = true
+			}
+			marks = marks[1:]
+		}
+		if len(marks) == 0 {
+			break
+		}
+	}
+	return invalid
+}
+
+func pairedStyles(nodes []document.Inline, split map[int]bool) map[int]inlineStyle {
 	var stack []inlineStyle
 	var markers []int
 	active := map[inlineStyle]int{}
@@ -89,6 +126,9 @@ func pairedStyles(nodes []document.Inline) map[int]inlineStyle {
 			stack = stack[:last]
 			active[style]--
 		}
+		if split[i] {
+			groupOK = false
+		}
 		markers = append(markers, i)
 		if len(stack) == 0 {
 			if groupOK {
@@ -114,6 +154,9 @@ func reference(body string) (string, inlineStyle) {
 		return "", 0
 	}
 	for name, style := range styleNames {
+		if style == warichu {
+			continue
+		}
 		suffix := "」は" + name
 		if style == dots {
 			suffix = "」に" + name
@@ -126,34 +169,42 @@ func reference(body string) (string, inlineStyle) {
 }
 
 // Resolve a unique adjacent suffix. A ruby is indivisible because its reading
-// describes the full base, while ordinary text can be split at a rune boundary.
-func (p *parser) applyReference(out *[]document.Inline, start int, target string, style inlineStyle) bool {
+// describes the full base, while ordinary text can be split only at an extended grapheme boundary.
+func (p *parser) applyReference(out *[]document.Inline, start int, target string, style inlineStyle, mark document.Span) bool {
 	nodes := (*out)[start:]
 	if target == "" || len(nodes) == 0 {
 		return false
 	}
 	var text strings.Builder
 	for _, node := range nodes {
-		text.WriteString(node.Text)
+		text.WriteString(node.PlainText())
 	}
 	s := text.String()
 	pos := len(s) - len(target)
 	if pos < 0 || !strings.HasSuffix(s, target) || strings.Index(s, target) != pos {
 		return false
 	}
-	for i, node := range nodes {
-		if pos >= len(node.Text) {
-			pos -= len(node.Text)
-			continue
+	boundaryOK := false
+	for begin := range grapheme.Clusters(s) {
+		if begin >= pos {
+			boundaryOK = begin == pos
+			break
 		}
-		if style == combine && i != len(nodes)-1 {
-			return false
+	}
+	if !boundaryOK {
+		return false
+	}
+	for i, node := range nodes {
+		size := len(node.PlainText())
+		if pos >= size {
+			pos -= size
+			continue
 		}
 		if pos > 0 {
 			if node.Type != "text" {
 				return false
 			}
-			decoded := sort.Search(len(p.source.Text)+1, func(j int) bool { return p.source.Offset(j) >= node.Span.Start })
+			decoded := p.decodedOffset(node.Span.Start)
 			boundary := p.source.Offset(decoded + pos)
 			head := node
 			head.Text, head.Span.End = node.Text[:pos], boundary
@@ -164,7 +215,15 @@ func (p *parser) applyReference(out *[]document.Inline, start int, target string
 			(*out)[at], (*out)[at+1] = head, node
 			i++
 		}
-		for j := start + i; j < len(*out); j++ {
+		at := start + i
+		if style == combine && at+1 < len(*out) {
+			content := append([]document.Inline(nil), (*out)[at:]...)
+			group := document.Inline{Type: "group", Children: content, Span: document.Span{Start: content[0].Span.Start, End: mark.End}, Marks: []document.Span{mark}}
+			applyStyle(&group, combine)
+			*out = append((*out)[:at], group)
+			return true
+		}
+		for j := at; j < len(*out); j++ {
 			applyStyle(&(*out)[j], style)
 		}
 		return true
@@ -213,6 +272,59 @@ func imageDeclaration(body string) (alt, path string, w, h int, ok bool, err err
 }
 
 func (p *parser) parsePublishingInline(ctx context.Context, d *document.Document, b *document.Block, resources map[string]int) error {
+	handled := map[document.Span]bool{}
+	problems := map[document.Span]string{}
+	var marks []document.Span
+	if err := p.publishInlines(ctx, d, b, resources, handled, problems, &marks); err != nil {
+		return err
+	}
+	if len(marks) > 0 {
+		slices.SortFunc(marks, compareMark)
+		retainStyleMarks(b.Inlines, nil, &marks)
+	}
+	p.updatePublishingWarnings(b.Span.Start, handled, problems)
+	return nil
+}
+
+func compareMark(a, b document.Span) int { return cmp.Compare(a.Start, b.Start) }
+
+// A flattened leaf keeps its text span. Its containing composite retains the
+// source markers in the gaps between children, including forward references.
+func retainStyleMarks(nodes []document.Inline, parent *document.Inline, pending *[]document.Span) {
+	consume := func(end int) {
+		for len(*pending) > 0 && (*pending)[0].End <= end {
+			if parent != nil {
+				parent.Marks = append(parent.Marks, (*pending)[0])
+			}
+			*pending = (*pending)[1:]
+		}
+	}
+	for i := range nodes {
+		node := &nodes[i]
+		consume(node.Span.Start)
+		if len(node.Children) > 0 {
+			retainStyleMarks(node.Children, node, pending)
+		}
+	}
+	if parent != nil {
+		consume(parent.Span.End)
+		if len(parent.Marks) > 1 {
+			slices.SortFunc(parent.Marks, compareMark)
+		}
+	}
+}
+
+func (p *parser) publishInlines(ctx context.Context, d *document.Document, b *document.Block, resources map[string]int, handled map[document.Span]bool, problems map[document.Span]string, marks *[]document.Span) error {
+	for i := range b.Inlines {
+		n := &b.Inlines[i]
+		if n.Type == "ruby" && len(n.Children) > 0 {
+			base := document.Block{Inlines: n.Children, Span: n.Span}
+			if err := p.publishInlines(ctx, d, &base, resources, handled, problems, marks); err != nil {
+				return err
+			}
+			n.Children = base.Inlines
+		}
+	}
 	hasNote := false
 	for _, n := range b.Inlines {
 		if annotation(n) != "" {
@@ -224,62 +336,73 @@ func (p *parser) parsePublishingInline(ctx context.Context, d *document.Document
 		return nil
 	}
 
-	pairs := pairedStyles(b.Inlines)
-	handled := map[document.Span]bool{}
-	problems := map[document.Span]string{}
+	split := splitClusterMarkers(b.Inlines)
+	pairs := pairedStyles(b.Inlines, split)
 	out := make([]document.Inline, 0, len(b.Inlines))
 	var active inlineStyle
 	start := 0
-	combineStart := -1
+	type scope struct {
+		index int
+		mark  document.Span
+	}
+	var scopes []scope
+	insideWarichu := false
 	for i, n := range b.Inlines {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		body := annotation(n)
 		if style := pairs[i]; style != 0 {
-			if style == combine {
-				// One IR inline represents one combined box. Keep the opening
-				// marker until nested styles and references have been resolved.
-				if combineStart < 0 {
-					combineStart = len(out)
-					if active != 0 {
-						applyStyle(&n, active)
-					}
-					out = append(out, n)
+			if style == combine || style == warichu {
+				if !strings.HasSuffix(body, "終わり") {
+					scopes = append(scopes, scope{len(out), n.Span})
 				} else {
-					open := out[combineStart]
-					if len(out) == combineStart+2 {
-						content := out[combineStart+1]
-						applyStyle(&content, combine)
-						out[combineStart] = content
-						out = out[:combineStart+1]
-						handled[open.Span], handled[n.Span] = true, true
+					open := scopes[len(scopes)-1]
+					scopes = scopes[:len(scopes)-1]
+					content := out[open.index:]
+					if style == combine && len(content) == 1 {
+						applyStyle(&content[0], combine)
+						*marks = append(*marks, open.mark, n.Span)
 					} else {
-						const reason = "combined text must fit in one inline"
-						problems[open.Span], problems[n.Span] = reason, reason
-						if active != 0 {
-							applyStyle(&n, active)
+						kind := "group"
+						if style == warichu {
+							kind = "warichu"
 						}
-						out = append(out, n)
+						group := document.Inline{Type: kind, Children: append([]document.Inline(nil), content...), Span: document.Span{Start: open.mark.Start, End: n.Span.End}, Marks: []document.Span{open.mark, n.Span}}
+						if style == combine {
+							applyStyle(&group, combine)
+						}
+						out = append(out[:open.index], group)
 					}
-					combineStart = -1
+				}
+				if style == warichu {
+					insideWarichu = !insideWarichu
 				}
 			} else {
 				active ^= style
-				handled[n.Span] = true
+				*marks = append(*marks, n.Span)
 			}
+			handled[n.Span] = true
 			start = len(out)
 			continue
 		}
+		if insideWarichu && body == "改行" {
+			n.Type, n.Text = "break", "\n"
+			handled[n.Span] = true
+		}
 		if target, style := reference(body); style != 0 {
-			if p.applyReference(&out, start, target, style) {
+			if !split[i] && p.applyReference(&out, start, target, style, n.Span) {
 				handled[n.Span] = true
+				last := out[len(out)-1]
+				if last.Type != "group" || len(last.Marks) == 0 || last.Marks[len(last.Marks)-1] != n.Span {
+					*marks = append(*marks, n.Span)
+				}
 				start = len(out)
 				continue
 			}
 			problems[n.Span] = "reference needs one adjacent match with intact ruby bases"
 			if style == combine {
-				problems[n.Span] = "combined text needs a unique adjacent match in one inline"
+				problems[n.Span] = "combined text needs a unique adjacent match with intact graphemes and ruby bases"
 			}
 		} else if styleNames[strings.TrimSuffix(body, "終わり")] != 0 {
 			problems[n.Span] = "inline range is empty, unmatched or incorrectly nested"
@@ -287,16 +410,11 @@ func (p *parser) parsePublishingInline(ctx context.Context, d *document.Document
 		if alt, path, w, h, ok, err := imageDeclaration(body); err != nil {
 			return p.publishingError(b.Span.Start, n.Span, "invalid-resource-path", "invalid image resource path", handled, problems)
 		} else if ok {
-			idx, found := resources[path]
-			if !found {
-				if len(resources) >= document.MaxResources {
-					return p.publishingError(b.Span.Start, n.Span, "resource-limit", "image resource count exceeds limit", handled, problems)
-				}
-				idx = len(d.Resources)
-				resources[path] = idx
-				d.Resources = append(d.Resources, document.Resource{ID: document.ResourceID(path), Path: path})
+			id, ok := addResource(path, d, resources)
+			if !ok {
+				return p.publishingError(b.Span.Start, n.Span, "resource-limit", "image resource count exceeds limit", handled, problems)
 			}
-			n.Type, n.Text, n.ResourceID, n.Width, n.Height = "image", alt, d.Resources[idx].ID, w, h
+			n.Type, n.Text, n.ResourceID, n.Width, n.Height = "image", alt, id, w, h
 			handled[n.Span] = true
 		} else if strings.HasSuffix(body, "）入る") {
 			problems[n.Span] = "image annotation needs a description and valid optional dimensions"
@@ -313,7 +431,6 @@ func (p *parser) parsePublishingInline(ctx context.Context, d *document.Document
 	if b.Type == "paragraph" && len(out) == 1 && out[0].Type == "image" {
 		b.Type = "image"
 	}
-	p.updatePublishingWarnings(b.Span.Start, handled, problems)
 	return nil
 }
 

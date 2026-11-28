@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -94,27 +96,25 @@ func TestCombinedTextKeepsOneBox(t *testing.T) {
 		"1｜2《に》［＃「12」は縦中横］",
 	} {
 		d, ds, err := Read(context.Background(), strings.NewReader(input), "aozora")
-		if err != nil || len(ds) != strings.Count(input, "縦中横") {
+		if err != nil || len(ds) != 0 {
 			t.Fatalf("%s: %v %v", input, ds, err)
 		}
-		var notes int
-		for _, n := range d.Blocks[0].Inlines {
-			if n.Layout != nil && n.Layout.Combine {
-				t.Fatal("split box", n)
-			}
-			if n.Text == "2" && strings.Contains(input, "太字") && (n.Layout == nil || !n.Layout.Bold) {
-				t.Fatal("lost bold", n)
-			}
-			if n.Type == "unknown" {
-				if n.Text != input[n.Span.Start:n.Span.End] || !strings.Contains(n.Text, "縦中横") || ds[notes].Span != n.Span || ds[notes].Severity != "warning" {
-					t.Fatal(n, ds)
-				}
-				notes++
-			}
+		ns := d.Blocks[0].Inlines
+		if d.SchemaVersion != "0.4" || len(ns) != 1 || ns[0].Type != "group" || !ns[0].Layout.Combine || ns[0].Span != (document.Span{Start: 0, End: len(input)}) || len(ns[0].Children) != 2 || ns[0].PlainText() != "12" {
+			t.Fatal(ns)
 		}
-		if notes != len(ds) {
-			t.Fatal(d.Blocks, ds)
+		tail := ns[0].Children[1]
+		if strings.Contains(input, "太字") && (tail.Layout == nil || !tail.Layout.Bold) || strings.Contains(input, "《に》") && tail.Reading != "に" {
+			t.Fatal(tail)
 		}
+		var notes []string
+		for _, m := range ns[0].Marks {
+			notes = append(notes, input[m.Start:m.End])
+		}
+		if strings.Join(notes, "") != strings.Join(regexp.MustCompile("［＃[^］]+］").FindAllString(input, -1), "") {
+			t.Fatal(notes)
+		}
+
 	}
 	for _, input := range []string{"［＃縦中横］［＃太字］｜12《じゅうに》［＃太字終わり］［＃縦中横終わり］", "｜12《じゅうに》［＃「12」は縦中横］"} {
 		d, ds, err := Read(context.Background(), strings.NewReader(input), "aozora")
@@ -125,5 +125,133 @@ func TestCombinedTextKeepsOneBox(t *testing.T) {
 		if len(ns) != 1 || ns[0].Reading != "じゅうに" || ns[0].Layout == nil || !ns[0].Layout.Combine || ns[0].Layout.Bold != strings.Contains(input, "太字") {
 			t.Fatal(ns)
 		}
+	}
+}
+
+func TestCompoundRubyBases(t *testing.T) {
+	const star = "※［＃星、U+661F］"
+	for _, tc := range []struct {
+		input, prefix string
+		childTypes    []string
+	}{
+		{"波の峰" + star + "川《ほし》", "波の", []string{"text", "gaiji", "text"}},
+		{"波の峰" + star + "《ほし》", "波の", []string{"text", "gaiji"}},
+		{"｜港" + star + "《ほし》", "", []string{"text", "gaiji"}},
+		{"｜" + star + star + "《ほし》", "", []string{"gaiji", "gaiji"}},
+		{"｜［＃太字］峰［＃太字終わり］港《ほし》", "", []string{"text", "text"}},
+	} {
+		d, ds, err := Read(t.Context(), strings.NewReader(tc.input), "aozora")
+		if err != nil || len(ds) > 0 || d.SchemaVersion != "0.4" {
+			t.Fatal(tc.input, err, ds)
+		}
+		ns := d.Blocks[0].Inlines
+		n := ns[len(ns)-1]
+		if n.Span != (document.Span{Start: len(tc.prefix), End: len(tc.input)}) || n.Type != "ruby" || n.Text != "" || n.Reading != "ほし" || len(n.Children) != len(tc.childTypes) {
+			t.Fatal(tc.input, n)
+		}
+		var marks []string
+		for _, m := range n.Marks {
+			marks = append(marks, tc.input[m.Start:m.End])
+		}
+		expected := "《》"
+		if strings.HasPrefix(tc.input, "｜") {
+			expected = "｜《》"
+		}
+		if strings.Contains(tc.input, "太字") {
+			expected = "｜［＃太字］［＃太字終わり］《》"
+		}
+		if strings.Join(marks, "") != expected {
+			t.Fatal(marks)
+		}
+		for i, c := range n.Children {
+			if c.Type != tc.childTypes[i] {
+				t.Fatal(n.Children)
+			}
+		}
+		if strings.Contains(tc.input, "太字") && !n.Children[0].Layout.Bold {
+			t.Fatal(n.Children)
+		}
+	}
+}
+
+func TestGraphemeSafeAnnotations(t *testing.T) {
+	for _, input := range []string{"｜［＃太字］e［＃太字終わり］《い》\u0301", "か｜［＃太字］\u3099［＃太字終わり］《が》", "か［＃太字］\u3099［＃太字終わり］", "か［＃「か」は太字］\u3099", "か\u3099［＃「\u3099」は太字］", "葛\U000e0100［＃「\U000e0100」は太字］", "👨‍👩［＃「👩」は太字］", "🇯🇵［＃「🇵」は太字］", "か｜\u3099《よみ》", "｜は《は》\u3099", "波《なみ》\u0301"} {
+		d, ds, err := Read(t.Context(), strings.NewReader(input), "aozora")
+		if err != nil || len(ds) == 0 {
+			t.Fatal(input, err, ds)
+		}
+		for _, n := range d.Blocks[0].Inlines {
+			if n.Type == "ruby" || n.Layout != nil {
+				t.Fatal(input, n)
+			}
+		}
+	}
+	const input = "野の葛\U000e0100《かずら》｜か\u3099《が》"
+	d, ds, err := Read(t.Context(), strings.NewReader(input), "aozora")
+	if err != nil || len(ds) > 0 || d.SchemaVersion != "0.4" {
+		t.Fatal(d, ds, err)
+	}
+	ns := d.Blocks[0].Inlines
+	if len(ns) != 3 || ns[1].Text != "葛\U000e0100" || ns[2].Text != "か\u3099" {
+		t.Fatal(ns)
+	}
+	for _, format := range []string{"plaintext", "aozora"} {
+		input := "\ufeffX\U000e01ef川\U000e01ef"
+		d, ds, err := Read(t.Context(), strings.NewReader(input), format)
+		if err != nil || d.Blocks[0].Inlines[0].Text != input[3:] || len(ds) != 2 || ds[0].Code != "ivs-misplaced" || ds[1].Code != "ivs-unregistered" || input[ds[0].Span.Start:ds[0].Span.End] != "\U000e01ef" || input[ds[1].Span.Start:ds[1].Span.End] != "川\U000e01ef" {
+			t.Fatal(format, d, ds, err)
+		}
+	}
+}
+
+func TestWarichuScopeAndCrossing(t *testing.T) {
+	const source = "［＃縦中横］甲［＃割り注］前［＃改行］後［＃割り注終わり］［＃縦中横終わり］"
+	d, ds, err := Read(t.Context(), strings.NewReader(source), "aozora")
+	if err != nil || len(ds) > 0 {
+		t.Fatal(ds, err)
+	}
+	w := d.Blocks[0].Inlines[0].Children[1]
+	if w.Type != "warichu" || len(w.Children) != 3 || w.Children[1].Type != "break" || source[w.Children[1].Span.Start:w.Children[1].Span.End] != "［＃改行］" || len(w.Marks) != 2 {
+		t.Fatal(w)
+	}
+	const invalid = "［＃割り注］［＃太字］前［＃割り注終わり］後［＃太字終わり］"
+	d, ds, err = Read(t.Context(), strings.NewReader(invalid), "aozora")
+	if err != nil || len(ds) != 4 {
+		t.Fatal(ds, err)
+	}
+	for _, n := range d.Blocks[0].Inlines {
+		if n.Text != invalid[n.Span.Start:n.Span.End] || n.Layout != nil {
+			t.Fatal(n)
+		}
+	}
+}
+
+func TestCompoundMarksLegacyBytes(t *testing.T) {
+	// JIS X 0208 bracket, sharp and annotation characters, with single-byte digits.
+	raw, err := hex.DecodeString("816d81948f63928689a1816e31816d819491be8e9a816e32816d819491be8e9a8f4982ed82e8816e816d81948f63928689a18f4982ed82e8816e")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, enc := range []string{"cp932", "shift_jis"} {
+		d, ds, err := ReadEncoded(t.Context(), bytes.NewReader(raw), "aozora", enc)
+		if err != nil || len(ds) > 0 {
+			t.Fatal(err, ds)
+		}
+		n := d.Blocks[0].Inlines[0]
+		if !slices.Equal(n.Marks, []document.Span{{Start: 0, End: 12}, {Start: 13, End: 23}, {Start: 24, End: 40}, {Start: 40, End: 58}}) || n.Children[1].Span != (document.Span{Start: 23, End: 24}) {
+			t.Fatal(n.Marks, n.Children)
+		}
+	}
+}
+
+func TestQuotedHeadingWithStyledRuby(t *testing.T) {
+	const source = "｜［＃太字］峰［＃太字終わり］港《ほし》［＃「峰港」は大見出し］"
+	d, ds, err := Read(t.Context(), strings.NewReader(source), "aozora")
+	if err != nil || len(ds) > 0 || len(d.Blocks) != 1 {
+		t.Fatal(ds, err)
+	}
+	b := d.Blocks[0]
+	if b.Type != "heading" || b.Level != 1 || len(b.Inlines) != 1 || b.Inlines[0].PlainText() != "峰港" || b.Inlines[0].Reading != "ほし" || !b.Inlines[0].Children[0].Layout.Bold {
+		t.Fatal(b)
 	}
 }

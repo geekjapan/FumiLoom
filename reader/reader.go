@@ -2,16 +2,19 @@
 package reader
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
 	"slices"
+	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"github.com/geekjapan/FumiLoom/document"
 	"github.com/geekjapan/FumiLoom/internal/decode"
+	"github.com/geekjapan/FumiLoom/internal/grapheme"
 )
 
 // Read parses UTF-8 and retains recoverable syntax problems as literal nodes with warnings.
@@ -28,7 +31,7 @@ func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*do
 	if err != nil {
 		return nil, ds, err
 	}
-	d := &document.Document{SchemaVersion: document.SchemaVersion, Metadata: document.Metadata{Title: "Untitled", Language: "ja"}, Blocks: []document.Block{}}
+	d := &document.Document{SchemaVersion: "0.3", Metadata: document.Metadata{Title: "Untitled", Language: "ja"}, Blocks: []document.Block{}}
 	p := parser{source: src, warnings: ds}
 	at, literalEnd, headerDS, err := readMetadata(ctx, src.Text, 0, d)
 	for _, diag := range headerDS {
@@ -107,6 +110,16 @@ func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*do
 			if err = p.parsePublishingInline(ctx, d, &b, resourceIndex); err != nil {
 				return nil, p.warnings, err
 			}
+			if err = p.parseAdvancedInline(ctx, d, &b, resourceIndex); err != nil {
+				return nil, p.warnings, err
+			}
+			p.quotedHeading(&b)
+			for _, n := range b.Inlines {
+				if n.Gaiji != nil || len(n.Children) > 0 || len(n.Marks) > 0 {
+					d.SchemaVersion = document.SchemaVersion
+					break
+				}
+			}
 		} else if line != "" {
 			if err := p.count(at, end); err != nil {
 				return nil, p.warnings, err
@@ -125,6 +138,22 @@ func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*do
 			return nil, p.warnings, fmt.Errorf("%w: invalid character at byte %d", document.ErrInvalid, span.Start)
 		}
 	}
+	newWarnings := false
+	for v := range grapheme.Variations(src.Text) {
+		d.SchemaVersion = document.SchemaVersion
+		if v.Status == grapheme.Registered {
+			continue
+		}
+		if err := p.count(v.Start, v.End); err != nil {
+			return nil, p.warnings, err
+		}
+		p.warnings = append(p.warnings, document.Diagnostic{Code: "ivs-" + v.Status, Severity: "warning", Message: "ideographic variation selector is " + v.Status, Span: p.span(v.Start, v.End)})
+		newWarnings = true
+	}
+	if newWarnings {
+		slices.SortStableFunc(p.warnings, func(a, b document.Diagnostic) int { return cmp.Compare(a.Span.Start, b.Span.Start) })
+	}
+
 	if err := d.Validate(); err != nil {
 		return nil, p.warnings, err
 	}
@@ -207,31 +236,55 @@ func (p *parser) parseBlockLine(ctx context.Context, b *document.Block, line str
 				return p.parseLine(ctx, b, body, at+len(open))
 			}
 		}
-		const prefix = "［＃「"
-		suffix := "」は" + name + "］"
-		if annotated, ok := strings.CutSuffix(line, suffix); ok {
-			pos := strings.LastIndex(annotated, prefix)
-			if pos > 0 {
-				if err := p.parseLine(ctx, b, line[:pos], at); err != nil {
-					return err
-				}
-				target := annotated[pos+len(prefix):]
-				for _, node := range b.Inlines {
-					var ok bool
-					target, ok = strings.CutPrefix(target, node.Text)
-					if !ok || node.Type == "unknown" {
-						return p.parseLine(ctx, b, line[pos:], at+pos)
-					}
-				}
-				if target == "" {
-					b.Type, b.Level = "heading", i+1
-					return nil
-				}
-				return p.parseLine(ctx, b, line[pos:], at+pos)
-			}
-		}
 	}
 	return p.parseLine(ctx, b, line, at)
+}
+
+func (p *parser) quotedHeading(b *document.Block) {
+	if b.Type != "paragraph" || len(b.Inlines) < 2 {
+		return
+	}
+	last := b.Inlines[len(b.Inlines)-1]
+	quoted, ok := strings.CutPrefix(annotation(last), "「")
+	if !ok {
+		return
+	}
+	for i, name := range headingNames {
+		target, ok := strings.CutSuffix(quoted, "」は"+name)
+		if !ok || target == "" {
+			continue
+		}
+		var matches func(document.Inline) bool
+		matches = func(n document.Inline) bool {
+			if n.Type == "unknown" {
+				return false
+			}
+			// Children carry the semantic base even when styling markers surround it.
+			if (n.Type == "ruby" || n.Type == "group" || n.Type == "warichu") && len(n.Children) > 0 {
+				for _, child := range n.Children {
+					if !matches(child) {
+						return false
+					}
+				}
+				return true
+			}
+			var found bool
+			target, found = strings.CutPrefix(target, n.PlainText())
+			return found
+		}
+		for _, n := range b.Inlines[:len(b.Inlines)-1] {
+			if !matches(n) {
+				return
+			}
+		}
+		if target != "" {
+			return
+		}
+		b.Inlines = b.Inlines[:len(b.Inlines)-1]
+		b.Type, b.Level = "heading", i+1
+		p.updatePublishingWarnings(b.Span.Start, map[document.Span]bool{last.Span: true}, nil)
+		return
+	}
 }
 
 type parser struct {
@@ -257,6 +310,10 @@ func (p *parser) count(start, end int) error {
 func marker(s string) int {
 	for i, r := range s {
 		switch r {
+		case '※':
+			if strings.HasPrefix(s[i:], "※［＃") {
+				return i
+			}
 		case '｜', '《', '》':
 			return i
 		case '［':
@@ -300,7 +357,8 @@ func reading(s string) (end int, value string) {
 func implicitBase(s string) int {
 	start := 0
 	var group *unicode.RangeTable
-	for i, r := range s {
+	for i := range grapheme.Clusters(s) {
+		r, _ := utf8.DecodeRuneInString(s[i:])
 		var current *unicode.RangeTable
 		switch {
 		case unicode.Is(unicode.Han, r) || strings.ContainsRune("仝々〆〇ヶ", r):
@@ -329,6 +387,88 @@ func implicitBase(s string) int {
 	return start
 }
 
+// Only gaiji and publishing styles can occur inside a compound explicit base.
+func explicitBaseEnd(s string) (end int, compound bool) {
+	for {
+		end += marker(s[end:])
+		gaiji := strings.HasPrefix(s[end:], "※［＃")
+		if !gaiji && !strings.HasPrefix(s[end:], "［＃") {
+			return
+		}
+		close := strings.Index(s[end:], "］")
+		if close < 0 {
+			return
+		}
+		if !gaiji {
+			body := s[end+len("［＃") : end+close]
+			_, refStyle := reference(body)
+			style := styleNames[strings.TrimSuffix(body, "終わり")]
+			if style == warichu || style == 0 && refStyle == 0 {
+				return
+			}
+		}
+		end += close + len("］")
+		compound = true
+	}
+}
+
+// Only the first rune to the right can affect the boundary decision.
+func dividesCluster(left, right string) bool {
+	if left == "" || right == "" {
+		return false
+	}
+	_, size := utf8.DecodeRuneInString(right)
+	for begin, end := range grapheme.Clusters(left + right[:size]) {
+		if end >= len(left) {
+			return begin < len(left) && len(left) < end
+		}
+	}
+	return false
+}
+
+func (p *parser) decodedOffset(raw int) int {
+	return sort.Search(len(p.source.Text)+1, func(i int) bool { return p.source.Offset(i) >= raw })
+}
+
+// Gaiji participate in a contiguous Han parent, including the Han suffix before the first gaiji.
+func (p *parser) implicitChildren(b *document.Block, at int) []document.Inline {
+	end := p.source.Offset(at)
+	first := len(b.Inlines)
+	for first > 0 {
+		n := &b.Inlines[first-1]
+		if n.Span.End != end {
+			break
+		}
+		if n.Type == "text" {
+			split := implicitBase(n.Text)
+			if split == len(n.Text) {
+				break
+			}
+			r, _ := utf8.DecodeRuneInString(n.Text[split:])
+			if !unicode.Is(unicode.Han, r) && !strings.ContainsRune("仝々〆〇ヶ", r) {
+				break
+			}
+			if split > 0 {
+				tail := *n
+				tail.Text = n.Text[split:]
+				tail.Span.Start = p.source.Offset(p.decodedOffset(n.Span.Start) + split)
+				n.Text, n.Span.End = n.Text[:split], tail.Span.Start
+				b.Inlines = append(b.Inlines, document.Inline{})
+				copy(b.Inlines[first+1:], b.Inlines[first:])
+				b.Inlines[first] = tail
+				break
+			}
+		} else if n.Type != "gaiji" {
+			break
+		}
+		end = n.Span.Start
+		first--
+	}
+	children := append([]document.Inline(nil), b.Inlines[first:]...)
+	b.Inlines = b.Inlines[:first]
+	return children
+}
+
 func (p *parser) parseLine(ctx context.Context, b *document.Block, line string, offset int) error {
 	for len(line) > 0 {
 		if err := ctx.Err(); err != nil {
@@ -346,8 +486,15 @@ func (p *parser) parseLine(ctx context.Context, b *document.Block, line string, 
 				readingStart := n + len("《")
 				size, value := reading(line[readingStart:])
 				n = readingStart + size
-				if value != "" {
+				if value != "" && !dividesCluster(node.Text, line[n:]) {
 					node.Type, node.Reading = "ruby", value
+					r, _ := utf8.DecodeRuneInString(node.Text)
+					if len(b.Inlines) > 0 && b.Inlines[len(b.Inlines)-1].Type == "gaiji" && (unicode.Is(unicode.Han, r) || strings.ContainsRune("仝々〆〇ヶ", r)) {
+						node.Children = p.implicitChildren(b, offset)
+						node.Children = append(node.Children, document.Inline{Type: "text", Text: node.Text, Span: p.span(offset, offset+len(node.Text))})
+						node.Text = ""
+						node.Marks = []document.Span{p.span(offset+readingStart-len("《"), offset+readingStart), p.span(offset+n-len("》"), offset+n)}
+					}
 				} else {
 					node.Type = "unknown"
 					code, msg = "malformed-ruby", "invalid implicit ruby"
@@ -357,6 +504,14 @@ func (p *parser) parseLine(ctx context.Context, b *document.Block, line string, 
 		if n == 0 {
 			node.Type = "unknown"
 			switch {
+			case strings.HasPrefix(line, "※［＃"):
+				var ok bool
+				node, n, ok = p.parseGaiji(line, offset)
+				if !ok {
+					n = len(line)
+					node.Type = "unknown"
+					code, msg = "malformed-gaiji", "incomplete gaiji annotation"
+				}
 			case strings.HasPrefix(line, "［＃"):
 				n = len(line)
 				if close := strings.Index(line, "］"); close >= 0 {
@@ -367,16 +522,47 @@ func (p *parser) parseLine(ctx context.Context, b *document.Block, line string, 
 				}
 			case strings.HasPrefix(line, "｜"):
 				baseStart := len("｜")
-				n = baseStart + marker(line[baseStart:])
+				end, compound := explicitBaseEnd(line[baseStart:])
+				n = baseStart + end
 				code, msg = "malformed-ruby", "invalid explicit ruby"
 				if strings.HasPrefix(line[n:], "《") {
 					base := line[baseStart:n]
 					readingStart := n + len("《")
 					size, value := reading(line[readingStart:])
 					n = readingStart + size
+					var previous string
+					if len(b.Inlines) > 0 {
+						previous = b.Inlines[len(b.Inlines)-1].PlainText()
+					}
 					if base != "" && value != "" {
-						node.Type, node.Text, node.Reading = "ruby", base, value
-						code = ""
+						warnStart := len(p.warnings)
+						visible := base
+						if compound {
+							var children document.Block
+							if err := p.parseLine(ctx, &children, base, offset+baseStart); err != nil {
+								return err
+							}
+							var projection strings.Builder
+							for _, child := range children.Inlines {
+								if annotation(child) == "" {
+									projection.WriteString(child.PlainText())
+								}
+							}
+							visible = projection.String()
+							node.Children = children.Inlines
+						}
+						if visible != "" && !dividesCluster(previous, visible) && !dividesCluster(visible, line[n:]) {
+							code = ""
+							node.Type, node.Reading = "ruby", value
+							if compound {
+								node.Marks = []document.Span{p.span(offset, offset+baseStart), p.span(offset+readingStart-len("《"), offset+readingStart), p.span(offset+n-len("》"), offset+n)}
+							} else {
+								node.Text = base
+							}
+						} else {
+							node.Children = nil
+							p.warnings = p.warnings[:warnStart]
+						}
 					}
 				}
 			case strings.HasPrefix(line, "《"):
@@ -385,6 +571,12 @@ func (p *parser) parseLine(ctx context.Context, b *document.Block, line string, 
 				code, msg = "malformed-ruby", "invalid reading without a base"
 				if value != "" {
 					code, msg = "unsupported-ruby", "reading without an eligible base"
+					if len(b.Inlines) > 0 && b.Inlines[len(b.Inlines)-1].Type == "gaiji" && b.Inlines[len(b.Inlines)-1].Span.End == p.source.Offset(offset) {
+						node.Children = p.implicitChildren(b, offset)
+						node.Type, node.Reading, code = "ruby", value, ""
+						node.Marks = []document.Span{p.span(offset, offset+len("《")), p.span(offset+n-len("》"), offset+n)}
+					}
+
 				}
 			default:
 				n = len("》")
@@ -395,6 +587,9 @@ func (p *parser) parseLine(ctx context.Context, b *document.Block, line string, 
 			return err
 		}
 		node.Span = p.span(offset, offset+n)
+		if len(node.Children) > 0 && !strings.HasPrefix(line, "｜") {
+			node.Span.Start = node.Children[0].Span.Start
+		}
 		if code != "" {
 			node.Text = line[:n]
 			p.warnings = append(p.warnings, document.Diagnostic{Code: code, Severity: "warning", Message: msg, Span: node.Span})

@@ -104,6 +104,34 @@ func FuzzRead(f *testing.F) {
 		if err := d.Validate(); err != nil {
 			t.Fatal(err)
 		}
+		if d.SchemaVersion == "0.4" {
+			for _, diag := range w {
+				if diag.Span.Start < 0 || diag.Span.End > len(src) {
+					t.Fatal(diag)
+				}
+			}
+			var check func(document.Inline)
+			check = func(n document.Inline) {
+				raw := src[n.Span.Start:n.Span.End]
+				if n.Gaiji != nil && n.Gaiji.Raw != raw || (n.Type == "unknown" || n.Type == "text") && n.Text != raw || n.Type == "ruby" && !strings.HasSuffix(raw, "《"+n.Reading+"》") {
+					t.Fatal(n, raw)
+				}
+				for _, m := range n.Marks {
+					if src[m.Start:m.End] == "" {
+						t.Fatal(m)
+					}
+				}
+				for _, child := range n.Children {
+					check(child)
+				}
+			}
+			for _, b := range d.Blocks {
+				for _, n := range b.Inlines {
+					check(n)
+				}
+			}
+			return
+		}
 		k := 0
 		for k < len(w) && w[k].Code == "malformed-metadata" {
 			if w[k].Span.End > len(src) {
@@ -337,7 +365,25 @@ func FuzzReadEncoded(f *testing.F) {
 						literal = raw.Text
 					}
 					switch n.Type {
+					case "gaiji":
+						if literal != n.Gaiji.Raw {
+							t.Fatal(n, literal)
+						}
+					case "warichu", "group", "kanbun":
+						if len(n.Children) == 0 || len(n.Marks) == 0 {
+							t.Fatal(n, literal)
+						}
+					case "image":
+						if !strings.HasPrefix(literal, "［＃") {
+							t.Fatal(n, literal)
+						}
 					case "ruby":
+						if len(n.Children) > 0 {
+							if !strings.HasSuffix(literal, "《"+n.Reading+"》") {
+								t.Fatal(n, literal)
+							}
+							continue
+						}
 						expected := n.Text + "《" + n.Reading + "》"
 						if literal != expected && literal != "｜"+expected {
 							t.Fatal(enc, n, literal)
