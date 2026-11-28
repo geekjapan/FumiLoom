@@ -23,10 +23,11 @@ type markupNode struct {
 	span      document.Span
 }
 type markupReader struct {
-	ctx    context.Context
-	doc    *document.Document
-	ds     []document.Diagnostic
-	images map[string]int
+	ctx        context.Context
+	doc        *document.Document
+	ds         []document.Diagnostic
+	images     map[string]int
+	headingIDs map[int]*markupNode
 }
 
 func (p *markupReader) fail(span document.Span, msg string) error {
@@ -46,7 +47,7 @@ func ReadMarkup(ctx context.Context, r io.Reader, format, encoding string) (*doc
 	if err != nil {
 		return nil, ds, err
 	}
-	p := markupReader{ctx: ctx, ds: ds, images: make(map[string]int), doc: &document.Document{SchemaVersion: document.SchemaVersion, Metadata: document.Metadata{Title: "Untitled", Language: "ja"}, Blocks: []document.Block{}}}
+	p := markupReader{ctx: ctx, ds: ds, images: make(map[string]int), headingIDs: make(map[int]*markupNode), doc: &document.Document{SchemaVersion: document.SchemaVersion, Metadata: document.Metadata{Title: "Untitled", Language: "ja"}, Blocks: []document.Block{}}}
 	root, err := p.parse(src, format == "html")
 	if err == nil {
 		p.doc.Blocks, err = p.flow(root.children)
@@ -54,6 +55,17 @@ func ReadMarkup(ctx context.Context, r io.Reader, format, encoding string) (*doc
 	if err == nil {
 		if e := p.doc.Validate(); e != nil {
 			err = p.fail(root.span, e.Error())
+		} else if len(p.headingIDs) > 0 {
+			plan := document.PlanNavigation(p.doc)
+			for i, anchor := range plan.Anchors {
+				start := p.doc.Blocks[i].Span.Start
+				if n := p.headingIDs[start]; n != nil && n.attr["id"] == anchor {
+					delete(p.headingIDs, start)
+				}
+			}
+			for _, n := range p.headingIDs {
+				p.warn(n.span, "source heading anchor changes in generated navigation")
+			}
 		}
 	}
 	slices.SortStableFunc(p.ds, func(a, b document.Diagnostic) int { return cmp.Compare(a.Span.Start, b.Span.Start) })
@@ -150,6 +162,9 @@ func (p *markupReader) parse(src decode.Source, html bool) (*markupNode, error) 
 					return nil, p.fail(span, "duplicate attribute")
 				}
 				n.attr[name] = a.Value
+			}
+			if isHeading(tag) && strings.HasPrefix(n.attr["id"], "heading-") {
+				p.headingIDs[n.span.Start] = n
 			}
 			if err := p.check(n, parent.tag); err != nil {
 				return nil, err
@@ -326,7 +341,7 @@ func markupTagLimit(s string, at int) (int, bool) {
 			space = false
 		}
 		if words > 3*64+1 || equals > 64 {
-			return i + 1, false
+			return i, false
 		}
 	}
 	return len(s), false

@@ -109,3 +109,20 @@ func FuzzMarkup(f *testing.F) {
 		}
 	})
 }
+
+func TestMarkupAnchorLoss(t *testing.T) {
+	for _, id := range []string{"author-title", "heading-4", "heading-1"} {
+		input := "<h2 id='" + id + "'>題</h2><p><a href='#" + id + "'>参照</a></p>"
+		d, ds, e := ReadMarkup(t.Context(), strings.NewReader(input), "html", "")
+		if e != nil || d.Blocks[1].Inlines[0].Href != "#"+id {
+			t.Fatalf("%s: %v", id, e)
+		}
+		if id == "heading-1" {
+			if len(ds) != 0 {
+				t.Fatal(ds)
+			}
+		} else if len(ds) != 1 || ds[0].Severity != "warning" || ds[0].Span.Start != 0 {
+			t.Fatal(ds)
+		}
+	}
+}
