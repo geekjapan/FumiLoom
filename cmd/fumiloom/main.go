@@ -159,13 +159,7 @@ func writeOutput(ctx context.Context, input *os.File, path string, force bool, w
 	if err != nil {
 		return err
 	}
-	out, err := os.Lstat(path)
-	switch {
-	case err == nil && os.SameFile(in, out):
-		return fmt.Errorf("output %q refers to the input file", path)
-	case err == nil && (!force || !out.Mode().IsRegular()):
-		return fmt.Errorf("output %q already exists (use --force to replace a regular file)", path)
-	case err != nil && !errors.Is(err, os.ErrNotExist):
+	if err := checkDestination(in, path, force); err != nil {
 		return err
 	}
 
@@ -186,8 +180,24 @@ func writeOutput(ctx context.Context, input *os.File, path string, force bool, w
 		return err
 	}
 	if force {
+		if err := checkDestination(in, path, true); err != nil {
+			return err
+		}
 		return os.Rename(temp.Name(), path)
 	}
 	// A link creates the destination only if its name is still unused.
 	return os.Link(temp.Name(), path)
+}
+
+func checkDestination(in os.FileInfo, path string, force bool) error {
+	out, err := os.Lstat(path)
+	switch {
+	case err == nil && os.SameFile(in, out):
+		return fmt.Errorf("output %q refers to the input file", path)
+	case err == nil && (!force || !out.Mode().IsRegular()):
+		return fmt.Errorf("output %q already exists (use --force to replace a regular file)", path)
+	case err != nil && !errors.Is(err, os.ErrNotExist):
+		return err
+	}
+	return nil
 }

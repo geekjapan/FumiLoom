@@ -64,6 +64,11 @@ func TestFormatsPreserveDocument(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	for _, f := range z.File {
+		if got := f.Modified.Format("2006-01-02T15:04:05Z07:00"); got != "1980-01-01T00:00:00Z" {
+			t.Errorf("%s timestamp %s", f.Name, got)
+		}
+	}
 	if z.File[0].Name != "mimetype" || z.File[0].Method != zip.Store ||
 		binary.LittleEndian.Uint16(book[28:30]) != 0 || string(book[38:58]) != "application/epub+zip" {
 		t.Fatal("EPUB first local ZIP header must store bare mimetype")

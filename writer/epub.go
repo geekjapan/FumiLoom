@@ -50,7 +50,9 @@ func writeEPUB(dst output, m document.Metadata, body []byte) error {
 		size := uint64(len(entry.data))
 		// Raw stored entries carry sizes in the local header without extra fields or descriptors.
 		file, err := archive.CreateRaw(&zip.FileHeader{
-			Name: entry.name, Method: zip.Store, ModifiedDate: 33, // DOS 1980-01-01
+			Name: entry.name, Method: zip.Store,
+			//lint:ignore SA1019 CreateRaw writes DOS fields directly. OCF forbids a timestamp extra field on mimetype.
+			ModifiedDate:  33, // DOS 1980-01-01
 			ReaderVersion: 10, CreatorVersion: 10, CRC32: crc32.ChecksumIEEE(entry.data),
 			CompressedSize64: size, UncompressedSize64: size,
 		})

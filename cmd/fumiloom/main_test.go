@@ -181,3 +181,47 @@ func TestUnpublishedOutput(t *testing.T) {
 		})
 	}
 }
+
+func TestForceRejectsDestinationSwappedToInputLink(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		link func(string, string) error
+	}{{"hardlink", os.Link}, {"symlink", os.Symlink}} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			input, err := os.Create(filepath.Join(dir, "source"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer input.Close()
+			path := filepath.Join(dir, "output")
+			if err := os.WriteFile(path, []byte("previous"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			alias := filepath.Join(dir, "alias")
+			if err := tc.link(input.Name(), alias); err != nil {
+				t.Skipf("link unavailable: %v", err)
+			}
+			err = writeOutput(context.Background(), input, path, true, func(w io.Writer) error {
+				if _, err := io.WriteString(w, "replacement"); err != nil {
+					return err
+				}
+				if err := os.Rename(alias, path); err != nil {
+					t.Fatal(err)
+				}
+				return nil
+			})
+			if err == nil {
+				t.Fatal("replaced destination link")
+			}
+			in, err := input.Stat()
+			if err != nil {
+				t.Fatal(err)
+			}
+			out, err := os.Stat(path)
+			if err != nil || !os.SameFile(in, out) {
+				t.Fatalf("destination link lost: %v", err)
+			}
+		})
+	}
+}

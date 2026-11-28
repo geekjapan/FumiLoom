@@ -1,45 +1,32 @@
-# Testing and Quality Gates
+# M0 の検証
 
-**Status: plan; no CI or tests are implemented yet.**
+リポジトリのルートで次を実行する。ローカルと GitHub Actions は同じスクリプトを使う。
 
-## Strategy
+```sh
+scripts/verify.sh
+```
 
-| Layer | Coverage |
-| --- | --- |
-| Unit | Decoder、lexer/parser、IR validator、transform、writer、診断 |
-| Golden | 自作の最小原稿 → 期待 IR/HTML/診断。出力の意味や構造を比較 |
-| Integration | Reader → IR → Transform → multiple Writers、CLI の終了コード |
-| Conformance | EPUBCheck と EPUB の ZIP/XML/manifest/nav/spine 等の検証 |
-| Compatibility | 必要時、独立したブラックボックス比較。バイナリ一致ではなく意味的な結果 |
-| Fuzz | parser、文字コード、ネスト、未知注記、ZIP リソース、HTML/XML escaping |
-| Security | 不正パス、外部参照、巨大入力、ZIP Bomb、埋込みスクリプト、キャンセル、出力失敗 |
-| Reproducibility | 入力・設定・ツール版を固定し、同一成果物のハッシュ比較 |
-| Performance | ベンチマーク、メモリ使用量、大きな文書とバッチ処理 |
-| Supply chain | 依存ライセンス、SBOM、脆弱性検査、来歴レビュー |
+Bash、Go、Python 3.8 以降、Java、EPUBCheck 5.3.0 を用意する。EPUBCheck は PATH 上の `epubcheck`、または `EPUBCHECK_JAR` に指定した展開済み配布物の `epubcheck.jar` を使う。スクリプトはバージョンを確認し、警告も失敗にする。CI は W3C のリリース ZIP の SHA-256 を照合して展開する。[EPUBCheck 5.3.0 配布元](https://github.com/w3c/epubcheck/releases/tag/v5.3.0)
 
-## Initial cases
+検証環境では Go 1.26.11 を指定する。初回のツール取得と脆弱性データベース照会にはネットワークが必要。変換 CLI とライブラリは標準ライブラリのみを使用する。
 
-- 自作 UTF-8 原稿、空ファイル、BOM、CRLF、複数段落、見出し、単純ルビ。
-- ルビの空/未閉鎖/過剰ネスト、未知注記、未知文字、不正な文字コード。
-- 位置情報が原文を指すこと、strict/通常モードの差、出力形式能力差の診断。
-- IR から EPUB/HTML/JSON へ出力し、テキスト・ルビの意味を比較。
-- 出力先の既存ファイル保護、失敗時の部分ファイル、許可 root 逸脱、危険なマークアップのエスケープ。
-- 同一入力・同一設定の再変換。日時や識別子などの変動を特定・制御。
+## 受入条件と試験
 
-テストデータは自作または権利確認済み。元 GPL 実装のテスト、テンプレート、変換出力をそのまま golden として取り込まない。
+| 対象 | 要求 | 検査方法 |
+| --- | --- | --- |
+| Reader | FR-01、03、04、05 | `reader` のテストで BOM と改行、原バイト位置、空入力、ルビと見出し、未知注記、異常構文の回復を確認 |
+| IR と入出力 | FR-06、07、12、NFR-02、05 | IR の型・範囲、異常文字、キャンセル、入出力エラー、CLI の終了コードと既存ファイル保護を Go テストで確認 |
+| 3 形式の意味 | FR-04、05、07 | 自作原稿 `testdata/lantern.txt` を実 CLI で変換。JSON はブロックとインライン要素、HTML は本文の子要素、EPUB は OPF の spine が指す XHTML を解析。`scripts/check_outputs.py` の手書きの期待値と照合 |
+| 警告と strict | FR-05、12 | 未知注記 `［＃光る］` を 3 形式で可視化し、標準エラーの `unknown-annotation` を確認。strict は終了コード 3 で失敗し EPUB を作成しない |
+| EPUB 適合性 | FR-07 | EPUBCheck 5.3.0 を CLI で作った EPUB に実行し、エラー・警告 0 件を要求 |
+| 再現性 | NFR-03 | 同じ原稿を別ディレクトリで各形式に 2 回変換し、`cmp` でバイト列全体を照合 |
+| 入力境界 | NFR-05、09 | 入力サイズ・ノード数の上限と超過を単体テスト。Go の `FuzzRead` を 5 秒実行し、正常に読めた IR と原文範囲を検査 |
+| コード品質・依存 | NFR-07、08 | gofmt、go vet、go test、race、Staticcheck v0.8.2、govulncheck v1.10.0 を実行。`go list -m all` で本体に追加モジュールがあれば失敗 |
 
-## CI plan
+自作原稿と期待値は FumiLoom の M0 試験用に作成した。入力にはマークアップとして解釈すると壊れる文字列 `<青> & 白` も含めた。配布時はリポジトリの MIT License を適用する。仕様・検証器の来歴は [SOURCES.md](SOURCES.md) に記録する。
 
-Go 基盤確立後に段階的に導入する。
+## CI と結果の読み方
 
-- gofmt の差分確認、go vet ./...、go test ./...、go test -race ./...
-- staticcheck、Go native fuzzing（PR は短時間、長時間は別ジョブを検討）
-- govulncheck、依存ライセンス検査、必要に応じ ScanCode/SBOM
-- EPUBCheck（版を固定）、出力の適合性・再現性テスト
-- 最小権限の GitHub Actions、アクションやツール版の固定、主要 OS の matrix
+[verify.yml](../.github/workflows/verify.yml) は push と pull request ごとに Ubuntu 24.04 で実行する。Actions をコミット SHA で固定し、トークン権限を `contents: read` に制限する。失敗時は該当ステップのログと対象コミットを確認する。ローカルの再現手順は同じ `scripts/verify.sh`。脆弱性データベースの更新後は同じコミットでも結果が変わりうる。
 
-M0 は最低限 gofmt/vet/unit と vertical slice の再現可能な実行。EPUB 出力導入時は EPUBCheck を必須にする方針。実行環境や検証器が未導入の場合、検証未実施と明記し適合性を主張しない。性能閾値と fuzz 時間は測定・コストに基づいて決定する。
-
-## Definition of done
-
-対象要求と受入条件に対応するテスト、回帰防止、異常系、診断、出典更新。コマンド・版・結果を PR に記録。AI によるレビューだけで合格としない。重大な未解決リスクや独立性の疑義があれば公開リリースを止める。
+検証対象は M0 の入力形式と生成物。ZIP 入力、外部リソース、縦書き、CP932、大規模文書の性能評価は各機能の実装時に試験する。第三者素材の権利確認と公開前の maintainer レビューは [CLEANROOM.md](CLEANROOM.md) に従う。
