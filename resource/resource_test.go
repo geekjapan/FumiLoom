@@ -191,6 +191,77 @@ func TestResolverErrors(t *testing.T) {
 	}
 }
 
+func TestNestedReferences(t *testing.T) {
+	for _, kind := range []string{"image", "gaiji"} {
+		t.Run(kind, func(t *testing.T) {
+			d := doc("ok.png", "../outside.png")
+			first := d.Blocks[1].Inlines[0]
+			first.Type = kind
+			if kind == "gaiji" {
+				first.Gaiji = &document.Gaiji{Status: "image", Description: "灯"}
+			}
+			later := first
+			later.Span = document.Span{Start: 41, End: 50}
+			d.Blocks[1].Inlines = []document.Inline{
+				{Type: "warichu", Children: []document.Inline{first}}, later,
+			}
+			calls := 0
+			data := sample(t, "png")
+			r := opener(func(_ context.Context, p string) (io.ReadCloser, error) {
+				calls++
+				if p != "ok.png" {
+					t.Fatalf("opened %q", p)
+				}
+				return io.NopCloser(bytes.NewReader(data)), nil
+			})
+			ds, err := Resolve(t.Context(), d, r)
+			if !errors.Is(err, ErrPath) || len(ds) != 1 || ds[0].Span != first.Span || calls != 1 || d.Resources[0].Data != nil {
+				t.Fatalf("diagnostics=%v error=%v calls=%d", ds, err, calls)
+			}
+		})
+	}
+}
+
+func TestImageGaijiSharesIllustration(t *testing.T) {
+	d := doc("灯.png")
+	illustration := d.Blocks[0].Inlines[0]
+	gaiji := document.Inline{
+		Type: "gaiji", Gaiji: &document.Gaiji{Status: "image", Description: "灯"},
+		ResourceID: illustration.ResourceID, Span: document.Span{Start: 16, End: 35},
+	}
+	d.Blocks[0].Inlines = append(d.Blocks[0].Inlines, document.Inline{Type: "warichu", Children: []document.Inline{gaiji}})
+	data := sample(t, "png")
+	calls := 0
+	r := opener(func(_ context.Context, _ string) (io.ReadCloser, error) {
+		calls++
+		return io.NopCloser(bytes.NewReader(data)), nil
+	})
+	ds, err := Resolve(t.Context(), d, r)
+	if err != nil || len(ds) != 0 || calls != 1 || !bytes.Equal(d.Resources[0].Data, data) {
+		t.Fatalf("diagnostics=%v error=%v calls=%d", ds, err, calls)
+	}
+}
+
+func TestReferenceTraversalLimits(t *testing.T) {
+	d := doc("a.png")
+	leaf := d.Blocks[0].Inlines[0]
+	for depth := 1; depth < document.MaxInlineDepth; depth++ {
+		d.Blocks[0].Inlines = []document.Inline{{Children: d.Blocks[0].Inlines}}
+	}
+	ds, err := Resolve(t.Context(), d, nil)
+	if !errors.Is(err, ErrRoot) || len(ds) != 1 || ds[0].Span != leaf.Span {
+		t.Fatalf("at depth limit: diagnostics=%v error=%v", ds, err)
+	}
+	d.Blocks[0].Inlines = []document.Inline{{Children: d.Blocks[0].Inlines}}
+	if _, err := Resolve(t.Context(), d, nil); !errors.Is(err, ErrLimit) {
+		t.Fatalf("past depth limit: %v", err)
+	}
+	d.Blocks[0].Inlines = []document.Inline{{Children: make([]document.Inline, document.MaxNodes-1)}}
+	if _, err := Resolve(t.Context(), d, nil); !errors.Is(err, ErrLimit) {
+		t.Fatalf("past node limit: %v", err)
+	}
+}
+
 func TestLimits(t *testing.T) {
 	d := doc("a.png")
 	_, err := Resolve(t.Context(), d, memory(make([]byte, document.MaxResourceBytes+1)))

@@ -11,9 +11,10 @@ import (
 )
 
 const (
-	SchemaVersion = "0.3"
-	MaxBytes      = 8 << 20
-	MaxNodes      = 100_000
+	SchemaVersion  = "0.4"
+	MaxInlineDepth = 32
+	MaxBytes       = 8 << 20
+	MaxNodes       = 100_000
 )
 
 var ErrInvalid = errors.New("invalid document")
@@ -48,7 +49,19 @@ type Block struct {
 	Span      Span         `json:"span"`
 }
 
+type Gaiji struct {
+	Raw         string `json:"raw"`
+	Description string `json:"description,omitempty"`
+	Code        string `json:"code,omitempty"`
+	Status      string `json:"status"`
+	Value       string `json:"value,omitempty"`
+	Provenance  string `json:"provenance,omitempty"`
+}
+
 type Inline struct {
+	Children   []Inline      `json:"children,omitempty"`
+	Marks      []Span        `json:"marks,omitempty"`
+	Gaiji      *Gaiji        `json:"gaiji,omitempty"`
 	Type       string        `json:"type"`
 	Text       string        `json:"text"`
 	Layout     *InlineLayout `json:"layout,omitempty"`
@@ -144,11 +157,12 @@ func (m Metadata) Validate() error {
 
 // Validate checks source order, node shapes and the limits shared by all writers.
 func (d *Document) Validate() error {
-	if d == nil || (d.SchemaVersion != SchemaVersion && d.SchemaVersion != "0.2" && d.SchemaVersion != "0.1") || d.Blocks == nil {
+	if d == nil || (d.SchemaVersion != SchemaVersion && d.SchemaVersion != "0.3" && d.SchemaVersion != "0.2" && d.SchemaVersion != "0.1") || d.Blocks == nil {
 		return fmt.Errorf("%w: document header", ErrInvalid)
 	}
 	legacy := d.SchemaVersion == "0.1"
-	m2 := d.SchemaVersion == SchemaVersion
+	m3 := d.SchemaVersion == SchemaVersion
+	m2 := m3 || d.SchemaVersion == "0.3"
 	if (!m2 && (d.WritingMode != "" || d.Resources != nil)) || !validWritingMode(d.WritingMode) {
 		return fmt.Errorf("%w: document layout or resources", ErrInvalid)
 	}
@@ -162,8 +176,9 @@ func (d *Document) Validate() error {
 	if err := d.Metadata.Validate(); err != nil {
 		return err
 	}
-	nodes, textBytes, prev := len(d.Blocks), 0, 0
-	if nodes > MaxNodes {
+	budget := inlineValidation{nodes: MaxNodes - len(d.Blocks), bytes: MaxBytes, marks: MaxNodes, legacy: legacy, m2: m2, m3: m3, ids: ids}
+	prev := 0
+	if budget.nodes < 0 {
 		return fmt.Errorf("%w: node limit", ErrInvalid)
 	}
 	for i, b := range d.Blocks {
@@ -173,47 +188,8 @@ func (d *Document) Validate() error {
 		if !b.validShape(m2) || b.Inlines == nil || b.Span.Start < prev || b.Span.End < b.Span.Start || b.Span.End > MaxBytes {
 			return fmt.Errorf("%w: block %d", ErrInvalid, i)
 		}
-		if len(b.Inlines) > MaxNodes-nodes {
-			return fmt.Errorf("%w: node limit", ErrInvalid)
-		}
-		nodes += len(b.Inlines)
-		prev = b.Span.Start
-		for j, n := range b.Inlines {
-			if n.Span.Start < prev || n.Span.End <= n.Span.Start || n.Span.End > b.Span.End || (n.Text == "" && n.Type != "image") || len(n.Text) > MaxBytes-textBytes {
-				return fmt.Errorf("%w: inline %d/%d", ErrInvalid, i, j)
-			}
-			textBytes += len(n.Text)
-			if len(n.Reading) > MaxBytes-textBytes || !validText(n.Text) || !validText(n.Reading) {
-				return fmt.Errorf("%w: inline content %d/%d", ErrInvalid, i, j)
-			}
-			textBytes += len(n.Reading)
-			if l := n.Layout; l != nil && (!m2 || !validWritingMode(l.WritingMode) || (l.Emphasis != "" && l.Emphasis != "dot")) {
-				return fmt.Errorf("%w: inline layout", ErrInvalid)
-			}
-			if n.Type != "image" && (n.ResourceID != "" || n.Width != 0 || n.Height != 0) {
-				return fmt.Errorf("%w: unexpected image fields", ErrInvalid)
-			}
-			switch n.Type {
-			case "image":
-				if !m2 || len(n.ResourceID) != 68 || !ids[n.ResourceID] || n.Reading != "" || ((n.Width != 0 || n.Height != 0) && !validDimensions(n.Width, n.Height)) {
-					return fmt.Errorf("%w: invalid image reference", ErrInvalid)
-				}
-			case "text", "unknown":
-				if n.Reading != "" {
-					return fmt.Errorf("%w: unexpected reading", ErrInvalid)
-				}
-			case "break":
-				if legacy || n.Text != "\n" || n.Reading != "" {
-					return fmt.Errorf("%w: invalid line break", ErrInvalid)
-				}
-			case "ruby":
-				if n.Reading == "" {
-					return fmt.Errorf("%w: empty reading", ErrInvalid)
-				}
-			default:
-				return fmt.Errorf("%w: inline type", ErrInvalid)
-			}
-			prev = n.Span.End
+		if err := budget.check(b.Inlines, b.Span, 1); err != nil {
+			return fmt.Errorf("block %d: %w", i, err)
 		}
 		prev = b.Span.End
 	}

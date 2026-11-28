@@ -51,8 +51,12 @@ func Resolve(ctx context.Context, d *document.Document, resolver Resolver) ([]do
 	if len(d.Resources) == 0 {
 		return nil, nil
 	}
+	spans, err := referenceSpans(ctx, d)
+	if err != nil {
+		return failure(document.Span{}, err)
+	}
 	if len(d.Resources) > document.MaxResources {
-		return failure(d, d.Resources[document.MaxResources].ID, ErrLimit)
+		return failure(spans[d.Resources[document.MaxResources].ID], ErrLimit)
 	}
 	resolved := make([]document.Resource, len(d.Resources))
 	remaining := document.MaxTotalResourceBytes
@@ -63,7 +67,7 @@ func Resolve(ctx context.Context, d *document.Document, resolver Resolver) ([]do
 			resolved[i], err = inspect(ctx, r, data, pixels)
 		}
 		if err != nil {
-			return failure(d, r.ID, err)
+			return failure(spans[r.ID], err)
 		}
 		remaining -= len(data)
 		pixels -= resolved[i].Width * resolved[i].Height
@@ -112,7 +116,45 @@ func read(ctx context.Context, resolver Resolver, path string, limit int) ([]byt
 	return data, nil
 }
 
-func failure(d *document.Document, id string, err error) ([]document.Diagnostic, error) {
+// referenceSpans keeps the first source occurrence of each resource in reading order.
+func referenceSpans(ctx context.Context, d *document.Document) (map[string]document.Span, error) {
+	spans := make(map[string]document.Span)
+	remaining := document.MaxNodes - len(d.Blocks)
+	if remaining < 0 {
+		return nil, ErrLimit
+	}
+	var visit func([]document.Inline, int) error
+	visit = func(nodes []document.Inline, depth int) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if depth > document.MaxInlineDepth || len(nodes) > remaining {
+			return ErrLimit
+		}
+		remaining -= len(nodes)
+		for _, n := range nodes {
+			if (n.Type == "image" || n.Type == "gaiji") && n.ResourceID != "" {
+				if _, seen := spans[n.ResourceID]; !seen {
+					spans[n.ResourceID] = n.Span
+				}
+			}
+			if len(n.Children) > 0 {
+				if err := visit(n.Children, depth+1); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	for _, b := range d.Blocks {
+		if err := visit(b.Inlines, 1); err != nil {
+			return nil, err
+		}
+	}
+	return spans, nil
+}
+
+func failure(span document.Span, err error) ([]document.Diagnostic, error) {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return nil, err
 	}
@@ -138,15 +180,7 @@ func failure(d *document.Document, id string, err error) ([]document.Diagnostic,
 	if kind != ErrIO {
 		err = fmt.Errorf("%w: %w", document.ErrInvalid, err)
 	}
-	diag := document.Diagnostic{Severity: "error", Code: code, Message: kind.Error()}
-	for _, b := range d.Blocks {
-		for _, n := range b.Inlines {
-			if n.Type == "image" && n.ResourceID == id {
-				diag.Span = n.Span
-				return []document.Diagnostic{diag}, err
-			}
-		}
-	}
+	diag := document.Diagnostic{Severity: "error", Code: code, Message: kind.Error(), Span: span}
 	return []document.Diagnostic{diag}, err
 }
 

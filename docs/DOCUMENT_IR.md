@@ -1,6 +1,6 @@
 # Canonical Document IR
 
-M2 の実装は Go の `document` パッケージにある。Reader は文書と診断を別々に返す。Writer は共通の `(*Document).Validate()` で構造と文字を検査できる。Reader が返す JSON の `schemaVersion` は `0.3`。Writer は旧版 `0.1` と `0.2` の文書も受け付ける。旧版の文書で M2 の組版・資源フィールドを使用すると検証エラーとなる。API と JSON の互換性は暫定。
+Go の `document` パッケージは文書構造と `(*Document).Validate()` による検証を定義する。Reader は文書と診断を別々に返す。従来の注記を含む文書は IR 0.3、高度な注記を含む文書は IR 0.4 を使う。Writer は 0.1～0.4 を読み取る。各版の検証では導入前のフィールドと型を拒否する。API と JSON の互換性は暫定。
 
 ## 型と検証
 
@@ -9,7 +9,7 @@ M2 の実装は Go の `document` パッケージにある。Reader は文書と
 | Document | `schemaVersion`, `metadata`, 原文順の `blocks`、任意の `writingMode` と順序付き `resources` |
 | Metadata | `title` は空白以外の文字を含む。任意の `authors` は原順の著者名配列、`identifier` は出版物の識別子。各著者名と指定した識別子は空白以外の文字を含む。`language` の対応範囲は英字 2～3 字の言語と、省略可能なハイフン＋英字 2 字の地域（例 `ja`、`en-US`）。任意の `modified` は出版物の最終更新日時を UTC の秒単位で指定する（例 `2026-11-28T08:30:00Z`）。 |
 | Block | `type` は `paragraph`, `heading`, `boundary`, `image` のいずれか。見出しの `level` は大・中・小に対応する 1・2・3。省略時は 1 として描画する。`inlines` は原文順の配列。`span` はブロック全体の位置。 |
-| Inline | 画像以外の `text` は空でない文字列。`type: text` は本文、`type: unknown` は未対応または不正な記法の原文。`type: ruby` は親文字を `text` に、空でない読みを `reading` に持つ。`type: break` の `text` は LF 一文字で、見出し内の改行を表す。HTML/XHTML は `br` にする。ルビ以外では `reading` を省略する。 |
+| Inline | IR 0.1～0.3 では画像以外の `text` は空でない文字列。`type: text` は本文、`type: unknown` は未対応または不正な記法の原文。`type: ruby` は親文字を `text` に、空でない読みを `reading` に持つ。`type: break` の `text` は LF 一文字で、見出し内の改行を表す。HTML/XHTML は `br` にする。IR 0.4 の訓点も `reading` を使う。 |
 | Span | `start` を含み `end` を含まない元入力のバイト位置。先頭は 0。 |
 | Diagnostic | `code`, `severity`, `message`, `span`。Reader の回復可能な診断は `severity: warning`。 |
 
@@ -31,7 +31,21 @@ M2 の実装は Go の `document` パッケージにある。Reader は文書と
 
 ### 章と目次
 
-Writer の IR 0.3 JSON は、文書から計算した `navigation` を追加する。`chapters` の `start` と `end` は `blocks` の添字による半開区間。内容のある章の次にレベル 1 の見出しが現れると新章を開始する。見出しがなければ全文で一章となる。`toc` の各項目はブロックの添字 `block`、章の添字 `chapter`、見出しの `level`、文書内の見出し順を使った `anchor`、本文・ルビ親文字・画像代替文から得る `label` を持つ。直前にあるより低いレベルの祖先の `children` に格納する。中間レベルが省略された場合は存在する見出しだけを使う。
+Writer の IR 0.3・0.4 JSON は、文書から計算した `navigation` を追加する。`chapters` の `start` と `end` は `blocks` の添字による半開区間。内容のある章の次にレベル 1 の見出しが現れると新章を開始する。見出しがなければ全文で一章となる。`toc` の各項目はブロックの添字 `block`、章の添字 `chapter`、見出しの `level`、文書内の見出し順を使った `anchor`、本文・ルビ親文字・画像代替文から得る `label` を持つ。直前にあるより低いレベルの祖先の `children` に格納する。中間レベルが省略された場合は存在する見出しだけを使う。
+
+## IR 0.4 の複合注記
+
+`children` は原文順の Inline 配列で、各子の範囲を親の `span` に含める。`marks` は親の注記記号を指す元バイト範囲の配列。各範囲は空でなく、親の内部にあり、原文順で互いに重ならない。インラインの深さは最上位を 1 と数えて最大 32、ブロックと全階層のインラインは合計 100,000 個、記号の範囲は文書全体で 100,000 個までとする。本文、読み、外字欄の文字列は合計 8 MiB までとし、XML に書ける文字かを検証する。
+
+| `type` | 内容 | 目次のラベルに使う文字 |
+| --- | --- | --- |
+| `group` | 空でない `children` と空の `text`。範囲全体の縦中横などを親の `layout` に指定する。 | 子を順番に読む。 |
+| `ruby` | 空でない `reading` と、親文字の `text` または空でない `children` を持つ。区間別の読みは連続するルビで表す。 | 親文字を読む。 |
+| `warichu` | 空でない `children` と空の `text`。割り注の途中の明示改行は `break` の子で保持する。 | 子を順番に読む。目次では改行を空白にする。 |
+| `kanbun` | 空でない `children` に親文字を持つ。`reading` に送り仮名、`text` に返り点を格納し、少なくとも一方を指定する。 | 親文字、送り仮名、返り点の順。 |
+| `gaiji` | 空の `text` と `gaiji` オブジェクトを持つ。 | 解決値、画像の説明、または原文。 |
+
+`gaiji.raw` は外字注記の原文全体。`description` は説明、`code` は原稿の符号表記、`provenance` は対応の出典を記す。`status` が `resolved` のときは出典と表示文字列 `value` が必須。`image` のときは出典と Inline の `resourceId` が必須で、説明が空なら原文を代替文にする。`preserved`（原文保持）、`unresolved`（未解決）、`ambiguous`（曖昧）、`invalid`（不正）は原文を表示する。`value` を設定できるのは `resolved` だけである。
 
 ## Reader と原文位置
 
@@ -43,7 +57,7 @@ Writer の IR 0.3 JSON は、文書から計算した `navigation` を追加す�
 
 両入力形式で、先頭行がちょうど `#!fumiloom` の場合に書誌ヘッダーを読む。各行は `key: value` の形で、値の前後の空白を除く。`title`、`language`、`identifier`、`modified` は各一回、`author` は複数回指定できる。`#!end` だけの行でヘッダーが終わる。未知の項目、重複、不正値、終端の欠落は `malformed-metadata` 警告になる。不正なヘッダーは一括して本文に戻し、その中の注記を解釈しない。ヘッダー内の問題の行に元バイト範囲を付ける。終端のみが欠ける場合は開始行を指す。
 
-`authors` は EPUB の反復する `dc:creator` と HTML の反復する `meta name="author"` に出力する。`identifier` は EPUB の `dc:identifier` と HTML の `dcterms.identifier`、`modified` は HTML の `dcterms.modified` にも格納する。識別子を指定しない場合、IR 0.3 の EPUB は書名、著者数、原順の著者名、読書順の各章 XHTML、資源順の各画像の小文字十六進 SHA-256 を連結し、その SHA-256 を `sha256:` に続けて格納する。書名・各著者名の UTF-8 の前にはバイト数を十進 ASCII と `:` で記す。著者数も十進 ASCII と `:` で記す。IR 0.1・0.2 の補完識別子は従来どおり単一の本文 XHTML の SHA-256 を使う。HTML と JSON には指定された識別子を出力する。
+`authors` は EPUB の反復する `dc:creator` と HTML の反復する `meta name="author"` に出力する。`identifier` は EPUB の `dc:identifier` と HTML の `dcterms.identifier`、`modified` は HTML の `dcterms.modified` にも格納する。識別子を指定しない場合、IR 0.3・0.4 の EPUB は書名、著者数、原順の著者名、読書順の各章 XHTML、資源順の各画像の小文字十六進 SHA-256 を連結し、その SHA-256 を `sha256:` に続けて格納する。書名・各著者名の UTF-8 の前にはバイト数を十進 ASCII と `:` で記す。著者数も十進 ASCII と `:` で記す。IR 0.1・0.2 の補完識別子は従来どおり単一の本文 XHTML の SHA-256 を使う。HTML と JSON には指定された識別子を出力する。
 
 - `plaintext` は本文行をそのままテキストとして保持する。
 - `aozora` は明示範囲のルビ `｜芽《め》` と、末尾の同一文字種の連続を親文字とする暗黙ルビ `青空《あおぞら》` に対応する。混在する親文字は明示する。親文字と読みはいずれも空でなく、一行に収まる。Span は区切り文字も含む。

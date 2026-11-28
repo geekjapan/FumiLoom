@@ -124,6 +124,11 @@ func TestResourceJSON(t *testing.T) {
 }
 
 func FuzzDocument(f *testing.F) {
+	advanced, err := json.Marshal(advancedHeading())
+	if err != nil {
+		f.Fatal(err)
+	}
+	f.Add(advanced)
 	d := publication()
 	data, _ := json.Marshal(d)
 	f.Add(data)
