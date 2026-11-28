@@ -205,6 +205,7 @@ func TestNestedReferences(t *testing.T) {
 			d.Blocks[1].Inlines = []document.Inline{
 				{Type: "warichu", Children: []document.Inline{first}}, later,
 			}
+			d.Blocks[1] = document.Block{Source: "book/chapter.md", Children: []document.Block{d.Blocks[1]}}
 			calls := 0
 			data := sample(t, "png")
 			r := opener(func(_ context.Context, p string) (io.ReadCloser, error) {
@@ -215,7 +216,7 @@ func TestNestedReferences(t *testing.T) {
 				return io.NopCloser(bytes.NewReader(data)), nil
 			})
 			ds, err := Resolve(t.Context(), d, r)
-			if !errors.Is(err, ErrPath) || len(ds) != 1 || ds[0].Span != first.Span || calls != 1 || d.Resources[0].Data != nil {
+			if !errors.Is(err, ErrPath) || len(ds) != 1 || ds[0].Span != first.Span || ds[0].Source != "book/chapter.md" || calls != 1 || d.Resources[0].Data != nil {
 				t.Fatalf("diagnostics=%v error=%v calls=%d", ds, err, calls)
 			}
 		})
@@ -273,7 +274,7 @@ func TestLimits(t *testing.T) {
 		t.Fatal(err)
 	}
 	data := sample(t, "png")
-	if _, err := read(t.Context(), memory(data), "a.png", len(data)-1); !errors.Is(err, ErrLimit) {
+	if _, err := read(t.Context(), memory(data), document.Resource{Path: "a.png"}, len(data)-1); !errors.Is(err, ErrLimit) {
 		t.Fatal(err)
 	}
 	if _, err := inspect(t.Context(), doc("a.png").Resources[0], data, 19*12-1); !errors.Is(err, ErrLimit) {
@@ -449,5 +450,68 @@ func TestSingleScanJPEGDimensions(t *testing.T) {
 				t.Fatalf("size=%d quality=%d: %v", size, quality, err)
 			}
 		}
+	}
+}
+
+func TestEmbeddedAndPersistedImages(t *testing.T) {
+	data := sample(t, "png")
+	d := doc("image.png")
+	d.Resources[0].Data = data
+	unexpected := opener(func(context.Context, string) (io.ReadCloser, error) {
+		t.Fatal("opened external path for embedded data")
+		return nil, ErrIO
+	})
+	if _, err := Resolve(t.Context(), d, unexpected); err != nil {
+		t.Fatal(err)
+	}
+	saved := d.Resources[0]
+	saved.Data = nil
+	d.Resources[0] = saved
+	if _, err := Resolve(t.Context(), d, memory(data)); err != nil || !bytes.Equal(d.Resources[0].Data, data) {
+		t.Fatal("reopen matching resource", err)
+	}
+	for _, mutate := range []func(*document.Resource){
+		func(r *document.Resource) { r.SHA256 = fmt.Sprintf("%064x", 0) },
+		func(r *document.Resource) { r.MediaType = "image/jpeg" },
+		func(r *document.Resource) { r.Width++ },
+		func(r *document.Resource) { r.Height++ },
+	} {
+		r := saved
+		mutate(&r)
+		d.Resources[0] = r
+		ds, err := Resolve(t.Context(), d, memory(data))
+		if !errors.Is(err, ErrContent) || len(ds) != 1 || ds[0].Span != d.Blocks[0].Inlines[0].Span || d.Resources[0].Data != nil {
+			t.Fatalf("altered descriptor accepted or overwritten: %v %v", ds, err)
+		}
+	}
+	for _, tc := range []struct {
+		data []byte
+		err  error
+	}{
+		{append(bytes.Clone(data), 0), ErrContent},
+		{[]byte{}, ErrContent},
+		{make([]byte, document.MaxResourceBytes+1), ErrLimit},
+	} {
+		d = doc("image.png")
+		d.Resources[0].Data = tc.data
+		if _, err := Resolve(t.Context(), d, unexpected); !errors.Is(err, tc.err) {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestBlockTraversalDepth(t *testing.T) {
+	d := doc("image.png")
+	d.Source = "chapter/body.html"
+	for i := 1; i < document.MaxBlockDepth; i++ {
+		d.Blocks = []document.Block{{Children: d.Blocks}}
+	}
+	ds, err := Resolve(t.Context(), d, nil)
+	if !errors.Is(err, ErrRoot) || len(ds) != 1 || ds[0].Source != d.Source {
+		t.Fatalf("%v %v", ds, err)
+	}
+	d.Blocks = []document.Block{{Children: d.Blocks}}
+	if _, err := Resolve(t.Context(), d, nil); !errors.Is(err, ErrLimit) {
+		t.Fatal(err)
 	}
 }

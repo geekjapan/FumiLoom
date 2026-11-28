@@ -156,8 +156,8 @@ func Resolve(ctx context.Context, d *document.Document, mapping *Mapping, policy
 		return nil, err
 	}
 	var ds []document.Diagnostic
-	var visit func([]document.Inline) error
-	visit = func(nodes []document.Inline) error {
+	var visit func([]document.Inline, string) error
+	visit = func(nodes []document.Inline, source string) error {
 		for i := range nodes {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -172,16 +172,16 @@ func Resolve(ctx context.Context, d *document.Document, mapping *Mapping, policy
 					} else {
 						for variation := range grapheme.Variations(g.Value) {
 							if variation.Status != grapheme.Registered {
-								ds = append(ds, document.Diagnostic{Code: "ivs-" + variation.Status, Severity: "warning", Message: "external character variation selector is " + variation.Status, Span: in.Span})
+								ds = append(ds, document.Diagnostic{Code: "ivs-" + variation.Status, Severity: "warning", Message: "external character variation selector is " + variation.Status, Span: in.Span, Source: source})
 							}
 						}
 					}
 				default:
-					ds = append(ds, document.Diagnostic{Code: "gaiji-" + g.Status, Severity: "warning", Message: "external character is " + g.Status, Span: in.Span})
+					ds = append(ds, document.Diagnostic{Code: "gaiji-" + g.Status, Severity: "warning", Message: "external character is " + g.Status, Span: in.Span, Source: source})
 				}
 			}
 			if len(in.Children) != 0 {
-				if err := visit(in.Children); err != nil {
+				if err := visit(in.Children, source); err != nil {
 					return err
 				}
 			}
@@ -189,8 +189,14 @@ func Resolve(ctx context.Context, d *document.Document, mapping *Mapping, policy
 		return nil
 	}
 	for i := range d.Blocks {
-		if err := visit(d.Blocks[i].Inlines); err != nil {
-			return ds, err
+		source := d.Blocks[i].Source
+		if source == "" {
+			source = d.Source
+		}
+		for b := range document.WalkBlocks(d.Blocks[i : i+1]) {
+			if err := visit(b.Inlines, source); err != nil {
+				return ds, err
+			}
 		}
 	}
 	return ds, nil

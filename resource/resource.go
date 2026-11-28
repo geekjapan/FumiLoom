@@ -53,7 +53,7 @@ func Resolve(ctx context.Context, d *document.Document, resolver Resolver) ([]do
 	}
 	spans, err := referenceSpans(ctx, d)
 	if err != nil {
-		return failure(document.Span{}, err)
+		return failure(location{}, err)
 	}
 	if len(d.Resources) > document.MaxResources {
 		return failure(spans[d.Resources[document.MaxResources].ID], ErrLimit)
@@ -62,7 +62,7 @@ func Resolve(ctx context.Context, d *document.Document, resolver Resolver) ([]do
 	remaining := document.MaxTotalResourceBytes
 	pixels := maxTotalPixels
 	for i, r := range d.Resources {
-		data, err := read(ctx, resolver, r.Path, min(remaining, document.MaxResourceBytes))
+		data, err := read(ctx, resolver, r, min(remaining, document.MaxResourceBytes))
 		if err == nil {
 			resolved[i], err = inspect(ctx, r, data, pixels)
 		}
@@ -79,20 +79,26 @@ func Resolve(ctx context.Context, d *document.Document, resolver Resolver) ([]do
 	return nil, nil
 }
 
-func read(ctx context.Context, resolver Resolver, path string, limit int) ([]byte, error) {
+func read(ctx context.Context, resolver Resolver, r document.Resource, limit int) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if err := document.ValidateResourcePath(path); err != nil {
+	if err := document.ValidateResourcePath(r.Path); err != nil {
 		return nil, ErrPath
 	}
-	if mediaType(path) == "" {
+	if mediaType(r.Path) == "" {
 		return nil, ErrContent
+	}
+	if r.Data != nil {
+		if len(r.Data) > limit {
+			return nil, ErrLimit
+		}
+		return r.Data, nil
 	}
 	if resolver == nil {
 		return nil, ErrRoot
 	}
-	stream, err := resolver.Open(ctx, path)
+	stream, err := resolver.Open(ctx, r.Path)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil, fmt.Errorf("%w: %w", ErrMissing, err)
@@ -116,15 +122,17 @@ func read(ctx context.Context, resolver Resolver, path string, limit int) ([]byt
 	return data, nil
 }
 
+type location struct {
+	span   document.Span
+	source string
+}
+
 // referenceSpans keeps the first source occurrence of each resource in reading order.
-func referenceSpans(ctx context.Context, d *document.Document) (map[string]document.Span, error) {
-	spans := make(map[string]document.Span)
-	remaining := document.MaxNodes - len(d.Blocks)
-	if remaining < 0 {
-		return nil, ErrLimit
-	}
-	var visit func([]document.Inline, int) error
-	visit = func(nodes []document.Inline, depth int) error {
+func referenceSpans(ctx context.Context, d *document.Document) (map[string]location, error) {
+	spans := make(map[string]location)
+	remaining := document.MaxNodes
+	var visit func([]document.Inline, int, string) error
+	visit = func(nodes []document.Inline, depth int, source string) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -135,26 +143,43 @@ func referenceSpans(ctx context.Context, d *document.Document) (map[string]docum
 		for _, n := range nodes {
 			if (n.Type == "image" || n.Type == "gaiji") && n.ResourceID != "" {
 				if _, seen := spans[n.ResourceID]; !seen {
-					spans[n.ResourceID] = n.Span
+					spans[n.ResourceID] = location{n.Span, source}
 				}
 			}
 			if len(n.Children) > 0 {
-				if err := visit(n.Children, depth+1); err != nil {
+				if err := visit(n.Children, depth+1, source); err != nil {
 					return err
 				}
 			}
 		}
 		return nil
 	}
-	for _, b := range d.Blocks {
-		if err := visit(b.Inlines, 1); err != nil {
-			return nil, err
+	var blocks func([]document.Block, int, string) error
+	blocks = func(bs []document.Block, depth int, parentSource string) error {
+		if depth > document.MaxBlockDepth || len(bs) > remaining {
+			return ErrLimit
 		}
+		remaining -= len(bs)
+		for _, b := range bs {
+			source := parentSource
+			if b.Source != "" {
+				source = b.Source
+			}
+			if err := visit(b.Inlines, 1, source); err != nil {
+				return err
+			}
+			if len(b.Children) > 0 {
+				if err := blocks(b.Children, depth+1, source); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
 	}
-	return spans, nil
+	return spans, blocks(d.Blocks, 1, d.Source)
 }
 
-func failure(span document.Span, err error) ([]document.Diagnostic, error) {
+func failure(loc location, err error) ([]document.Diagnostic, error) {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return nil, err
 	}
@@ -180,7 +205,7 @@ func failure(span document.Span, err error) ([]document.Diagnostic, error) {
 	if kind != ErrIO {
 		err = fmt.Errorf("%w: %w", document.ErrInvalid, err)
 	}
-	diag := document.Diagnostic{Severity: "error", Code: code, Message: kind.Error(), Span: span}
+	diag := document.Diagnostic{Severity: "error", Code: code, Message: kind.Error(), Span: loc.span, Source: loc.source}
 	return []document.Diagnostic{diag}, err
 }
 
@@ -202,7 +227,7 @@ func ValidateResolved(ctx context.Context, resources []document.Resource) error 
 		if err != nil {
 			return err
 		}
-		if want.Width != r.Width || want.Height != r.Height || want.MediaType != r.MediaType || want.SHA256 != r.SHA256 {
+		if r.SHA256 == "" {
 			return ErrContent
 		}
 		remaining -= len(r.Data)
@@ -225,8 +250,8 @@ func mediaType(name string) string {
 func inspect(ctx context.Context, r document.Resource, data []byte, remainingPixels int) (document.Resource, error) {
 	var config func(io.Reader) (image.Config, error)
 	var decode func(io.Reader) (image.Image, error)
-	r.MediaType = mediaType(r.Path)
-	switch r.MediaType {
+	media := mediaType(r.Path)
+	switch media {
 	case "image/png":
 		config, decode = png.DecodeConfig, png.Decode
 	case "image/jpeg":
@@ -242,7 +267,7 @@ func inspect(ctx context.Context, r document.Resource, data []byte, remainingPix
 	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > document.MaxImageDimension || cfg.Height > document.MaxImageDimension || cfg.Width > min(document.MaxImagePixels, remainingPixels)/cfg.Height {
 		return r, ErrLimit
 	}
-	if r.MediaType == "image/png" {
+	if media == "image/png" {
 		err = pngContainer(ctx, data, cfg.Width, cfg.Height)
 	} else {
 		err = jpegContainer(ctx, data)
@@ -257,8 +282,13 @@ func inspect(ctx context.Context, r document.Resource, data []byte, remainingPix
 	if im.Bounds().Dx() != cfg.Width || im.Bounds().Dy() != cfg.Height {
 		return r, ErrContent
 	}
-	r.Width, r.Height, r.Data = cfg.Width, cfg.Height, data
-	r.SHA256 = fmt.Sprintf("%x", sha256.Sum256(data))
+	hash := fmt.Sprintf("%x", sha256.Sum256(data))
+	if r.SHA256 != "" || r.MediaType != "" || r.Width != 0 || r.Height != 0 {
+		if r.SHA256 != hash || r.MediaType != media || r.Width != cfg.Width || r.Height != cfg.Height {
+			return r, ErrContent
+		}
+	}
+	r.SHA256, r.MediaType, r.Width, r.Height, r.Data = hash, media, cfg.Width, cfg.Height, data
 	return r, ctx.Err()
 }
 

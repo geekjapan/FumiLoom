@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/geekjapan/FumiLoom/document"
 )
 
 const header = "fumiloom-gaiji-v1\t独立試験表\t1\tMIT\n"
@@ -98,5 +100,21 @@ func TestMappingLimits(t *testing.T) {
 				t.Fatal(err)
 			}
 		})
+	}
+}
+
+func TestResolveNestedBlock(t *testing.T) {
+	raw := "※［＃星、U+2605］"
+	s := document.Span{End: len(raw)}
+	node := document.Inline{Type: "gaiji", Gaiji: Parse("星、U+2605", raw), Span: s}
+	d := &document.Document{SchemaVersion: document.SchemaVersion, Metadata: document.Metadata{Title: "本", Language: "ja"}, Blocks: []document.Block{{Type: "quote", Source: "a.txt", Span: s, Children: []document.Block{{Type: "paragraph", Span: s, Inlines: []document.Inline{node}}}}}}
+	ds, err := Resolve(t.Context(), d, nil, "resolve")
+	if err != nil || len(ds) != 0 || node.Gaiji.Value != "★" {
+		t.Fatalf("%v %v %+v", ds, err, node.Gaiji)
+	}
+	node.Gaiji.Code = "U+DFFF"
+	ds, err = Resolve(t.Context(), d, nil, "resolve")
+	if err != nil || len(ds) != 1 || ds[0].Source != "a.txt" || ds[0].Span != s {
+		t.Fatalf("%v %v", ds, err)
 	}
 }
