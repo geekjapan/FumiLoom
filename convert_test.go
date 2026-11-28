@@ -13,6 +13,7 @@ import (
 	f "github.com/geekjapan/FumiLoom"
 	"github.com/geekjapan/FumiLoom/document"
 	"github.com/geekjapan/FumiLoom/gaiji"
+	"github.com/geekjapan/FumiLoom/writer"
 )
 
 func TestTransformContract(t *testing.T) {
@@ -195,5 +196,78 @@ func TestGaijiConversion(t *testing.T) {
 				t.Fatal(g)
 			}
 		}
+	}
+}
+
+func TestResolvedGaijiGraphemeBoundaries(t *testing.T) {
+	mapText := "fumiloom-gaiji-v1\tself\t1\tMIT\nname:初声\tU+1100\nname:家族\tU+1F469 U+200D\n"
+	m, err := gaiji.Load(context.Background(), strings.NewReader(mapText))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ before, note, after string }{
+		{"", "※［＃初声、U+1100］", "《よみ》ᅡ"},
+		{"｜", "※［＃初声］", "《よみ》ᅡ"},
+		{"ᄀ｜", "※［＃中声、U+1161］", "《よみ》"},
+		{"［＃太字］", "※［＃初声］", "［＃太字終わり］ᅡ"},
+		{"｜", "※［＃家族］", "《家》👧"},
+		{"｜", "※［＃葛、U+845B］", "《かずら》※［＃字形、U+E0100］"},
+	} {
+		src := tc.before + tc.note + tc.after
+		for _, strict := range []bool{false, true} {
+			for _, to := range []string{"", "html", "epub", "json"} {
+				var out bytes.Buffer
+				ds, err := f.Convert(context.Background(), strings.NewReader(src), &out, f.Options{From: "aozora", To: to, GaijiMap: m, Strict: strict})
+				if strict {
+					if !errors.Is(err, f.ErrStrictWarning) || out.Len() != 0 {
+						t.Fatal(src, to, err, ds, out.Len())
+					}
+				} else if err != nil || (to != "" && out.Len() == 0) {
+					t.Fatal(src, to, err, ds)
+				}
+				found := false
+				for _, got := range ds {
+					if got.Code == "gaiji-grapheme-boundary" && got.Severity == "warning" && got.Span == (document.Span{Start: len(tc.before), End: len(tc.before) + len(tc.note)}) {
+						found = true
+					}
+				}
+				if !found || (!strict && (to == "html" || to == "json") && !strings.Contains(out.String(), tc.note)) {
+					t.Fatal(src, ds, out.String())
+				}
+			}
+		}
+	}
+	for _, src := range []string{"※［＃初声］ᅡ", "｜※［＃初声］ᅡ《よみ》", "｜※［＃家族］👧《家》"} {
+		var out bytes.Buffer
+		ds, err := f.Convert(context.Background(), strings.NewReader(src), &out, f.Options{From: "aozora", To: "html", GaijiMap: m, Strict: true})
+		if err != nil || len(ds) != 0 || out.Len() == 0 {
+			t.Fatalf("%s: %v %v", src, err, ds)
+		}
+	}
+}
+
+func TestGaijiBoundaryInTransformedIR(t *testing.T) {
+	var transformed *document.Document
+	change := func(_ context.Context, d *document.Document) ([]document.Diagnostic, error) {
+		transformed = d
+		d.Blocks[0].Inlines[0].Children[0].Gaiji.Value = "ᄀ"
+		return nil, nil
+	}
+	var out bytes.Buffer
+	src := "｜※［＃星、U+2605］《ほし》ᅡ"
+	ds, err := f.Convert(context.Background(), strings.NewReader(src), &out, f.Options{From: "aozora", To: "html", Transforms: []f.Transform{change}})
+	if !errors.Is(err, document.ErrInvalid) || out.Len() != 0 || len(ds) != 1 || ds[0].Code != "gaiji-grapheme-boundary" || ds[0].Severity != "error" || src[ds[0].Span.Start:ds[0].Span.End] != "※［＃星、U+2605］" {
+		t.Fatal(ds, err)
+	}
+	if err := writer.Write(context.Background(), &out, "html", transformed); !errors.Is(err, document.ErrInvalid) || out.Len() != 0 {
+		t.Fatal(err, out.String())
+	}
+
+	// A deliberately authored IR literal can itself begin with a joining scalar.
+	g := transformed.Blocks[0].Inlines[0].Children[0].Gaiji
+	g.Raw = "ᄀ"
+	ds, err = transformed.PreserveSplitGaiji()
+	if !errors.Is(err, document.ErrInvalid) || len(ds) != 1 || g.Status != "preserved" {
+		t.Fatal(ds, err, g)
 	}
 }

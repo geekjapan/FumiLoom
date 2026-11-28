@@ -112,8 +112,17 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 	if err != nil {
 		return ds, err
 	}
-	if err := d.Validate(); err != nil {
+	reportValidation := func(err error) ([]document.Diagnostic, error) {
+		var failure *document.ValidationError
+		if errors.As(err, &failure) {
+			ds = append(ds, failure.Diagnostic)
+		}
 		return ds, err
+	}
+	recovered, err := d.PreserveSplitGaiji()
+	ds = append(ds, recovered...)
+	if err != nil {
+		return reportValidation(err)
 	}
 	for _, apply := range opts.Transforms {
 		if err := ctx.Err(); err != nil {
@@ -128,7 +137,7 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 			return ds, err
 		}
 		if err := d.Validate(); err != nil {
-			return ds, err
+			return reportValidation(err)
 		}
 	}
 	extra, err = resource.Resolve(ctx, d, opts.Resolver)

@@ -156,7 +156,9 @@ func (m Metadata) Validate() error {
 }
 
 // Validate checks source order, node shapes and the limits shared by all writers.
-func (d *Document) Validate() error {
+func (d *Document) Validate() error { return d.validate(nil) }
+
+func (d *Document) validate(recoverNodes *[]*Inline) error {
 	if d == nil || (d.SchemaVersion != SchemaVersion && d.SchemaVersion != "0.3" && d.SchemaVersion != "0.2" && d.SchemaVersion != "0.1") || d.Blocks == nil {
 		return fmt.Errorf("%w: document header", ErrInvalid)
 	}
@@ -188,8 +190,14 @@ func (d *Document) Validate() error {
 		if !b.validShape(m2) || b.Inlines == nil || b.Span.Start < prev || b.Span.End < b.Span.Start || b.Span.End > MaxBytes {
 			return fmt.Errorf("%w: block %d", ErrInvalid, i)
 		}
+		budget.checkGaiji = false
 		if err := budget.check(b.Inlines, b.Span, 1); err != nil {
 			return fmt.Errorf("block %d: %w", i, err)
+		}
+		if budget.checkGaiji {
+			if err := gaijiBoundaries(b.Inlines, recoverNodes); err != nil {
+				return err
+			}
 		}
 		prev = b.Span.End
 	}

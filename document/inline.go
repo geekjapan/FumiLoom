@@ -8,6 +8,7 @@ import (
 type inlineValidation struct {
 	nodes, bytes, marks int
 	legacy, m2, m3      bool
+	checkGaiji          bool
 	ids                 map[string]bool
 }
 
@@ -97,10 +98,14 @@ func (v *inlineValidation) validShape(n Inline) bool {
 		}
 		switch g.Status {
 		case "resolved":
+			v.checkGaiji = true
 			return g.Value != "" && g.Provenance != ""
 		case "image":
 			return g.Provenance != "" && g.Value == ""
-		case "preserved", "unresolved", "ambiguous", "invalid":
+		case "preserved":
+			v.checkGaiji = true
+			return g.Value == ""
+		case "unresolved", "ambiguous", "invalid":
 			return g.Value == ""
 		}
 	}
