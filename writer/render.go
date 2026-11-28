@@ -131,6 +131,14 @@ func linkTarget(href string, targets map[string]string) string {
 
 func renderPages(ctx context.Context, d *document.Document, plan document.Navigation, ch document.Chapter, epub bool, spreadBoundary int, targets map[string]string) ([]byte, error) {
 	var b bytes.Buffer
+	page := pageRenderer{buf: &b, ctx: ctx, resources: d.Resources, epub: epub, targets: targets}
+	if !epub && len(d.Resources) > 0 {
+		imageBytes, err := page.embeddedSize(d.Blocks[ch.Start:ch.End])
+		if err != nil {
+			return nil, err
+		}
+		b.Grow(imageBytes)
+	}
 	modern := hasBookLayout(d)
 	writeHead(&b, d, modern, epub)
 	if modern && !epub {
@@ -138,7 +146,6 @@ func renderPages(ctx context.Context, d *document.Document, plan document.Naviga
 	} else {
 		b.WriteString("<body>\n")
 	}
-	page := pageRenderer{buf: &b, ctx: ctx, resources: d.Resources, epub: epub, targets: targets}
 	for i := ch.Start; i < ch.End; i++ {
 		if err := page.block(d.Blocks[i], plan.Anchors[i], i == spreadBoundary); err != nil {
 			return nil, err
@@ -152,13 +159,12 @@ func renderPages(ctx context.Context, d *document.Document, plan document.Naviga
 }
 
 type pageRenderer struct {
-	buf        *bytes.Buffer
-	ctx        context.Context
-	targets    map[string]string
-	resources  []document.Resource
-	images     map[string]document.Resource
-	imageBytes int
-	epub       bool
+	buf       *bytes.Buffer
+	ctx       context.Context
+	targets   map[string]string
+	resources []document.Resource
+	images    map[string]document.Resource
+	epub      bool
 }
 
 func (p *pageRenderer) block(block document.Block, anchor string, spread bool) error {
@@ -270,8 +276,8 @@ func (p *pageRenderer) inlines(inlines []document.Inline) error {
 		case "gaiji", "image":
 			if in.Type == "gaiji" && in.Gaiji.Status != "image" {
 				xml.EscapeText(b, []byte(in.PlainText()))
-			} else if err := p.image(in); err != nil {
-				return err
+			} else {
+				p.image(in)
 			}
 		case "text", "unknown":
 			xml.EscapeText(b, []byte(in.Text))
@@ -310,15 +316,52 @@ func (p *pageRenderer) inlines(inlines []document.Inline) error {
 	return nil
 }
 
-func (p *pageRenderer) image(in document.Inline) error {
-	b := p.buf
+func (p *pageRenderer) resource(id string) document.Resource {
 	if p.images == nil {
 		p.images = make(map[string]document.Resource, len(p.resources))
 		for _, r := range p.resources {
 			p.images[r.ID] = r
 		}
 	}
-	r := p.images[in.ResourceID]
+	return p.images[id]
+}
+
+// Count every displayed reference, including repeated uses of one image, before allocating HTML.
+func (p *pageRenderer) embeddedSize(blocks []document.Block) (int, error) {
+	const limit = 64 << 20
+	remaining := limit
+	var count func([]document.Inline) error
+	count = func(nodes []document.Inline) error {
+		for _, in := range nodes {
+			if err := p.ctx.Err(); err != nil {
+				return err
+			}
+			if in.ResourceID != "" {
+				size := base64.StdEncoding.EncodedLen(len(p.resource(in.ResourceID).Data))
+				if size > remaining {
+					return fmt.Errorf("%w: embedded HTML image bytes exceed 64 MiB", document.ErrInvalid)
+				}
+				remaining -= size
+			}
+			if len(in.Children) > 0 {
+				if err := count(in.Children); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	for b := range document.WalkBlocks(blocks) {
+		if err := count(b.Inlines); err != nil {
+			return 0, err
+		}
+	}
+	return limit - remaining, nil
+}
+
+func (p *pageRenderer) image(in document.Inline) {
+	b := p.buf
+	r := p.resource(in.ResourceID)
 	b.WriteString("<img")
 	if in.Type == "gaiji" {
 		if in.Width == 0 {
@@ -331,10 +374,6 @@ func (p *pageRenderer) image(in document.Inline) error {
 	if p.epub {
 		b.WriteString(resourceHref(r))
 	} else {
-		p.imageBytes += base64.StdEncoding.EncodedLen(len(r.Data))
-		if p.imageBytes > 64<<20 {
-			return fmt.Errorf("%w: embedded HTML image bytes exceed 64 MiB", document.ErrInvalid)
-		}
 		fmt.Fprintf(b, "data:%s;base64,", r.MediaType)
 		encoder := base64.NewEncoder(base64.StdEncoding, b)
 		encoder.Write(r.Data)
@@ -349,7 +388,6 @@ func (p *pageRenderer) image(in document.Inline) error {
 		alt = in.PlainText()
 	}
 	fmt.Fprintf(b, `" alt="%s" width="%d" height="%d"/>`, escaped(alt), width, height)
-	return nil
 }
 
 // A br divides its nearest warichu only while it shares that note's inline flow.

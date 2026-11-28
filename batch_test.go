@@ -195,3 +195,26 @@ func TestBatchDiagnosticsBound(t *testing.T) {
 		t.Fatalf("report=%v err=%v", r, err)
 	}
 }
+
+func TestBatchFailFastStopsInFlight(t *testing.T) {
+	src, out := t.TempDir(), t.TempDir()
+	started := make(chan struct{})
+	slow := Options{To: "html", Transforms: []Transform{func(ctx context.Context, d *document.Document) ([]document.Diagnostic, error) {
+		close(started)
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}}}
+	fails := Options{To: "html", Transforms: []Transform{func(ctx context.Context, d *document.Document) ([]document.Diagnostic, error) {
+		<-started
+		return nil, document.ErrInvalid
+	}}}
+	jobs := []BatchJob{batchFile(t, src, "slow.md", "slow", slow), batchFile(t, src, "invalid.md", "invalid", fails), batchFile(t, src, "queued.md", "queued", Options{To: "html"})}
+	results, err := Batch(t.Context(), jobs, BatchOptions{OutputDir: out, Workers: 2, FailFast: true})
+	if !errors.Is(err, ErrBatchJobs) || len(results) != 3 || results[0].State != "canceled" || results[1].State != "failed" || results[2].State != "unstarted" {
+		t.Fatalf("results=%v err=%v", results, err)
+	}
+	entries, err := os.ReadDir(out)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("temporary files remain: %v, %v", entries, err)
+	}
+}
