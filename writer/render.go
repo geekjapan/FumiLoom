@@ -10,45 +10,16 @@ import (
 	"strings"
 
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/internal/bookcss"
 )
-
-const bookCSS = `.horizontal-tb { writing-mode: horizontal-tb; }
-.vertical-rl { writing-mode: vertical-rl; text-orientation: mixed; }
-span.horizontal-tb, span.vertical-rl { display: inline-block; }
-.combine { text-combine-upright: all; }
-.dot { text-emphasis-style: filled dot; }
-.bold { font-weight: bold; }
-.break-page, .break-column { break-before: page; }
-.break-recto { break-before: recto; }
-figure { margin: 0; }
-img { max-inline-size: 100%; object-fit: contain; }
-`
 
 // IR 0.3 introduced book navigation, resources and writing modes.
 func hasBookLayout(d *document.Document) bool {
-	return d.SchemaVersion == "0.3" || d.SchemaVersion == "0.4"
+	return d.SchemaVersion == "0.3" || d.SchemaVersion == "0.4" || d.SchemaVersion == "0.5"
 }
 
-const advancedCSS = `.horizontal-tb { --combine-row: auto; --combine-zoom: 1; --combine-plain-zoom: 1; }
-.vertical-rl { --combine-row: 1em; --combine-zoom: 0.6; --combine-plain-zoom: 0.72; }
-.combine-group { display: inline-grid; writing-mode: horizontal-tb; white-space: nowrap; line-height: 1; min-width: 1em; grid-template-rows: var(--combine-row); place-items: center; vertical-align: middle; }
-.combine-content { zoom: var(--combine-zoom); }
-.combine-content:not(:has(ruby)) { zoom: var(--combine-plain-zoom); }
-.warichu { display: inline-block; font-size: 50%; line-height: 1; vertical-align: middle; }
-.kanbun { display: inline-grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: end; }
-.kanbun-base { grid-area: 1 / 1 / 3 / 2; }
-.okurigana, .kaeriten { font-size: 50%; line-height: 1; }
-.okurigana { grid-area: 1 / 2; }
-.kaeriten { grid-area: 2 / 2; }
-.gaiji-image { vertical-align: middle; }
-.gaiji-default-size { inline-size: 1em; block-size: 1em; }
-`
-
-func stylesheet(d *document.Document) string {
-	if d.SchemaVersion == "0.4" {
-		return bookCSS + advancedCSS
-	}
-	return bookCSS
+func advancedStyle(d *document.Document) bool {
+	return d.SchemaVersion == "0.4" || d.SchemaVersion == "0.5"
 }
 
 func modeClass(mode string) string {
@@ -88,7 +59,7 @@ func writeHead(b *bytes.Buffer, d *document.Document, modern, epub bool) {
 			fmt.Fprintf(b, `<meta name="dcterms.modified" content="%s"/>`, escaped(d.Metadata.Modified))
 		}
 		if modern {
-			b.WriteString("<style>" + stylesheet(d) + ".break-recto { break-before: page; }\n</style>")
+			b.WriteString("<style>" + bookcss.Standalone(advancedStyle(d)) + "</style>")
 		}
 	}
 	b.WriteString("</head>")
@@ -130,11 +101,35 @@ func inlineClasses(l *document.InlineLayout) string {
 	return strings.Join(classes, " ")
 }
 
-func renderChapter(ctx context.Context, d *document.Document, plan document.Navigation, ch document.Chapter, spreadBoundary int) ([]byte, error) {
-	return renderPages(ctx, d, plan, ch, true, spreadBoundary)
+// Only headings in this publication can be resolved as local link destinations.
+func headingTargets(plan document.Navigation, epub bool) map[string]string {
+	targets := make(map[string]string, len(plan.Anchors))
+	for i, ch := range plan.Chapters {
+		for block := ch.Start; block < ch.End; block++ {
+			anchor := plan.Anchors[block]
+			if anchor == "" {
+				continue
+			}
+			fragment := "#" + anchor
+			target := fragment
+			if epub {
+				target = chapterHref(i) + fragment
+			}
+			targets[fragment] = target
+		}
+	}
+	return targets
 }
 
-func renderPages(ctx context.Context, d *document.Document, plan document.Navigation, ch document.Chapter, epub bool, spreadBoundary int) ([]byte, error) {
+func linkTarget(href string, targets map[string]string) string {
+	// The document validator already checked the complete URI and its scheme.
+	if scheme, _, ok := strings.Cut(href, ":"); ok && (strings.EqualFold(scheme, "http") || strings.EqualFold(scheme, "https")) {
+		return href
+	}
+	return targets[href]
+}
+
+func renderPages(ctx context.Context, d *document.Document, plan document.Navigation, ch document.Chapter, epub bool, spreadBoundary int, targets map[string]string) ([]byte, error) {
 	var b bytes.Buffer
 	modern := hasBookLayout(d)
 	writeHead(&b, d, modern, epub)
@@ -143,38 +138,11 @@ func renderPages(ctx context.Context, d *document.Document, plan document.Naviga
 	} else {
 		b.WriteString("<body>\n")
 	}
-	page := pageRenderer{buf: &b, ctx: ctx, resources: d.Resources, epub: epub}
+	page := pageRenderer{buf: &b, ctx: ctx, resources: d.Resources, epub: epub, targets: targets}
 	for i := ch.Start; i < ch.End; i++ {
-		if err := ctx.Err(); err != nil {
+		if err := page.block(d.Blocks[i], plan.Anchors[i], i == spreadBoundary); err != nil {
 			return nil, err
 		}
-		block := d.Blocks[i]
-		tag := "p"
-		switch block.Type {
-		case "heading":
-			tag = fmt.Sprintf("h%d", max(1, block.Level))
-		case "image":
-			tag = "figure"
-		case "boundary":
-			fmt.Fprintf(&b, `<div class="break-%s"`, block.BreakKind)
-			if i == spreadBoundary {
-				b.WriteString(` hidden="hidden"`)
-			}
-			b.WriteString("></div>\n")
-			continue
-		}
-		fmt.Fprintf(&b, "<%s", tag)
-		if anchor := plan.Anchors[i]; modern && anchor != "" {
-			fmt.Fprintf(&b, ` id="%s"`, anchor)
-		}
-		if block.Layout != nil {
-			writeBlockLayout(&b, block.Layout)
-		}
-		b.WriteByte('>')
-		if err := page.inlines(block.Inlines); err != nil {
-			return nil, err
-		}
-		fmt.Fprintf(&b, "</%s>\n", tag)
 	}
 	if modern && !epub {
 		b.WriteString("</main>")
@@ -186,10 +154,73 @@ func renderPages(ctx context.Context, d *document.Document, plan document.Naviga
 type pageRenderer struct {
 	buf        *bytes.Buffer
 	ctx        context.Context
+	targets    map[string]string
 	resources  []document.Resource
 	images     map[string]document.Resource
 	imageBytes int
 	epub       bool
+}
+
+func (p *pageRenderer) block(block document.Block, anchor string, spread bool) error {
+	if err := p.ctx.Err(); err != nil {
+		return err
+	}
+	b := p.buf
+	tag := "p"
+	switch block.Type {
+	case "heading":
+		tag = fmt.Sprintf("h%d", max(1, block.Level))
+	case "image":
+		tag = "figure"
+	case "boundary":
+		fmt.Fprintf(b, `<div class="break-%s"`, block.BreakKind)
+		if spread {
+			b.WriteString(` hidden="hidden"`)
+		}
+		b.WriteString("></div>\n")
+		return nil
+	case "rule":
+		b.WriteString("<hr/>\n")
+		return nil
+	case "code":
+		tag = "pre"
+	case "list":
+		tag = "ul"
+		if block.Ordered {
+			tag = "ol"
+		}
+	case "item":
+		tag = "li"
+	case "quote":
+		tag = "blockquote"
+	}
+	fmt.Fprintf(b, "<%s", tag)
+	if anchor != "" {
+		fmt.Fprintf(b, ` id="%s"`, anchor)
+	}
+	if block.Ordered && block.Start != 1 {
+		fmt.Fprintf(b, ` start="%d"`, block.Start)
+	}
+	if block.Layout != nil {
+		writeBlockLayout(b, block.Layout)
+	}
+	b.WriteByte('>')
+	if tag == "pre" {
+		b.WriteString("<code>")
+	}
+	if err := p.inlines(block.Inlines); err != nil {
+		return err
+	}
+	if tag == "pre" {
+		b.WriteString("</code>")
+	}
+	for _, child := range block.Children {
+		if err := p.block(child, "", false); err != nil {
+			return err
+		}
+	}
+	fmt.Fprintf(b, "</%s>\n", tag)
+	return nil
 }
 
 func (p *pageRenderer) inlines(inlines []document.Inline) error {
@@ -209,7 +240,24 @@ func (p *pageRenderer) inlines(inlines []document.Inline) error {
 				b.WriteString(`<span class="combine-content">`)
 			}
 		}
+		tag := ""
 		switch in.Type {
+		case "softbreak":
+			b.WriteByte('\n')
+		case "emphasis":
+			tag = "em"
+			b.WriteString("<em>")
+		case "strong":
+			tag = "strong"
+			b.WriteString("<strong>")
+		case "code":
+			tag = "code"
+			fmt.Fprintf(b, "<code>%s", escaped(in.Text))
+		case "link":
+			if href := linkTarget(in.Href, p.targets); href != "" {
+				tag = "a"
+				fmt.Fprintf(b, `<a href="%s">`, escaped(href))
+			}
 		case "ruby":
 			b.WriteString("<ruby>")
 			xml.EscapeText(b, []byte(in.Text))
@@ -247,6 +295,9 @@ func (p *pageRenderer) inlines(inlines []document.Inline) error {
 			b.WriteString("</span>")
 		case "warichu":
 			b.WriteString("</span>")
+		}
+		if tag != "" {
+			fmt.Fprintf(b, "</%s>", tag)
 		}
 		if combinedGroup {
 			b.WriteString("</span>")
@@ -335,13 +386,26 @@ func warichuBreaks(nodes []document.Inline, mode, box string) (effective bool, t
 
 // Diagnostics reports format-specific approximations in a validated document in original input byte coordinates.
 func Diagnostics(format string, d *document.Document) []document.Diagnostic {
-	if (format != "html" && format != "epub") || d.Validate() != nil {
+	if d == nil || d.Validate() != nil {
 		return nil
+	}
+	if format == "markdown" || format == "txt" {
+		return textDiagnostics(format, d)
+	}
+	if format != "html" && format != "epub" {
+		return nil
+	}
+	var targets map[string]string
+	if d.SchemaVersion == "0.5" {
+		targets = headingTargets(document.PlanNavigation(d), false)
 	}
 	var diagnostics []document.Diagnostic
 	var inlineDiagnostics func([]document.Inline, string)
 	inlineDiagnostics = func(nodes []document.Inline, parentMode string) {
 		for _, in := range nodes {
+			if in.Type == "link" && linkTarget(in.Href, targets) == "" {
+				diagnostics = append(diagnostics, document.Diagnostic{Code: "FL-W-OUTPUT-LINK", Severity: "warning", Message: "local link destination is unavailable in the publication", Span: in.Span})
+			}
 			mode := parentMode
 			if in.Layout != nil && in.Layout.WritingMode != "" {
 				mode = in.Layout.WritingMode
@@ -363,25 +427,36 @@ func Diagnostics(format string, d *document.Document) []document.Diagnostic {
 			inlineDiagnostics(in.Children, mode)
 		}
 	}
-	for _, b := range d.Blocks {
-		mode := d.WritingMode
-		if b.Layout != nil && b.Layout.WritingMode != "" {
-			mode = b.Layout.WritingMode
+	for i := range d.Blocks {
+		source := d.Source
+		if d.Blocks[i].Source != "" {
+			source = d.Blocks[i].Source
 		}
-		inlineDiagnostics(b.Inlines, mode)
-		if b.Type != "boundary" {
-			continue
+		first := len(diagnostics)
+		for b := range document.WalkBlocks(d.Blocks[i : i+1]) {
+			mode := d.WritingMode
+			if b.Layout != nil && b.Layout.WritingMode != "" {
+				mode = b.Layout.WritingMode
+			}
+			inlineDiagnostics(b.Inlines, mode)
+			if b.Type != "boundary" {
+				continue
+			}
+			diag := document.Diagnostic{Severity: "warning", Span: b.Span}
+			switch {
+			case b.BreakKind == "column":
+				diag.Code, diag.Message = "FL-W-OUTPUT-COLUMN", "column boundary represented as a page break"
+			case b.BreakKind == "recto" && format == "html":
+				diag.Code, diag.Message = "FL-W-OUTPUT-RECTO", "recto boundary represented as a page break"
+			default:
+				continue
+			}
+			diagnostics = append(diagnostics, diag)
 		}
-		diag := document.Diagnostic{Severity: "warning", Span: b.Span}
-		switch {
-		case b.BreakKind == "column":
-			diag.Code, diag.Message = "FL-W-OUTPUT-COLUMN", "column boundary represented as a page break"
-		case b.BreakKind == "recto" && format == "html":
-			diag.Code, diag.Message = "FL-W-OUTPUT-RECTO", "recto boundary represented as a page break"
-		default:
-			continue
+		for j := first; j < len(diagnostics); j++ {
+			diagnostics[j].Source = source
 		}
-		diagnostics = append(diagnostics, diag)
 	}
+
 	return diagnostics
 }

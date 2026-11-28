@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/internal/bookcss"
 )
 
 const container = `<?xml version="1.0" encoding="UTF-8"?>
@@ -106,6 +107,7 @@ func writeEPUB(dst output, d *document.Document, plan document.Navigation) error
 			fmt.Fprintf(digest, "%d:%s", len(author), author)
 		}
 	}
+	targets := headingTargets(plan, true)
 	startsOnRecto := false
 	for i, chapter := range plan.Chapters {
 		if err := dst.ctx.Err(); err != nil {
@@ -115,7 +117,7 @@ func writeEPUB(dst output, d *document.Document, plan document.Navigation) error
 		if i+1 < len(plan.Chapters) {
 			spreadBoundary = trailingRecto(d.Blocks, chapter)
 		}
-		body, err := renderChapter(dst.ctx, d, plan, chapter, spreadBoundary)
+		body, err := renderPages(dst.ctx, d, plan, chapter, true, spreadBoundary, targets)
 		if err != nil {
 			return err
 		}
@@ -146,7 +148,7 @@ func writeEPUB(dst output, d *document.Document, plan document.Navigation) error
 		}
 		manifest.WriteString(`<item id="css" href="book.css" media-type="text/css"/>`)
 		navCSS = `<link rel="stylesheet" href="book.css"/>`
-		entries = append(entries, epubEntry{"EPUB/book.css", []byte(stylesheet(d))})
+		entries = append(entries, epubEntry{"EPUB/book.css", []byte(bookcss.Publication(advancedStyle(d)))})
 		for i, r := range d.Resources {
 			href := resourceHref(r)
 			fmt.Fprintf(&manifest, `<item id="image-%d" href="%s" media-type="%s"/>`, i+1, href, r.MediaType)

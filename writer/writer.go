@@ -1,4 +1,4 @@
-// Package writer renders a validated document as HTML, EPUB, or IR JSON.
+// Package writer renders a validated document as HTML, EPUB, IR JSON, Markdown, or plain text.
 package writer
 
 import (
@@ -26,9 +26,17 @@ func Write(ctx context.Context, w io.Writer, format string, d *document.Document
 		return err
 	}
 	dst := output{ctx, w}
+	if format == "markdown" || format == "txt" {
+		return writeText(ctx, dst, format, d)
+	}
 	plan := document.PlanNavigation(d)
 	switch format {
 	case "json":
+		for _, r := range d.Resources {
+			if r.MediaType == "" {
+				return fmt.Errorf("%w: JSON requires resolved resource descriptors", document.ErrInvalid)
+			}
+		}
 		if hasBookLayout(d) {
 			return json.NewEncoder(dst).Encode(struct {
 				*document.Document
@@ -43,7 +51,7 @@ func Write(ctx context.Context, w io.Writer, format string, d *document.Document
 		if format == "epub" {
 			return writeEPUB(dst, d, plan)
 		}
-		body, err := renderPages(ctx, d, plan, document.Chapter{Start: 0, End: len(d.Blocks)}, false, -1)
+		body, err := renderPages(ctx, d, plan, document.Chapter{Start: 0, End: len(d.Blocks)}, false, -1, headingTargets(plan, false))
 		if err != nil {
 			return err
 		}

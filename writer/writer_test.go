@@ -160,9 +160,10 @@ func TestEPUBCheck(t *testing.T) {
 		t.Skip("EPUBCheck executable unavailable")
 	}
 	for name, d := range map[string]*document.Document{
-		"annotated": sample(),
-		"advanced":  advancedSample(),
-		"empty":     {SchemaVersion: document.SchemaVersion, Metadata: document.Metadata{Title: "空", Language: "ja"}, Blocks: []document.Block{}},
+		"annotated":    sample(),
+		"advanced":     advancedSample(),
+		"multi-format": multiFormatSample(),
+		"empty":        {SchemaVersion: document.SchemaVersion, Metadata: document.Metadata{Title: "空", Language: "ja"}, Blocks: []document.Block{}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "book.epub")
