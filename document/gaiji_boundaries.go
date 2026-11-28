@@ -92,13 +92,23 @@ func (d *Document) PreserveSplitGaiji() ([]Diagnostic, error) {
 	if err := d.validate(&nodes); err != nil {
 		return nil, err
 	}
-	var ds []Diagnostic
-	for _, n := range nodes {
-		n.Gaiji.Status, n.Gaiji.Value = "preserved", ""
+	if len(nodes) == 0 {
+		return nil, nil
+	}
+	originals := make([]*Gaiji, len(nodes))
+	ds := make([]Diagnostic, 0, len(nodes))
+	for i, n := range nodes {
+		originals[i] = n.Gaiji
+		literal := *n.Gaiji
+		literal.Status, literal.Value = "preserved", ""
+		n.Gaiji = &literal
 		ds = append(ds, Diagnostic{Code: "gaiji-grapheme-boundary", Severity: "warning", Message: "external character note preserved because replacement would split an annotated grapheme", Span: n.Span})
 	}
-	if len(nodes) > 0 {
-		return ds, d.Validate()
+	if err := d.Validate(); err != nil {
+		for i, n := range nodes {
+			n.Gaiji = originals[i]
+		}
+		return nil, err
 	}
 	return ds, nil
 }

@@ -3,8 +3,10 @@ import base64
 import hashlib
 import json
 import subprocess
+import sys
 import zipfile
 
+sys.dont_write_bytecode = True
 from m2_render import ROOT, run
 
 BOOK = ROOT / "testdata/m3/book.txt"

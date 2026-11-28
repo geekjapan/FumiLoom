@@ -267,7 +267,7 @@ func TestGaijiBoundaryInTransformedIR(t *testing.T) {
 	g := transformed.Blocks[0].Inlines[0].Children[0].Gaiji
 	g.Raw = "ᄀ"
 	ds, err = transformed.PreserveSplitGaiji()
-	if !errors.Is(err, document.ErrInvalid) || len(ds) != 1 || g.Status != "preserved" {
+	if !errors.Is(err, document.ErrInvalid) || len(ds) != 0 || transformed.Blocks[0].Inlines[0].Children[0].Gaiji != g || g.Status != "resolved" {
 		t.Fatal(ds, err, g)
 	}
 }
