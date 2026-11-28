@@ -510,3 +510,33 @@ func TestForcePreservesReferencedImages(t *testing.T) {
 		}
 	}
 }
+
+func TestMapInputProtection(t *testing.T) {
+	dir := t.TempDir()
+	mapPath := filepath.Join(dir, "map.tsv")
+	textPath := filepath.Join(dir, "in.txt")
+	mapText := "fumiloom-gaiji-v1\tself\t1\tMIT\nname:印\tU+2744\n"
+	for path, body := range map[string]string{textPath: "※［＃印］", mapPath: mapText} {
+		if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	link := filepath.Join(dir, "link")
+	if err := os.Link(mapPath, link); err != nil {
+		t.Fatal(err)
+	}
+	for _, dest := range []string{mapPath, link} {
+		code, _, diag := execute("convert", textPath, "--from", "aozora", "--to", "html", "--gaiji-map", mapPath, "--force", "-o", dest)
+		got, err := os.ReadFile(dest)
+		if code != 1 || !strings.Contains(diag, "gaiji map") || err != nil || string(got) != mapText {
+			t.Fatal(code, diag, err, string(got))
+		}
+	}
+	code, out, diag := execute("inspect", textPath, "--from", "aozora", "--gaiji-map", mapPath, "--strict")
+	if code != 0 || diag != "" || !strings.Contains(out, "❄") || !strings.Contains(out, "sha256:") {
+		t.Fatal(code, out, diag)
+	}
+	if code, _, _ := execute("inspect", textPath, "--from", "aozora", "--gaiji-map", textPath); code != 2 {
+		t.Fatal(code)
+	}
+}

@@ -8,6 +8,7 @@ fumiloom convert novel.txt --from aozora --to html -o novel.html
 fumiloom convert novel.txt --from plaintext --to json -o novel.json
 fumiloom inspect draft.sjis --from aozora --encoding shift_jis --title "灯の町" --author "山田" --author "森"
 fumiloom convert illustrated.txt --from aozora --writing-mode vertical --resource-root images --to epub -o illustrated.epub
+fumiloom inspect novel.txt --from aozora --gaiji-map local-gaiji.tsv --gaiji-policy resolve
 fumiloom validate novel.txt --from aozora --strict --diagnostics-format json
 ```
 
@@ -39,6 +40,8 @@ fumiloom validate novel.txt --from aozora --strict --diagnostics-format json
 | `--encoding` | `utf-8`（既定）、`shift_jis`、`cp932` のいずれかを指定する。自動判定は行わず、不正・未定義・途中で切れたバイト列は終了コード 3。 |
 | `--writing-mode` | 本文の既定の書字方向。横書きは `horizontal`（既定）、縦書きは `vertical`。原稿の部分的な方向指定を保持する。 |
 | `--resource-root` | 原稿が参照できる画像ディレクトリ。convert、inspect、validate 共通。画像のパスはこのディレクトリに対する相対パスで指定する。 |
+| `--gaiji-policy` | `resolve`（既定）または `preserve`。解決できる文字外字を置換するか、原注記を表示するか指定する。 |
+| `--gaiji-map` | 明示した UTF-8 TSV 通常ファイルを外字解決に使用する。書式・出典・上限は[外字仕様](GAIJI.md)を参照。 |
 | `--strict` | 警告を検証失敗として扱う。 |
 | `--diagnostics-format` | `text`（既定）または `json`。文書の診断は標準エラー出力に 1 件 1 行で書く。JSON の各行は診断オブジェクト。原文位置を特定できない検証エラーでは `span` を省略する。引数や I/O のエラーはテキスト。 |
 | `--force` | convert 専用。既存の通常ファイルの置き換えを許可する。 |
@@ -71,7 +74,7 @@ Go では `Options.WritingMode` に書字方向を指定する。省略時は横
 
 ## ファイル保護
 
-convert は出力先と同じディレクトリに一時ファイルを作る。変換、一時ファイルのクローズ、キャンセル確認がすべて成功してから出力を確定する。通常はハードリンクで確定するため、変換中に別プロセスが同名ファイルを作った場合も既存の内容を保つ。ハードリンクを作れないファイルシステムでは終了コード 1 を返す。`--force` は rename によって置き換える。原稿または変換で読み込んだ画像と同一のファイル（ハードリンクを含む）、出力先のシンボリックリンク、ディレクトリへの上書きは拒否する。
+convert は出力先と同じディレクトリに一時ファイルを作る。変換、一時ファイルのクローズ、キャンセル確認がすべて成功してから出力を確定する。通常はハードリンクで確定するため、変換中に別プロセスが同名ファイルを作った場合も既存の内容を保つ。ハードリンクを作れないファイルシステムでは終了コード 1 を返す。`--force` は rename によって置き換える。原稿、指定した外字対応表または変換で読み込んだ画像と同一のファイル（ハードリンクを含む）、出力先のシンボリックリンク、ディレクトリへの上書きは拒否する。
 
 `--force` は変換開始時と rename の直前に出力先を検査する。画像については、読み込み時に開いた実ファイルと rename 直前の出力先を照合する。最後の検査と rename は別の操作なので、その間に第三者が出力先や親ディレクトリを差し替えられる環境では、検査した対象と実際に置き換える対象が異なる可能性がある。出力先とその親ディレクトリを管理できる場所で使う。
 

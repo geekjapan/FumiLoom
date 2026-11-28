@@ -12,6 +12,7 @@ import (
 
 	f "github.com/geekjapan/FumiLoom"
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/gaiji"
 )
 
 func TestTransformContract(t *testing.T) {
@@ -144,6 +145,55 @@ func TestWritingMode(t *testing.T) {
 		}
 		if doc.WritingMode != want {
 			t.Fatalf("mode %q: got %q want %q", mode, doc.WritingMode, want)
+		}
+	}
+}
+
+func TestGaijiConversion(t *testing.T) {
+	m, err := gaiji.Load(context.Background(), strings.NewReader("fumiloom-gaiji-v1\ttest\t1\tMIT\nname:字形\tU+845B U+E0100\nname:未登録\tU+845B U+E01EF\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ note, policy, status, value, warning string }{
+		{"字形", "", "resolved", "葛\U000e0100", ""},
+		{"未登録", "", "resolved", "葛\U000e01ef", "ivs-unregistered"},
+		{"単独、U+E0100", "", "resolved", "\U000e0100", "ivs-misplaced"},
+		{"灯、U+706F", "preserve", "preserved", "", ""},
+		{"未詳", "preserve", "unresolved", "", "gaiji-unresolved"},
+	} {
+		raw := "※［＃" + tc.note + "］"
+		src := "前" + raw
+		for _, strict := range []bool{false, true} {
+			var out bytes.Buffer
+			ds, err := f.Convert(context.Background(), strings.NewReader(src), &out, f.Options{From: "aozora", To: "json", GaijiMap: m, GaijiPolicy: tc.policy, Strict: strict})
+			if tc.warning != "" {
+				if len(ds) != 1 || ds[0].Code != tc.warning || ds[0].Span != (document.Span{Start: len("前"), End: len(src)}) {
+					t.Fatalf("%s: %+v", src, ds)
+				}
+			} else if len(ds) != 0 {
+				t.Fatal(ds)
+			}
+			if strict && tc.warning != "" {
+				if !errors.Is(err, f.ErrStrictWarning) || out.Len() != 0 {
+					t.Fatal(err, out.Len())
+				}
+				continue
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			var d document.Document
+			if err := json.Unmarshal(out.Bytes(), &d); err != nil {
+				t.Fatal(err)
+			}
+			nodes := d.Blocks[0].Inlines
+			if len(nodes) != 2 || nodes[1].Gaiji == nil {
+				t.Fatal(nodes)
+			}
+			g := nodes[1].Gaiji
+			if g.Status != tc.status || g.Value != tc.value || g.Raw != raw {
+				t.Fatal(g)
+			}
 		}
 	}
 }

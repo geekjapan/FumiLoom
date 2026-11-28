@@ -177,3 +177,13 @@ func legacyRune(p []byte, windows bool) (rune, int, string) {
 	}
 	return r, 2, ""
 }
+
+// Common0213Kanji returns plane 1 kanji whose X 0208 mappings were verified
+// against X 0213:2004. Two consecutive ku occupy one row of shift_jis.bin.
+func Common0213Kanji(row, cell int) rune {
+	if row < 16 || row > 84 || cell < 1 || cell > 94 {
+		return 0
+	}
+	i := ((row-1)*94 + cell - 1) * 2
+	return rune(shiftJIS[i])<<8 | rune(shiftJIS[i+1])
+}

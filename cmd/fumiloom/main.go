@@ -16,6 +16,7 @@ import (
 
 	"github.com/geekjapan/FumiLoom"
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/gaiji"
 	"github.com/geekjapan/FumiLoom/internal/decode"
 	"github.com/geekjapan/FumiLoom/resource"
 )
@@ -28,6 +29,7 @@ const usage = `Usage:
   fumiloom help
 Common options: --strict, --encoding {utf-8|shift_jis|cp932}, --diagnostics-format {text|json}
                 --writing-mode {horizontal|vertical}, --resource-root DIRECTORY
+                --gaiji-policy {resolve|preserve}, --gaiji-map FILE
 Metadata options: --title TITLE, --author AUTHOR (repeatable), --language LANG, --identifier ID,
                   --modified YYYY-MM-DDTHH:MM:SSZ
 `
@@ -89,7 +91,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			return nil
 		})
 	}
-	var resourceRoot string
+	var resourceRoot, mapFile string
+	stringOption("gaiji-policy", "external character policy", &opts.GaijiPolicy)
+	stringOption("gaiji-map", "authorized local external character map", &mapFile)
 	stringOption("writing-mode", "default writing direction", &opts.WritingMode)
 	stringOption("resource-root", "directory for manuscript images", &resourceRoot)
 	stringOption("title", "publication title", &opts.Title)
@@ -132,7 +136,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	inputs = append(inputs, flags.Args()...)
-	if len(inputs) != 1 || inputs[0] == "" || (opts.From != "plaintext" && opts.From != "aozora") ||
+	if !gaiji.ValidPolicy(opts.GaijiPolicy) || len(inputs) != 1 || inputs[0] == "" || (opts.From != "plaintext" && opts.From != "aozora") ||
 		(opts.Encoding == "" || !decode.ValidEncoding(opts.Encoding)) || (*diagnosticsFormat != "text" && *diagnosticsFormat != "json") ||
 		(command == "inspect" && opts.To != "json") ||
 		(command == "convert" && (output == "" || (opts.To != "epub" && opts.To != "html" && opts.To != "json"))) {
@@ -147,6 +151,28 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	defer input.Close()
 	var images imageInputs
+	if mapFile != "" {
+		file, err := openInput(ctx, mapFile)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		defer file.Close()
+		info, err := file.Stat()
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		images.opened = append(images.opened, info)
+		opts.GaijiMap, err = gaiji.Load(ctx, file)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			if errors.Is(err, gaiji.ErrInvalidMap) {
+				return 2
+			}
+			return 1
+		}
+	}
 	if resourceRoot != "" {
 		root, err := resource.OpenRoot(resourceRoot)
 		if err != nil {
@@ -310,7 +336,7 @@ func checkDestination(in os.FileInfo, images []os.FileInfo, path string, force b
 	}
 	for _, image := range images {
 		if os.SameFile(image, out) {
-			return fmt.Errorf("output %q refers to an input image", path)
+			return fmt.Errorf("output %q refers to an input image or gaiji map", path)
 		}
 	}
 	return nil

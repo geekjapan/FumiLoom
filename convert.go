@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/gaiji"
 	"github.com/geekjapan/FumiLoom/reader"
 	"github.com/geekjapan/FumiLoom/resource"
 	"github.com/geekjapan/FumiLoom/writer"
@@ -20,6 +21,8 @@ import (
 type Transform func(context.Context, *document.Document) ([]document.Diagnostic, error)
 
 type Options struct {
+	GaijiMap    *gaiji.Mapping    // Explicit local character mappings.
+	GaijiPolicy string            // Empty selects resolve.
 	Encoding    string            // Empty selects UTF-8.
 	WritingMode string            // Empty selects horizontal.
 	Resolver    resource.Resolver // Explicit authority to read image references.
@@ -83,6 +86,9 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 	default:
 		return nil, fmt.Errorf("unsupported output format %q", opts.To)
 	}
+	if !gaiji.ValidPolicy(opts.GaijiPolicy) {
+		return nil, fmt.Errorf("%w: unsupported gaiji policy %q", ErrInvalidOptions, opts.GaijiPolicy)
+	}
 	mode := opts.WritingMode
 	if mode == "" {
 		mode = "horizontal"
@@ -101,6 +107,14 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 	if err := opts.applyMetadata(&d.Metadata); err != nil {
 		return ds, fmt.Errorf("%w: %w", ErrInvalidOptions, err)
 	}
+	extra, err := gaiji.Resolve(ctx, d, opts.GaijiMap, opts.GaijiPolicy)
+	ds = append(ds, extra...)
+	if err != nil {
+		return ds, err
+	}
+	if err := d.Validate(); err != nil {
+		return ds, err
+	}
 	for _, apply := range opts.Transforms {
 		if err := ctx.Err(); err != nil {
 			return ds, err
@@ -117,10 +131,7 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 			return ds, err
 		}
 	}
-	if err := d.Validate(); err != nil {
-		return ds, err
-	}
-	extra, err := resource.Resolve(ctx, d, opts.Resolver)
+	extra, err = resource.Resolve(ctx, d, opts.Resolver)
 	ds = append(ds, extra...)
 	if err != nil {
 		return ds, err
