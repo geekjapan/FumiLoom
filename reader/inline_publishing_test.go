@@ -318,3 +318,24 @@ func TestRangeAndReferenceDuplicate(t *testing.T) {
 		}
 	}
 }
+
+func TestRepeatedReferencePositions(t *testing.T) {
+	const unit = "沖岸［＃「岸」は太字］"
+	input := strings.Repeat(unit, 256) + "｜尾《お》［＃不明］"
+	d, ds, err := Read(t.Context(), strings.NewReader(input), "aozora")
+	if err != nil || len(ds) != 1 || ds[0].Code != "unknown-annotation" || ds[0].Span.Start != strings.Index(input, "［＃不明］") {
+		t.Fatalf("diagnostics=%v err=%v", ds, err)
+	}
+	ns := d.Blocks[0].Inlines
+	if len(ns) != 514 || ns[512].Reading != "お" || ns[513].Text != "［＃不明］" {
+		t.Fatalf("incorrect trailing inlines or count: %d", len(ns))
+	}
+	for i := 0; i < 256; i++ {
+		begin := i * len(unit)
+		head, tail := ns[2*i], ns[2*i+1]
+		if head.Text != "沖" || head.Layout != nil || head.Span != (document.Span{Start: begin, End: begin + 3}) ||
+			tail.Text != "岸" || tail.Layout == nil || !tail.Layout.Bold || tail.Span != (document.Span{Start: begin + 3, End: begin + 6}) {
+			t.Fatalf("reference %d: %+v %+v", i, head, tail)
+		}
+	}
+}

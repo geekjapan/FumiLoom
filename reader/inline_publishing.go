@@ -362,7 +362,8 @@ func (p *parser) publishInlines(ctx context.Context, d *document.Document, b *do
 
 	split := splitClusterMarkers(b.Inlines)
 	pairs := pairedStyles(b.Inlines, split)
-	out := make([]document.Inline, 0, len(b.Inlines))
+	// Each marker consumes a slot, including a reference that splits a text leaf.
+	out := b.Inlines[:0]
 	var active inlineStyle
 	start := 0
 	type scope struct {
@@ -453,6 +454,7 @@ func (p *parser) publishInlines(ctx context.Context, d *document.Document, b *do
 			start = len(out)
 		}
 	}
+	clear(b.Inlines[len(out):])
 	b.Inlines = out
 	if b.Type == "paragraph" && len(out) == 1 && out[0].Type == "image" {
 		b.Type = "image"
