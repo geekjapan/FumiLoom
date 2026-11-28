@@ -29,7 +29,7 @@ func Write(ctx context.Context, w io.Writer, format string, d *document.Document
 	plan := document.PlanNavigation(d)
 	switch format {
 	case "json":
-		if d.SchemaVersion == "0.3" {
+		if hasBookLayout(d) {
 			return json.NewEncoder(dst).Encode(struct {
 				*document.Document
 				Navigation document.Navigation `json:"navigation"`

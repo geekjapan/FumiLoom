@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/xml"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/geekjapan/FumiLoom/document"
@@ -23,6 +24,33 @@ span.horizontal-tb, span.vertical-rl { display: inline-block; }
 figure { margin: 0; }
 img { max-inline-size: 100%; object-fit: contain; }
 `
+
+// IR 0.3 introduced book navigation, resources and writing modes.
+func hasBookLayout(d *document.Document) bool {
+	return d.SchemaVersion == "0.3" || d.SchemaVersion == "0.4"
+}
+
+const advancedCSS = `.horizontal-tb { --combine-row: auto; --combine-zoom: 1; --combine-plain-zoom: 1; }
+.vertical-rl { --combine-row: 1em; --combine-zoom: 0.6; --combine-plain-zoom: 0.72; }
+.combine-group { display: inline-grid; writing-mode: horizontal-tb; white-space: nowrap; line-height: 1; min-width: 1em; grid-template-rows: var(--combine-row); place-items: center; vertical-align: middle; }
+.combine-content { zoom: var(--combine-zoom); }
+.combine-content:not(:has(ruby)) { zoom: var(--combine-plain-zoom); }
+.warichu { display: inline-block; font-size: 50%; line-height: 1; vertical-align: middle; }
+.kanbun { display: inline-grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: end; }
+.kanbun-base { grid-area: 1 / 1 / 3 / 2; }
+.okurigana, .kaeriten { font-size: 50%; line-height: 1; }
+.okurigana { grid-area: 1 / 2; }
+.kaeriten { grid-area: 2 / 2; }
+.gaiji-image { vertical-align: middle; }
+.gaiji-default-size { inline-size: 1em; block-size: 1em; }
+`
+
+func stylesheet(d *document.Document) string {
+	if d.SchemaVersion == "0.4" {
+		return bookCSS + advancedCSS
+	}
+	return bookCSS
+}
 
 func modeClass(mode string) string {
 	switch mode {
@@ -61,7 +89,7 @@ func writeHead(b *bytes.Buffer, d *document.Document, modern, epub bool) {
 			fmt.Fprintf(b, `<meta name="dcterms.modified" content="%s"/>`, escaped(d.Metadata.Modified))
 		}
 		if modern {
-			b.WriteString("<style>" + bookCSS + ".break-recto { break-before: page; }\n</style>")
+			b.WriteString("<style>" + stylesheet(d) + ".break-recto { break-before: page; }\n</style>")
 		}
 	}
 	b.WriteString("</head>")
@@ -109,15 +137,14 @@ func renderChapter(ctx context.Context, d *document.Document, plan document.Navi
 
 func renderPages(ctx context.Context, d *document.Document, plan document.Navigation, ch document.Chapter, epub bool, spreadBoundary int) ([]byte, error) {
 	var b bytes.Buffer
-	modern := d.SchemaVersion == "0.3"
+	modern := hasBookLayout(d)
 	writeHead(&b, d, modern, epub)
 	if modern && !epub {
 		fmt.Fprintf(&b, `<body><nav aria-label="目次">%s</nav><main id="book-start">`+"\n", navigationList(plan, false, d.Metadata.Title))
 	} else {
 		b.WriteString("<body>\n")
 	}
-	var images map[string]document.Resource
-	imageBytes := 0
+	page := pageRenderer{buf: &b, ctx: ctx, resources: d.Resources, epub: epub}
 	for i := ch.Start; i < ch.End; i++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -145,50 +172,8 @@ func renderPages(ctx context.Context, d *document.Document, plan document.Naviga
 			writeBlockLayout(&b, block.Layout)
 		}
 		b.WriteByte('>')
-		for _, in := range block.Inlines {
-			if err := ctx.Err(); err != nil {
-				return nil, err
-			}
-			if in.Layout != nil {
-				fmt.Fprintf(&b, `<span class="%s">`, inlineClasses(in.Layout))
-			}
-			switch in.Type {
-			case "ruby":
-				fmt.Fprintf(&b, "<ruby>%s<rt>%s</rt></ruby>", escaped(in.Text), escaped(in.Reading))
-			case "break":
-				b.WriteString("<br/>")
-			case "image":
-				if images == nil {
-					images = make(map[string]document.Resource, len(d.Resources))
-					for _, r := range d.Resources {
-						images[r.ID] = r
-					}
-				}
-				r := images[in.ResourceID]
-				b.WriteString(`<img src="`)
-				if epub {
-					b.WriteString(resourceHref(r))
-				} else {
-					imageBytes += base64.StdEncoding.EncodedLen(len(r.Data))
-					if imageBytes > 64<<20 {
-						return nil, fmt.Errorf("%w: embedded HTML image bytes exceed 64 MiB", document.ErrInvalid)
-					}
-					fmt.Fprintf(&b, "data:%s;base64,", r.MediaType)
-					encoder := base64.NewEncoder(base64.StdEncoding, &b)
-					encoder.Write(r.Data)
-					encoder.Close()
-				}
-				width, height := r.Width, r.Height
-				if in.Width != 0 {
-					width, height = in.Width, in.Height
-				}
-				fmt.Fprintf(&b, `" alt="%s" width="%d" height="%d"/>`, escaped(in.Text), width, height)
-			default:
-				xml.EscapeText(&b, []byte(in.Text))
-			}
-			if in.Layout != nil {
-				b.WriteString("</span>")
-			}
+		if err := page.inlines(block.Inlines); err != nil {
+			return nil, err
 		}
 		fmt.Fprintf(&b, "</%s>\n", tag)
 	}
@@ -199,13 +184,145 @@ func renderPages(ctx context.Context, d *document.Document, plan document.Naviga
 	return b.Bytes(), nil
 }
 
-// Diagnostics reports format-specific approximations in original input byte coordinates.
+type pageRenderer struct {
+	buf        *bytes.Buffer
+	ctx        context.Context
+	resources  []document.Resource
+	images     map[string]document.Resource
+	imageBytes int
+	epub       bool
+}
+
+func (p *pageRenderer) inlines(inlines []document.Inline) error {
+	b := p.buf
+	for _, in := range inlines {
+		if err := p.ctx.Err(); err != nil {
+			return err
+		}
+		combinedGroup := in.Type == "group" && in.Layout != nil && in.Layout.Combine
+		if in.Layout != nil {
+			classes := inlineClasses(in.Layout)
+			if combinedGroup {
+				classes += " combine-group"
+			}
+			fmt.Fprintf(b, `<span class="%s">`, classes)
+			if combinedGroup {
+				b.WriteString(`<span class="combine-content">`)
+			}
+		}
+		switch in.Type {
+		case "ruby":
+			b.WriteString("<ruby>")
+			xml.EscapeText(b, []byte(in.Text))
+		case "warichu":
+			b.WriteString(`<span class="warichu">`)
+		case "kanbun":
+			b.WriteString(`<span class="kanbun"><span class="kanbun-base">`)
+		case "break":
+			b.WriteString("<br/>")
+		case "gaiji", "image":
+			if in.Type == "gaiji" && in.Gaiji.Status != "image" {
+				xml.EscapeText(b, []byte(in.PlainText()))
+			} else if err := p.image(in); err != nil {
+				return err
+			}
+		case "text", "unknown":
+			xml.EscapeText(b, []byte(in.Text))
+		}
+		if len(in.Children) > 0 {
+			if err := p.inlines(in.Children); err != nil {
+				return err
+			}
+		}
+		switch in.Type {
+		case "ruby":
+			fmt.Fprintf(b, "<rt>%s</rt></ruby>", escaped(in.Reading))
+		case "kanbun":
+			b.WriteString("</span>")
+			if in.Reading != "" {
+				fmt.Fprintf(b, `<span class="okurigana">%s</span>`, escaped(in.Reading))
+			}
+			if in.Text != "" {
+				fmt.Fprintf(b, `<span class="kaeriten">%s</span>`, escaped(in.Text))
+			}
+			b.WriteString("</span>")
+		case "warichu":
+			b.WriteString("</span>")
+		}
+		if combinedGroup {
+			b.WriteString("</span>")
+		}
+		if in.Layout != nil {
+			b.WriteString("</span>")
+		}
+	}
+
+	return nil
+}
+
+func (p *pageRenderer) image(in document.Inline) error {
+	b := p.buf
+	if p.images == nil {
+		p.images = make(map[string]document.Resource, len(p.resources))
+		for _, r := range p.resources {
+			p.images[r.ID] = r
+		}
+	}
+	r := p.images[in.ResourceID]
+	b.WriteString("<img")
+	if in.Type == "gaiji" {
+		if in.Width == 0 {
+			b.WriteString(` class="gaiji-image gaiji-default-size"`)
+		} else {
+			b.WriteString(` class="gaiji-image"`)
+		}
+	}
+	b.WriteString(` src="`)
+	if p.epub {
+		b.WriteString(resourceHref(r))
+	} else {
+		p.imageBytes += base64.StdEncoding.EncodedLen(len(r.Data))
+		if p.imageBytes > 64<<20 {
+			return fmt.Errorf("%w: embedded HTML image bytes exceed 64 MiB", document.ErrInvalid)
+		}
+		fmt.Fprintf(b, "data:%s;base64,", r.MediaType)
+		encoder := base64.NewEncoder(base64.StdEncoding, b)
+		encoder.Write(r.Data)
+		encoder.Close()
+	}
+	width, height := r.Width, r.Height
+	if in.Width != 0 {
+		width, height = in.Width, in.Height
+	}
+	alt := in.Text
+	if in.Type == "gaiji" {
+		alt = in.PlainText()
+	}
+	fmt.Fprintf(b, `" alt="%s" width="%d" height="%d"/>`, escaped(alt), width, height)
+	return nil
+}
+
+func containsBreak(in document.Inline) bool {
+	return in.Type == "break" || slices.ContainsFunc(in.Children, containsBreak)
+}
+
+// Diagnostics reports format-specific approximations in a validated document in original input byte coordinates.
 func Diagnostics(format string, d *document.Document) []document.Diagnostic {
 	if d == nil || (format != "html" && format != "epub") {
 		return nil
 	}
 	var diagnostics []document.Diagnostic
+	var inlineDiagnostics func([]document.Inline)
+	inlineDiagnostics = func(nodes []document.Inline) {
+		for _, in := range nodes {
+			if in.Type == "warichu" && !slices.ContainsFunc(in.Children, containsBreak) {
+				diagnostics = append(diagnostics, document.Diagnostic{Code: "FL-W-OUTPUT-WARICHU", Severity: "warning", Message: "automatic warichu represented as small inline text", Span: in.Span})
+			}
+			inlineDiagnostics(in.Children)
+		}
+	}
 	for _, b := range d.Blocks {
+		inlineDiagnostics(b.Inlines)
 		if b.Type != "boundary" {
 			continue
 		}

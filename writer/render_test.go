@@ -72,6 +72,39 @@ func TestImageEmbeddingAndPublicWriterValidation(t *testing.T) {
 	if err != nil || strings.Count(string(chapter), `src="`+href+`"`) != 2 {
 		t.Fatalf("incorrect packaged image references: %v", err)
 	}
+	in.Type, in.Text = "gaiji", ""
+	in.Gaiji = &document.Gaiji{Description: "<印>", Raw: "※［＃印］", Status: "image", Provenance: "test"}
+	d.Blocks[len(d.Blocks)-1].Inlines = []document.Inline{in}
+	for _, size := range []struct {
+		width, height int
+		class         string
+	}{{6, 4, "gaiji-image"}, {0, 0, "gaiji-image gaiji-default-size"}} {
+		d.Blocks[len(d.Blocks)-1].Inlines[0].Width = size.width
+		d.Blocks[len(d.Blocks)-1].Inlines[0].Height = size.height
+		for _, format := range []string{"html", "epub"} {
+			body := render(t, format, d)
+			source := src
+			if format == "epub" {
+				archive, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+				if err != nil {
+					t.Fatal(err)
+				}
+				body, err = fs.ReadFile(archive, "EPUB/content.xhtml")
+				if err != nil {
+					t.Fatal(err)
+				}
+				source = href
+			}
+			width, height := size.width, size.height
+			if width == 0 {
+				width, height = 3, 2
+			}
+			want := fmt.Sprintf(`<img class="%s" src="%s" alt="&lt;印&gt;" width="%d" height="%d"/>`, size.class, source, width, height)
+			if !bytes.Contains(body, []byte(want)) {
+				t.Errorf("%s missing %q", format, want)
+			}
+		}
+	}
 	d.Resources[0].Data = []byte("<script/>")
 	d.Resources[0].SHA256 = fmt.Sprintf("%x", sha256.Sum256(d.Resources[0].Data))
 	for _, format := range []string{"html", "epub"} {
@@ -79,5 +112,61 @@ func TestImageEmbeddingAndPublicWriterValidation(t *testing.T) {
 		if err := writer.Write(context.Background(), &dst, format, d); err == nil || dst.Len() != 0 {
 			t.Errorf("%s accepted corrupt PNG or wrote early", format)
 		}
+	}
+}
+
+func advancedSample() *document.Document {
+	d := sample()
+	d.WritingMode = "vertical"
+	inline := func(text string, at int) document.Inline {
+		return document.Inline{Type: "text", Text: text, Span: document.Span{Start: at, End: at + 1}}
+	}
+	d.Blocks[1].Inlines = []document.Inline{
+		{Type: "group", Layout: &document.InlineLayout{Combine: true}, Span: document.Span{Start: 4, End: 9}, Children: []document.Inline{
+			inline("1", 4),
+			{Type: "ruby", Reading: "に", Children: []document.Inline{inline("2", 6)}, Span: document.Span{Start: 5, End: 9}},
+		}},
+		{Type: "warichu", Span: document.Span{Start: 9, End: 12}, Children: []document.Inline{
+			inline("前", 9), {Type: "break", Text: "\n", Span: document.Span{Start: 10, End: 11}}, inline("後", 11),
+		}},
+		{Type: "kanbun", Reading: "ス", Text: "レ", Children: []document.Inline{inline("記", 12)}, Span: document.Span{Start: 12, End: 15}},
+		{Type: "gaiji", Gaiji: &document.Gaiji{Raw: "※［＃字］", Status: "resolved", Value: "葛\U000E0100", Provenance: "test"}, Span: document.Span{Start: 15, End: 16}},
+		{Type: "gaiji", Gaiji: &document.Gaiji{Raw: "※［＃<字>］", Status: "preserved"}, Span: document.Span{Start: 16, End: 17}},
+		{Type: "warichu", Children: []document.Inline{inline("小字", 18)}, Span: document.Span{Start: 17, End: 20}},
+	}
+	return d
+}
+
+func TestAdvancedInlines(t *testing.T) {
+	d := advancedSample()
+	for _, format := range []string{"html", "epub"} {
+		markup := render(t, format, d)
+		if format == "epub" {
+			z, err := zip.NewReader(bytes.NewReader(markup), int64(len(markup)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			markup, err = fs.ReadFile(z, "EPUB/content.xhtml")
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, want := range []string{
+			`<span class="combine combine-group"><span class="combine-content">1<ruby>2<rt>に</rt></ruby></span></span>`,
+			`<span class="warichu">前<br/>後</span>`,
+			`<span class="kanbun"><span class="kanbun-base">記</span><span class="okurigana">ス</span><span class="kaeriten">レ</span></span>`,
+			"葛\U000E0100※［＃&lt;字&gt;］",
+		} {
+			if !bytes.Contains(markup, []byte(want)) {
+				t.Errorf("%s missing %q", format, want)
+			}
+		}
+		ds := writer.Diagnostics(format, d)
+		if len(ds) != 1 || ds[0].Code != "FL-W-OUTPUT-WARICHU" || ds[0].Span != d.Blocks[1].Inlines[5].Span {
+			t.Errorf("%s diagnostics %v", format, ds)
+		}
+	}
+	if ds := writer.Diagnostics("json", d); len(ds) != 0 {
+		t.Fatal(ds)
 	}
 }

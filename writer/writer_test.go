@@ -161,6 +161,7 @@ func TestEPUBCheck(t *testing.T) {
 	}
 	for name, d := range map[string]*document.Document{
 		"annotated": sample(),
+		"advanced":  advancedSample(),
 		"empty":     {SchemaVersion: document.SchemaVersion, Metadata: document.Metadata{Title: "空", Language: "ja"}, Blocks: []document.Block{}},
 	} {
 		t.Run(name, func(t *testing.T) {

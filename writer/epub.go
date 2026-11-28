@@ -100,7 +100,7 @@ func writeEPUB(dst output, d *document.Document, plan document.Navigation) error
 		{name: "EPUB/nav.xhtml"},
 	}
 	digest := sha256.New()
-	if d.SchemaVersion == "0.3" && m.Identifier == "" {
+	if hasBookLayout(d) && m.Identifier == "" {
 		fmt.Fprintf(digest, "%d:%s%d:", len(m.Title), m.Title, len(m.Authors))
 		for _, author := range m.Authors {
 			fmt.Fprintf(digest, "%d:%s", len(author), author)
@@ -137,7 +137,7 @@ func writeEPUB(dst output, d *document.Document, plan document.Navigation) error
 	progression := ""
 	navCSS := ""
 	navClass := ""
-	if d.SchemaVersion == "0.3" {
+	if hasBookLayout(d) {
 		progression = ` page-progression-direction="ltr"`
 		navClass = ` class="horizontal-tb"`
 		if d.WritingMode == "vertical" {
@@ -146,7 +146,7 @@ func writeEPUB(dst output, d *document.Document, plan document.Navigation) error
 		}
 		manifest.WriteString(`<item id="css" href="book.css" media-type="text/css"/>`)
 		navCSS = `<link rel="stylesheet" href="book.css"/>`
-		entries = append(entries, epubEntry{"EPUB/book.css", []byte(bookCSS)})
+		entries = append(entries, epubEntry{"EPUB/book.css", []byte(stylesheet(d))})
 		for i, r := range d.Resources {
 			href := resourceHref(r)
 			fmt.Fprintf(&manifest, `<item id="image-%d" href="%s" media-type="%s"/>`, i+1, href, r.MediaType)
