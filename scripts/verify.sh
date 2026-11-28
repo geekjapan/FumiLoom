@@ -13,15 +13,18 @@ if [[ -n "$unformatted" ]]; then
 fi
 modules=$(go list -mod=readonly -m all)
 if [[ "$modules" != "$(go list -m)" ]]; then
-  echo "Review and record third-party module licenses before changing the M0 dependency policy:" >&2
+  echo "Review and record third-party module licenses before changing the dependency policy:" >&2
   echo "$modules" >&2
   exit 1
 fi
+python3 internal/decode/tables.py
 go vet ./...
 go test ./...
 go test -race ./...
 go test ./reader -list='^FuzzRead$' | grep -Fx FuzzRead
 go test ./reader -run='^$' -fuzz='^FuzzRead$' -fuzztime=5s
+go test ./internal/decode -list='^FuzzDecode$' | grep -Fx FuzzDecode
+go test ./internal/decode -run='^$' -fuzz='^FuzzDecode$' -fuzztime=5s
 go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
