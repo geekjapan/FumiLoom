@@ -28,8 +28,8 @@ LICENSES = {
     "UNICODE-LICENSE.txt": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
 }
 TOOLS = {
-    "honnef.co/go/tools@v0.8.2": "h1:+jPbCzuYxYrcoOvCecYUFDj+XJQRmzIhJmlbpps21Zk=",
-    "golang.org/x/vuln@v1.10.0": "h1:W/Im35AGknunDiqBysVe9VoMfaeTJE7lptrD+1s//aE=",
+    "honnef.co/go/tools/cmd/staticcheck@v0.8.2": "h1:+jPbCzuYxYrcoOvCecYUFDj+XJQRmzIhJmlbpps21Zk=",
+    "golang.org/x/vuln/cmd/govulncheck@v1.10.0": "h1:W/Im35AGknunDiqBysVe9VoMfaeTJE7lptrD+1s//aE=",
 }
 
 
@@ -84,6 +84,8 @@ def metadata(args):
     epoch = subprocess.check_output(["git", "show", "-s", "--format=%ct", commit], cwd=ROOT, text=True)
     require(subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() == commit,
             "metadata checkout must match requested commit")
+    require(not subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT).strip(),
+            "candidate provenance requires a clean source checkout")
     timestamp = datetime.datetime.fromtimestamp(int(epoch), datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     target = args.goos + "-" + args.goarch
     binary = args.binary.read_bytes()
@@ -109,7 +111,7 @@ def metadata(args):
     binary_name = "fumiloom.exe" if args.goos == "windows" else "fumiloom"
     packages = [package("Binary", binary_name, args.version, "NOASSERTION", "NOASSERTION",
                         "See LICENSE and THIRD_PARTY_NOTICES.txt", sha),
-                package("Source", "FumiLoom", commit, REPO + "/tree/" + commit, "MIT", "Copyright geekjapan"),
+                package("Source", "FumiLoom", commit, REPO + "/tree/" + commit, "MIT", "Copyright (c) 2026 geekjapan"),
                 package("Stdlib", "Go runtime and standard library", TOOLCHAIN, "https://go.dev/dl/",
                         "NOASSERTION", "The Go Authors and additional holders in THIRD_PARTY_NOTICES.txt"),
                 package("Toolchain", "Go compiler and linker", TOOLCHAIN, "https://go.dev/dl/",
@@ -137,12 +139,16 @@ def metadata(args):
     files = {name: path.read_bytes() for name, path in licenses.items() if name != "LICENSE"}
     files["THIRD_PARTY_NOTICES.txt"] = (ROOT / "THIRD_PARTY_NOTICES.txt").read_bytes()
     files["sbom.spdx.json"] = encode(sbom)
+    manuals = {"LICENSE": ROOT / "LICENSE", "README.md": ROOT / "docs/DISTRIBUTION.md"}
+    for name, path in manuals.items():
+        require((args.stage / name).read_bytes() == path.read_bytes(), "packaged document mismatch: " + name)
     provenance = {"format": "fumiloom-build-record-v1", "source": REPO, "sourceCommit": commit,
                   "sourceDateEpoch": int(epoch), "version": args.version, "toolchain": TOOLCHAIN,
                   "target": target, "binary": {"name": binary_name, "sha256": sha},
                   "buildSettings": [row[1] for row in records if row[0] == "build"],
                   "buildRecipe": "scripts/m5_dist.py", "signed": False,
-                  "materialsSHA256": {"LICENSE": LICENSES["LICENSE"], **{key: digest(data) for key, data in files.items()}}}
+                  "materialsSHA256": {**{name: digest(path.read_bytes()) for name, path in manuals.items()},
+                                      **{key: digest(data) for key, data in files.items()}}}
     files["provenance.json"] = encode(provenance)
     return files
 
@@ -162,7 +168,12 @@ def main():
     args = parser.parse_args()
     if args.command == "audit":
         audit()
-        for name, checksum in TOOLS.items():
+        commands = (ROOT / "scripts/verify.sh").read_text().splitlines()
+        invoked = {line.split()[2] for line in commands if line.startswith("go run ")}
+        require(invoked == TOOLS.keys(), "verification tool command differs from the reviewed checksum gate")
+        for command, checksum in TOOLS.items():
+            path, version = command.split("@")
+            name = path.split("/cmd/")[0] + "@" + version
             module = json.loads(go("mod", "download", "-json", name))
             require(module.get("Sum") == checksum, "unreviewed verification tool: " + name)
         print("Product module, embedded tables, four license hashes and two development tool sums verified")
