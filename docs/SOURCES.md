@@ -26,3 +26,9 @@ maintainer が目的・範囲を指定し、作業ブランチの公開を承認
 Shift_JIS と CP932 の表は Unicode License v3 の適用を受ける第三者データ。maintainer は権利表示・出典・ハッシュを付けた同梱を承認した。原表、Windows 追加対応、生成形式、承認、許諾本文、整合性検査は [文字コードの来歴](encoding.md) に記録した。Go module の外部依存は追加していない。
 
 testdata/m1/chapters.tsv の章題・文、scripts/m1_verify.py の生成規則・独立期待値は、この開発で AI 支援を用いて作成した MIT のテスト素材。既存作品、変換器のテーブルや出力例を試験素材にしていない。テストの符号化は Python の標準 codec を使用し、JIS と Windows の相違点は原資料由来のバイト値で追加検証する。
+
+## M2 で追加した資料と成果物
+
+青空文庫の注記一覧（CC BY 4.0）から対象指定・範囲・図版の書式を確認した。個別の参照先は [インライン注記](ANNOTATIONS_INLINE.md) と [ブロック注記](ANNOTATIONS_BLOCK.md) に記録した。スタイルシートは [CSS Writing Modes 3](https://www.w3.org/TR/css-writing-modes-3/)、[CSS Text Decoration 3](https://www.w3.org/TR/css-text-decor-3/)、[CSS Fragmentation 3](https://www.w3.org/TR/css-break-3/)、[CSS Logical Properties](https://www.w3.org/TR/css-logical-1/) の機能記述から独立に作成した。各 W3C 文書の利用条件に従い、規格本文や既存 CSS を同梱しない。PNG・JPEG・JFIF の出典は [画像リソース](RESOURCES.md) に記録した。
+
+試験用の信号所原稿・図版二点・期待値・描画スクリプトは本プロジェクトの AI 支援による自作物（MIT）。表示証跡には開発環境のブラウザによる原稿の描画を記録した。フォントの再配布は行わない。Unicode の第三者データには引き続き個別の権利表示を適用する。

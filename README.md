@@ -8,11 +8,14 @@ FumiLoom は、注記付きテキストを解析・構造化し、文書の意�
 
 ## Status
 
-M1 は UTF-8、Shift_JIS、Windows CP932 の原稿を読み、書誌情報、段落、明示・暗黙ルビ、単一行・複数行見出しを EPUB 3.3、HTML、IR JSON に変換します。未知注記は元バイト位置とともに保持します。strict モードでは警告がある原稿の出力を確定しません。
+FumiLoom は UTF-8、Shift_JIS、Windows CP932 の原稿を読み、書誌情報、段落、明示・暗黙ルビ、単一行・複数行見出しを EPUB 3.3、HTML、IR JSON に変換します。未知注記は元バイト位置とともに保持します。strict モードでは警告がある原稿の出力を確定しません。
+
+M2 は縦書き・横書き、縦中横、傍点、太字、字下げ、字上げ、地付き、ページ区切りに対応します。大見出しで章を分け、階層目次を生成します。挿絵には利用者が許可したディレクトリの PNG・JPEG を使えます。
 
 ```sh
 go build -o fumiloom ./cmd/fumiloom
 ./fumiloom convert testdata/lantern.txt --from aozora --to epub -o lantern.epub
+./fumiloom convert testdata/m2/book.txt --from aozora --to epub --writing-mode vertical --resource-root testdata/m2 -o illustrated.epub
 ./fumiloom inspect testdata/lantern.txt --from aozora
 ./fumiloom convert manuscript.txt --from aozora --encoding cp932 --to epub --title "灯台日誌" --author "記録係" --strict -o book.epub
 ```
@@ -59,6 +62,7 @@ fumiloom convert novel.txt --from aozora --to epub --strict -o novel.epub
 | [Document IR](docs/DOCUMENT_IR.md) | 中間表現の初期設計 |
 | [CLI](docs/CLI.md) | CLI 契約 |
 | [Roadmap](docs/ROADMAP.md) | M0–M6 |
+| [M2 Backlog](docs/M2_BACKLOG.md) | 日本語出版の受入条件と [検証記録](docs/verification/M2.md) |
 | [M1 Backlog](docs/M1_BACKLOG.md) | 書籍制作の受入条件 |
 | [M0 Backlog](docs/M0_BACKLOG.md) | 初期タスク・受入条件 |
 | [Independent implementation](docs/CLEANROOM.md) | 独立実装・権利管理 |

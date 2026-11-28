@@ -2,7 +2,7 @@
 
 ## Status
 
-FumiLoom は M1 の開発版であり、サポート対象のリリースはまだない。公開リリース前にサポート方針・報告窓口を整備する。
+FumiLoom は M2 の開発版であり、サポート対象のリリースはまだない。公開リリース前にサポート方針・報告窓口を整備する。
 
 ## Reporting
 
@@ -20,3 +20,5 @@ FumiLoom は M1 の開発版であり、サポート対象のリリースはま�
 - Supply chain: 依存固定、脆弱性・ライセンス検査、SBOM、最小権限 CI、署名/来歴の検討。
 
 詳細な要求と検証は [REQUIREMENTS](docs/REQUIREMENTS.md) と [TESTING](docs/TESTING.md) を参照。
+
+画像の読み込みは明示された root 内に限定し、開いたハンドルから形式・サイズ・寸法・内容を検査する。独自 Resolver の信頼境界、同一ファイルの出力保護、通常モードでも拒否する条件は [リソース仕様](docs/RESOURCES.md) と [CLI](docs/CLI.md) に記載する。

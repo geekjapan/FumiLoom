@@ -17,10 +17,12 @@ diagnostics, err := fumiloom.Convert(ctx, manuscript, destination, fumiloom.Opti
 | writer.Write(ctx, io.Writer, format, document) | 検証済み IR を静的に選択した形式へ書き出す。直接利用時にも IR を検査する |
 | fumiloom.Convert | 診断集約、出力能力の検査、strict、キャンセル、入出力エラー伝播を担う。To が空なら検証で終了する |
 
-依存は cmd → fumiloom → reader / writer → document。reader は internal/decode から Unicode テキストと元バイト位置への写像を受け取る。マッピング表はビルド時に埋め込む。変換時のネットワークアクセスやリソース resolver は不要で、注記中のパスや URL は文字列として扱う。
+依存は cmd → fumiloom → reader / writer → document。reader は internal/decode から Unicode テキストと元バイト位置への写像を受け取る。マッピング表はビルド時に埋め込む。Reader はファイルを開かず画像の論理参照を作る。Convert が明示された Resolver から画像を取得し、内容と使用量を検査する。標準 Resolver はローカルの許可 root 内だけを扱う。
 
-Reader は先頭の明示ヘッダーと本文を解釈し、IR 0.2 の段落・見出し、テキスト・ルビ・改行・未知注記を組み立てる。根拠のない書誌推定は行わない。Convert は Options の書誌指定を適用し、順序付き Transform の後で IR と診断を検査する。UTF-8 専用の旧 reader.Read は互換エントリポイントとして残る。
+Reader は先頭の明示ヘッダーと本文を解釈し、IR 0.3 の段落・見出し・区切り・画像、テキスト・ルビ・改行・未知注記および組版意図を組み立てる。根拠のない書誌推定は行わない。Convert は Options の書誌指定を適用し、順序付き Transform の後で IR と診断を検査する。UTF-8 専用の旧 reader.Read は互換エントリポイントとして残る。
 
 JSON は未知注記・元バイト位置を保持する。HTML と EPUB は本文に未知注記の文字列を残し、解釈できなかったことを Reader の警告で伝える。出版更新日時を HTML に格納できるようになったため、M0 にあった日時欠落の警告はこの経路では発生しない。変換が実際に情報を落とす場合は Transform から警告を返し、strict は出力前に失敗する。外部著者の Transform が独自の変更を行う場合、その診断も実装側の責任となる。
 
 既存の io.Reader / io.Writer は呼び出し元が所有する。すでにブロックした任意ストリームの中断と書き込まれたバイトの巻き戻しは呼び出し元の責任。CLI は一時ファイルを使い、失敗時の部分出力を公開しない。具体例は convert_test.go、ファイルの契約は [CLI](CLI.md) を参照。
+
+章と目次は変換後のブロック列から導出する。HTML と EPUB の本文は共通の描画処理を使用する。HTML は自己完結するよう画像を埋め込み、画像再掲を含む Base64 合計を 64 MiB に制限する。EPUB は資源 ID ごとに画像を格納する。JSON は検証済み記述子と参照を保存する。能力差と strict の判定は Writer の診断を Convert が集約して行う。[設計判断](adr/0004-japanese-publishing.md)
