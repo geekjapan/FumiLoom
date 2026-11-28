@@ -17,6 +17,7 @@ SOURCES = {
     "GraphemeBreakTest.txt": "e2d134d2c52919bace503ebb6a551c1855fe1a1faec18478c78fff254a1793ec",
 }
 OUTPUTS = {
+    "nfc-name.bin": "3eac5e1f3d068bbca9d2649b0377c5a34d1f60b71dc3f43dea86243018db177c",
     "han.bin": "2eff84e40272c0b437a61db3d2f96fcea1b875feab1bfcb2da9c035d50f4fa99",
     "properties.bin": "1d0b56a4b4c9dcbbf0e6226a06cdd51ab04828ebef483fd2a20561f2b982b107",
     "ivs.bin": "f2e833437e99747dbff248aa5ce7d4046895be5817d336fd9acdf28d946f29c7",
@@ -36,6 +37,29 @@ def records(raw):
         line = line.partition("#")[0].strip()
         if line:
             yield [part.strip() for part in line.split(";")]
+
+
+def nfc_name_table(source):
+    values = bytearray(0x110000)
+    for line in source["Scripts.txt"].decode().splitlines():
+        row, _, note = line.partition("#")
+        if row.strip() and note.split()[0] in ("Mn", "Mc", "Me"):
+            bounds = [int(x, 16) for x in row.split(";")[0].strip().split("..")]
+            values[bounds[0]:bounds[-1] + 1] = bytes([1]) * (bounds[-1] - bounds[0] + 1)
+    for field, *props in records(source["DerivedNormalizationProps.txt"]):
+        if props in (["NFC_QC", "N"], ["NFC_QC", "M"]):
+            bounds = [int(x, 16) for x in field.split("..")]
+            values[bounds[0]:bounds[-1] + 1] = bytes([2]) * (bounds[-1] - bounds[0] + 1)
+    return range_table(values)
+
+
+def range_table(values):
+    ranges = bytearray()
+    end = -1
+    for bits, group in groupby(values):
+        end += sum(1 for _ in group)
+        ranges.extend(struct.pack(">IB", end, bits))
+    return ranges
 
 
 def compile_tables(directory):
@@ -64,12 +88,6 @@ def compile_tables(directory):
                 else:
                     props[i] |= bits
 
-    ranges = bytearray()
-    end = -1
-    for bits, group in groupby(props):
-        end += sum(1 for _ in group)
-        ranges.extend(struct.pack(">IB", end, bits))
-
     keys = set()
     for field, *_ in records(source["IVD_Sequences.txt"]):
         base, selector = (int(cp, 16) for cp in field.split())
@@ -81,7 +99,7 @@ def compile_tables(directory):
         if script == "Han":
             bounds = [int(x, 16) for x in field.split("..")]
             han.extend(struct.pack(">II", bounds[0], bounds[-1]))
-    return {"han.bin": han, "properties.bin": ranges, "ivs.bin": b"".join(struct.pack(">I", k) for k in sorted(keys)),
+    return {"nfc-name.bin": nfc_name_table(source), "han.bin": han, "properties.bin": range_table(props), "ivs.bin": b"".join(struct.pack(">I", k) for k in sorted(keys)),
             "testdata/GraphemeBreakTest.txt": source["GraphemeBreakTest.txt"]}
 
 

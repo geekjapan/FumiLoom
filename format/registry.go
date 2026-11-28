@@ -50,7 +50,7 @@ var noResources = []string{}
 var local = []string{"explicit-resolver"}
 var markup = map[Support][]string{
 	Full:        {"paragraph", "heading", "list", "quote", "code", "rule", "emphasis", "strong", "metadata", "source-span", "hard-break"},
-	Conditional: {"link", "ruby", "warichu", "boundary", "layout", "image", "image-bytes"},
+	Conditional: {"link", "ruby", "warichu", "boundary", "layout", "image", "image-bytes", "soft-break"},
 	Fallback:    {"unknown"},
 }
 var readers = []Profile{
@@ -97,10 +97,10 @@ var writers = []Profile{
 		Loss: {"image-bytes"},
 	}),
 	profile("markdown", utf8, []string{"image-label"}, map[Support][]string{
-		Full:        {"quote", "rule", "emphasis", "strong", "link"},
-		Conditional: {"paragraph", "heading", "metadata", "list", "code", "hard-break", "soft-break"},
+		Full:        {"quote", "rule"},
+		Conditional: {"paragraph", "heading", "metadata", "list", "code", "hard-break", "soft-break", "emphasis", "strong", "link", "layout"},
 		Fallback:    {"ruby", "gaiji", "warichu", "kanbun", "boundary", "image", "unknown"},
-		Loss:        {"layout", "source-span", "source-entry", "image-bytes"},
+		Loss:        {"source-span", "source-entry", "image-bytes"},
 	}),
 	profile("txt", utf8, []string{"image-label"}, map[Support][]string{
 		Full:        {"paragraph"},

@@ -247,3 +247,26 @@ func TestStoredWithoutDescriptor(t *testing.T) {
 		t.Fatal("zero CRC accepted", err)
 	}
 }
+
+func TestUnicodeEntryNames(t *testing.T) {
+	for _, name := range []string{"棚/が-é-각.png", "葛\U000E0100.jpg", "marks/q\u0315.txt"} {
+		const body = "か\u3099e\u0301\u1100\u1161"
+		a, err := Read(t.Context(), bytes.NewReader(pack(t, member{name: name, data: []byte(body)})))
+		if err != nil || string(a.files[name]) != body {
+			t.Fatalf("%q: %v", name, err)
+		}
+	}
+	for _, names := range [][]string{
+		{"棚/が.png", "棚/か\u3099.png"}, {"é", "e\u0301"}, {"Å", "\u212b"},
+		{"가", "\u1100\u1161"}, {"각", "가\u11a8"}, {"\u0315\u0316", "\u0316\u0315"},
+		{"\u212b"}, {"\u1161"}, {"\u0315\u0316"},
+	} {
+		var entries []member
+		for _, name := range names {
+			entries = append(entries, member{name: name})
+		}
+		if _, err := Read(t.Context(), bytes.NewReader(pack(t, entries...))); !errors.Is(err, document.ErrInvalid) {
+			t.Errorf("%q: %v", names, err)
+		}
+	}
+}

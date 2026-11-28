@@ -12,12 +12,12 @@ Unicode のデータ利用条件は `Public/` および `ivd/data/` 配下のコ
 
 | 原資料 | 本件に使う内容と収録形態 | 原ファイル SHA-256 |
 | --- | --- | --- |
-| [Scripts.txt](https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt) | Script=Han。ルビ・訓点対象の漢字判定に使う範囲だけを収録 | `9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf` |
+| [Scripts.txt](https://www.unicode.org/Public/17.0.0/ucd/Scripts.txt) | Script=Han の範囲をルビ・訓点に使用。各行に付記された General_Category の Mn・Mc・Me をエントリ名の結合記号判定に使用 | `9f5e50d3abaee7d6ce09480f325c706f485ae3240912527e651954d2d6b035bf` |
 | [GraphemeBreakProperty.txt](https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakProperty.txt) | Grapheme_Cluster_Break。GB3–9b・12–13 の分類だけを生成表に収録 | `d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89` |
 | [emoji-data.txt](https://www.unicode.org/Public/17.0.0/ucd/emoji/emoji-data.txt) | Extended_Pictographic。GB11 用のビットを収録 | `2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b` |
 | [DerivedCoreProperties.txt](https://www.unicode.org/Public/17.0.0/ucd/DerivedCoreProperties.txt) | Indic_Conjunct_Break。GB9c 用の分類を収録 | `24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08` |
 | [PropList.txt](https://www.unicode.org/Public/17.0.0/ucd/PropList.txt) | Ideographic。IVS の基底候補の判定に使用 | `130dcddcaadaf071008bdfce1e7743e04fdfbc910886f017d9f9ac931d8c64dd` |
-| [DerivedNormalizationProps.txt](https://www.unicode.org/Public/17.0.0/ucd/DerivedNormalizationProps.txt) | NFKD_QC=N。分解を持つ文字を基底候補から除外するために使用 | `71fd6a206a2c0cdd41feb6b7f656aa31091db45e9cedc926985d718397f9e488` |
+| [DerivedNormalizationProps.txt](https://www.unicode.org/Public/17.0.0/ucd/DerivedNormalizationProps.txt) | NFKD_QC=N を IVS 基底候補から除外。NFC_QC=N・M をエントリ名から除外 | `71fd6a206a2c0cdd41feb6b7f656aa31091db45e9cedc926985d718397f9e488` |
 | [GraphemeBreakTest.txt](https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakTest.txt) | 公式適合性ベクトル全 766 件。原ファイルを試験専用に収録 | `e2d134d2c52919bace503ebb6a551c1855fe1a1faec18478c78fff254a1793ec` |
 | [IVD_Sequences.txt](https://www.unicode.org/ivd/data/2026-08-03/IVD_Sequences.txt) | 2026-08-03 版の六コレクションから基底とセレクターの組だけを収録。重複をまとめ、字形名・識別子を含めない | `2b466659c2bfde1c52e60bd9fc883ab14dfa5c583df024b80352420265d2cd87` |
 
@@ -33,11 +33,16 @@ go test ./internal/grapheme
 
 | 同梱生成物 | 内容 | SHA-256 |
 | --- | --- | --- |
+| nfc-name.bin | ZIP・CBZ の名前用。0 は通常、1 は結合記号、2 は NFC_QC=N または M。同値区間の終点 32 ビットと分類 1 バイトを格納 | `3eac5e1f3d068bbca9d2649b0377c5a34d1f60b71dc3f43dea86243018db177c` |
 | han.bin | Script=Han の範囲の始点・終点をビッグエンディアン 32 ビットで格納 | `2eff84e40272c0b437a61db3d2f96fcea1b875feab1bfcb2da9c035d50f4fa99` |
 | properties.bin | GCB、Extended_Pictographic、InCB、分解のない Ideographic を 1 バイトに格納。同値区間の最終コードポイントをビッグエンディアン 32 ビットで前置 | `1d0b56a4b4c9dcbbf0e6226a06cdd51ab04828ebef483fd2a20561f2b982b107` |
 | ivs.bin | 基底を上位 24 ビット、セレクターの U+E0100 からの差を下位 8 ビットに格納した昇順の 29,642 組 | `f2e833437e99747dbff248aa5ce7d4046895be5817d336fd9acdf28d946f29c7` |
 
 Go の境界判定・登録照合と自作試験はこのプロジェクトで実装した。固定した表の更新時には、変更後の原資料ごとに版・条件を判断し直し、適合性試験と元位置の回帰試験を実行する。
+
+## ZIP・CBZ のエントリ名
+
+エントリ名は Unicode 17.0.0 の NFC_Quick_Check が全文字 Yes のものに限る。合成済みの濁音・アクセント付き文字・ハングル音節は使用できる。合成候補の文字は単独でも拒否する。さらに、正準結合クラスの順序による別名を防ぐため、General_Category が Mn・Mc・Me の文字が隣接する名前も拒否する。例えば U+0315 と U+0316 はともに Yes だが正準結合クラスは 232 と 220 で、NFC では順序が入れ替わる。この制限によって一部の正規化済みファイル名も対象外になる。原稿本文とその元バイト位置は保持する。[UAX #15 §9](https://www.unicode.org/reports/tr15/tr15-57.html#Detecting_Normalization_Forms)
 
 ## Unicode スカラーと出版用文字
 

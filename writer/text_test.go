@@ -150,3 +150,20 @@ func TestMarkdownContainerBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestHTMLEmptyListItemsMarkdownRoundTrip(t *testing.T) {
+	source := "<ul><li></li><li>港</li><li></li></ul>"
+	d, ds, err := reader.ReadMarkup(t.Context(), strings.NewReader(source), "html", "")
+	if err != nil || len(ds) != 0 {
+		t.Fatal(ds, err)
+	}
+	again := markdownDocument(t, textOutput(t, "markdown", d))
+	if len(again.Blocks) != 1 || again.Blocks[0].Type != "list" {
+		t.Fatal(again.Blocks)
+	}
+	items := again.Blocks[0].Children
+	if len(items) != 3 || len(items[0].Children) != 0 || len(items[2].Children) != 0 ||
+		len(items[1].Children) != 1 || len(items[1].Children[0].Inlines) != 1 || items[1].Children[0].Inlines[0].Text != "港" {
+		t.Fatal(items)
+	}
+}

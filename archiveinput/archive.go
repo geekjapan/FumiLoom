@@ -17,6 +17,7 @@ import (
 	"unicode"
 
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/internal/grapheme"
 	"github.com/geekjapan/FumiLoom/resource"
 )
 
@@ -98,6 +99,9 @@ type pathRecord struct {
 func checkName(root *pathRecord, name string, dir bool) error {
 	if err := document.ValidateResourcePath(name); err != nil {
 		return err
+	}
+	if !grapheme.SafeNFCName(name) {
+		return invalid("entry name normalization")
 	}
 	parent := root
 	for {

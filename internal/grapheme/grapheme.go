@@ -15,6 +15,9 @@ var properties []byte
 //go:embed han.bin
 var han []byte
 
+//go:embed nfc-name.bin
+var nfcName []byte
+
 //go:embed ivs.bin
 var ivs []byte
 
@@ -49,6 +52,25 @@ func IsIdeograph(r rune) bool {
 		return binary.BigEndian.Uint32(han[8*i+4:]) >= uint32(r)
 	})
 	return i < len(han)/8 && binary.BigEndian.Uint32(han[8*i:]) <= uint32(r)
+}
+
+// SafeNFCName accepts NFC quick-check Yes with no adjacent general-category
+// marks. This conservative order check avoids rewriting portable filenames.
+func SafeNFCName(s string) bool {
+	previousMark := false
+	for _, r := range s {
+		if r < 128 {
+			previousMark = false
+			continue
+		}
+		i := sort.Search(len(nfcName)/5, func(i int) bool { return binary.BigEndian.Uint32(nfcName[5*i:]) >= uint32(r) })
+		class := nfcName[5*i+4]
+		if class == 2 || (class == 1 && previousMark) {
+			return false
+		}
+		previousMark = class == 1
+	}
+	return true
 }
 
 func property(r rune) byte {

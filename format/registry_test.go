@@ -110,3 +110,29 @@ func TestRubyCapabilityAgainstConversion(t *testing.T) {
 		})
 	}
 }
+
+func TestConditionalMarkupBreaksAndMarkdownFormatting(t *testing.T) {
+	md, _ := format.LookupWriter("markdown")
+	for _, feature := range []string{"strong", "emphasis", "link", "layout"} {
+		if md.Features[feature] != format.Conditional {
+			t.Errorf("Markdown %s capability = %s", feature, md.Features[feature])
+		}
+	}
+	for _, id := range []string{"html", "xhtml"} {
+		input, _ := format.LookupReader(id)
+		if input.Features["soft-break"] != format.Conditional {
+			t.Errorf("%s soft-break capability = %s", id, input.Features["soft-break"])
+		}
+		source := "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><p>海\n風</p><p><em>甲<br/>乙</em></p></body></html>"
+		var buf bytes.Buffer
+		ds, err := fumiloom.Convert(context.Background(), strings.NewReader(source), &buf, fumiloom.Options{From: id, To: "markdown"})
+		start := strings.Index(source, "<em>")
+		end := strings.Index(source, "</em>") + len("</em>")
+		if err != nil || len(ds) != 1 || ds[0].Code != "FL-W-OUTPUT-INLINE-FORMAT" || ds[0].Span != (document.Span{Start: start, End: end}) {
+			t.Fatalf("%s diagnostics = %v, error = %v", id, ds, err)
+		}
+		if got := buf.String(); got != "海\n風\n\n甲\\\n乙\n" {
+			t.Fatalf("%s to Markdown = %q", id, got)
+		}
+	}
+}
