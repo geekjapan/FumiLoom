@@ -3,8 +3,11 @@ package fumiloom
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"strings"
+	"unicode"
 
 	"github.com/geekjapan/FumiLoom/document"
 	"github.com/geekjapan/FumiLoom/reader"
@@ -16,11 +19,54 @@ import (
 type Transform func(context.Context, *document.Document) ([]document.Diagnostic, error)
 
 type Options struct {
+	Encoding   string // Empty selects UTF-8.
+	Title      string
+	Authors    []string // A non-nil list replaces the manuscript authors in order.
+	Language   string
+	Identifier string
 	Modified   string // Explicit publication revision in UTC, to the second.
 	From       string
 	To         string // Empty validates the document without writing.
 	Strict     bool
 	Transforms []Transform // Applied in slice order.
+}
+
+// ErrInvalidOptions identifies invalid bibliographic overrides.
+var ErrInvalidOptions = errors.New("invalid metadata options")
+
+// ErrStrictWarning identifies a reported warning promoted to a validation error.
+var ErrStrictWarning = errors.New("strict warning")
+
+func trimMetadata(value string) string {
+	return strings.TrimFunc(value, func(r rune) bool { return document.ValidRune(r) && unicode.IsSpace(r) })
+}
+
+func (opts Options) applyMetadata(m *document.Metadata) error {
+	if opts.Title != "" {
+		m.Title = trimMetadata(opts.Title)
+	}
+	if opts.Language != "" {
+		m.Language = trimMetadata(opts.Language)
+	}
+	if opts.Identifier != "" {
+		m.Identifier = trimMetadata(opts.Identifier)
+		if m.Identifier == "" {
+			return fmt.Errorf("%w: empty identifier", document.ErrInvalid)
+		}
+	}
+	if opts.Authors != nil {
+		if len(opts.Authors) > document.MaxNodes {
+			return fmt.Errorf("%w: too many authors", document.ErrInvalid)
+		}
+		m.Authors = make([]string, len(opts.Authors))
+		for i, author := range opts.Authors {
+			m.Authors[i] = trimMetadata(author)
+		}
+	}
+	if opts.Modified != "" {
+		m.Modified = opts.Modified
+	}
+	return m.Validate()
 }
 
 // Convert borrows the streams. The caller controls their lifetime and commits
@@ -37,15 +83,12 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 	if r == nil || (opts.To != "" && w == nil) {
 		return nil, fmt.Errorf("missing conversion stream")
 	}
-	d, ds, err := reader.Read(ctx, r, opts.From)
+	d, ds, err := reader.ReadEncoded(ctx, r, opts.From, opts.Encoding)
 	if err != nil {
 		return ds, err
 	}
-	if opts.Modified != "" {
-		d.Metadata.Modified = opts.Modified
-		if err := d.Validate(); err != nil {
-			return ds, err
-		}
+	if err := opts.applyMetadata(&d.Metadata); err != nil {
+		return ds, fmt.Errorf("%w: %w", ErrInvalidOptions, err)
 	}
 	for _, apply := range opts.Transforms {
 		if err := ctx.Err(); err != nil {
@@ -66,12 +109,16 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 	if err := d.Validate(); err != nil {
 		return ds, err
 	}
-	if opts.To == "html" && d.Metadata.Modified != "" {
-		ds = append(ds, document.Diagnostic{Code: "metadata-modified-omitted", Severity: "warning", Message: "HTML output omits the publication revision time"})
-	}
 	for _, diag := range ds {
-		if diag.Severity == "error" || (opts.Strict && diag.Severity == "warning") {
+		if diag.Severity == "error" {
 			return ds, fmt.Errorf("%w: %s", document.ErrInvalid, diag.Code)
+		}
+	}
+	if opts.Strict {
+		for _, diag := range ds {
+			if diag.Severity == "warning" {
+				return ds, fmt.Errorf("%w: %w: %s", document.ErrInvalid, ErrStrictWarning, diag.Code)
+			}
 		}
 	}
 	if err := ctx.Err(); err != nil {

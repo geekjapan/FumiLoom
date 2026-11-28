@@ -38,7 +38,7 @@ func TestCommands(t *testing.T) {
 		nil, {"missing"}, {"version", input}, {"validate", input},
 		{"convert", input, "--from", "plaintext", "--to", "json"},
 		{"inspect", input, "--from", "aozora", "--format", "html"},
-		{"validate", input, "--from", "aozora", "--encoding", "shift_jis"},
+		{"validate", input, "--from", "aozora", "--encoding", "guess"},
 		{"validate", input, "--from", "plaintext", "--force"},
 		{"validate", input, "--from", "plaintext", input},
 	} {
@@ -292,5 +292,79 @@ func TestPublicationTimestamp(t *testing.T) {
 	opf, err := fs.ReadFile(book, files[0])
 	if err != nil || !bytes.Contains(opf, []byte(`<meta property="dcterms:modified">`+value+"</meta>")) {
 		t.Fatalf("package modification time missing: %s %v", opf, err)
+	}
+}
+
+func TestCommonEncodingAndBibliography(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "manuscript")
+	if err := os.WriteFile(path, []byte{0x82, 0xa0}, 0600); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{path, "--from", "plaintext", "--encoding", "shift_jis", "--strict",
+		"--title", "本", "--author", "甲", "--author", "乙", "--language", "ja-JP",
+		"--identifier", "book-1", "--modified", "2024-02-29T12:00:00Z"}
+	code, output, diag := execute(append([]string{"inspect"}, args...)...)
+	var d document.Document
+	if code != 0 || diag != "" || json.Unmarshal([]byte(output), &d) != nil || len(d.Blocks) != 1 ||
+		len(d.Blocks[0].Inlines) != 1 || d.Blocks[0].Inlines[0].Text != "あ" || d.Blocks[0].Span.End != 2 ||
+		d.Metadata.Title != "本" || strings.Join(d.Metadata.Authors, ",") != "甲,乙" || d.Metadata.Language != "ja-JP" ||
+		d.Metadata.Identifier != "book-1" || d.Metadata.Modified != "2024-02-29T12:00:00Z" {
+		t.Fatalf("inspect: %d %s %s", code, output, diag)
+	}
+	if code, out, diag := execute(append([]string{"validate"}, args...)...); code != 0 || out != "" || diag != "" {
+		t.Fatalf("validate: %d %s %s", code, out, diag)
+	}
+	outPath := filepath.Join(dir, "book.json")
+	convertArgs := append(append([]string{"convert"}, args...), "--to", "json", "-o", outPath)
+	if code, _, diag := execute(convertArgs...); code != 0 || diag != "" {
+		t.Fatalf("convert: %d %s", code, diag)
+	}
+	converted, err := os.ReadFile(outPath)
+	if err != nil || string(converted) != output {
+		t.Fatal("convert and inspect disagree", err)
+	}
+	for _, flag := range [][]string{{"--author", " "}, {"--title", ""}, {"--title", "\vtitle"}, {"--title", "title\f"}, {"--author", "author\v"}, {"--identifier", "book\f"}, {"--language", "\vja"}, {"--identifier", " "}, {"--language", "ja_1"}} {
+		code, out, diag := execute(append([]string{"validate", path, "--from", "plaintext", "--encoding", "cp932"}, flag...)...)
+		if code != 2 || out != "" || diag == "" {
+			t.Fatalf("invalid override %v: %d %q %q", flag, code, out, diag)
+		}
+	}
+}
+
+func TestFatalDiagnosticAfterWarning(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "input")
+	if err := os.WriteFile(input, []byte("［＃試験注記］\n\x00"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, command := range []string{"validate", "inspect", "convert"} {
+		args := []string{command, input, "--from", "aozora", "--diagnostics-format", "json"}
+		path := filepath.Join(dir, "book.html")
+		if command == "convert" {
+			args = append(args, "--to", "html", "-o", path)
+		}
+		code, out, diag := execute(args...)
+		lines := strings.Split(strings.TrimSpace(diag), "\n")
+		var warning, fatal document.Diagnostic
+		if code != 3 || out != "" || len(lines) != 2 || json.Unmarshal([]byte(lines[0]), &warning) != nil ||
+			json.Unmarshal([]byte(lines[1]), &fatal) != nil || warning.Severity != "warning" || fatal.Severity != "error" {
+			t.Fatalf("%s: %d %q %q", command, code, out, diag)
+		}
+		if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("%s published a file: %v", command, err)
+		}
+	}
+}
+
+func TestUnpositionedValidationFailureAfterWarning(t *testing.T) {
+	var buf bytes.Buffer
+	warning := document.Diagnostic{Severity: "warning", Code: "unknown-annotation"}
+	err := reportDiagnostics(&buf, "json", []document.Diagnostic{warning}, document.ErrInvalid)
+	lines := strings.Split(strings.TrimSpace(buf.String()), "\n")
+	var fatal map[string]any
+	if !errors.Is(err, document.ErrInvalid) || len(lines) != 2 || json.Unmarshal([]byte(lines[1]), &fatal) != nil ||
+		fatal["severity"] != "error" || fatal["code"] != "invalid-document" || fatal["span"] != nil {
+		t.Fatal(err, buf.String())
 	}
 }

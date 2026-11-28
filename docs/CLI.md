@@ -1,12 +1,12 @@
 # FumiLoom CLI
 
-M0 の CLI は UTF-8 の入力ファイルを読み、Go ライブラリの共通変換経路を呼び出す。入力形式と変換先は明示する。
+convert、inspect、validate は Go ライブラリの `fumiloom.Convert` を呼び出す。入力形式と変換先は明示する。文字コードの既定値は UTF-8。
 
 ```sh
 fumiloom convert novel.txt --from aozora --to epub --modified 2024-02-29T12:00:00Z -o novel.epub
 fumiloom convert novel.txt --from aozora --to html -o novel.html
 fumiloom convert novel.txt --from plaintext --to json -o novel.json
-fumiloom inspect novel.txt --from aozora --format json
+fumiloom inspect draft.sjis --from aozora --encoding shift_jis --title "灯の町" --author "山田" --author "森"
 fumiloom validate novel.txt --from aozora --strict --diagnostics-format json
 ```
 
@@ -30,11 +30,35 @@ fumiloom validate novel.txt --from aozora --strict --diagnostics-format json
 | --- | --- |
 | `--from` | `plaintext` または `aozora`。convert、inspect、validate で必須。 |
 | `--to` | convert 専用。`epub`、`html`、`json`。 |
-| `--modified` | convert 専用。文書の最終更新日時を UTC の `YYYY-MM-DDTHH:MM:SSZ`（年は 0001〜9999）で指定する。JSON は文書メタデータ、EPUB は `dcterms:modified` に記録する。HTML でも指定できる。省略すると EPUB は固定値 `1980-01-01T00:00:00Z` を使う。 |
-| `--encoding` | `utf-8`（既定）。Shift_JIS / CP932 は M1 の検討対象。 |
+| `--title` | 書名。原稿にも指定がなければ `Untitled`。 |
+| `--author` | 著者。指定順で著者一覧を置き換える。複数人はオプションを繰り返す。 |
+| `--language` | 言語。英字 2〜3 字と任意の地域コード（ハイフンと英字 2 字）。例は `ja`、`en-US`。既定は `ja`。 |
+| `--identifier` | 出版物の識別子。省略時の EPUB は本文 XHTML の SHA-256 から生成する。 |
+| `--modified` | 文書の最終更新日時を UTC の `YYYY-MM-DDTHH:MM:SSZ`（年は 0001〜9999）で指定する。JSON は `metadata.modified`、EPUB は `dcterms:modified`、HTML は `<meta name="dcterms.modified">` に記録する。省略すると EPUB は固定値 `1980-01-01T00:00:00Z` を使う。 |
+| `--encoding` | `utf-8`（既定）、`shift_jis`、`cp932` のいずれかを指定する。自動判定は行わず、不正・未定義・途中で切れたバイト列は終了コード 3。 |
 | `--strict` | 警告を検証失敗として扱う。 |
 | `--diagnostics-format` | `text`（既定）または `json`。文書の診断は標準エラー出力に 1 件 1 行で書く。JSON の各行は診断オブジェクト。原文位置を特定できない検証エラーでは `span` を省略する。引数や I/O のエラーはテキスト。 |
 | `--force` | convert 専用。既存の通常ファイルの置き換えを許可する。 |
+
+## 原稿の書誌情報
+
+plaintext と aozora の両方で、原稿の先頭に次のヘッダーを置ける。キー名は小文字で指定し、`author` は複数行に書ける。
+
+```text
+#!fumiloom
+title: 灯の町
+author: 山田
+author: 森
+language: ja
+identifier: lantern-town
+modified: 2024-02-29T12:00:00Z
+#!end
+朝の通りに灯がともる。
+```
+
+書誌情報は項目ごとに CLI 指定、原稿ヘッダー、既定値の順で決まる。`--author` を 1 回でも指定すると原稿の著者一覧を置き換える。著者・識別子・更新日時のない原稿では IR JSON の該当項目を省略する。EPUB のみ識別子と更新日時に補完値を使う。ヘッダーに不正な値や未知のキー、重複する単一項目、終端の欠落がある場合は本文に残し、`malformed-metadata` を報告する。
+
+Go の `fumiloom.Options` では `Encoding`、`Title`、`Authors`、`Language`、`Identifier`、`Modified` に同じ設定を渡す。文字列のゼロ値では原稿の値を使う。`Authors` が nil なら原稿の著者を使い、空のスライスなら著者を消す。書名・著者・言語・識別子の前後の空白を除去し、適用後に IR の書誌情報を検証する。
 
 ## ファイル保護
 
@@ -51,6 +75,6 @@ convert は出力先と同じディレクトリに一時ファイルを作る。
 | 2 | CLI 引数・設定エラー。 |
 | 3 | 入力または IR の検証失敗、安全制限違反、strict モードの警告。 |
 
-テキスト診断の `[start,end)` は元の UTF-8 入力内のバイト範囲を表す。開始位置を含み、終了位置は含まない。
+テキスト診断の `[start,end)` は文字コード変換前の入力内のバイト範囲を表す。開始位置を含み、終了位置は含まない。
 
-HTML に明示した更新日時は保存されず、文書全体の警告 metadata-modified-omitted を返す。strict と併用すると終了コード 3 になる。
+M0 の HTML は更新日時を省略し、`metadata-modified-omitted` を返していた。M1 は指定日時を HTML に保存するため、更新日時を指定した正常な原稿も `--strict` で変換できる。未知の注記や変換処理が報告する情報欠落は、引き続き strict で終了コード 3 になる。

@@ -3,7 +3,9 @@ package fumiloom_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -48,10 +50,50 @@ func TestTransformCancellation(t *testing.T) {
 	}
 }
 
-func TestHTMLRevisionLoss(t *testing.T) {
+func TestReportedRevisionLoss(t *testing.T) {
+	omitRevision := func(_ context.Context, d *document.Document) ([]document.Diagnostic, error) {
+		d.Metadata.Modified = ""
+		return []document.Diagnostic{{Code: "metadata-modified-omitted", Severity: "warning"}}, nil
+	}
 	var out bytes.Buffer
-	ds, err := f.Convert(context.Background(), strings.NewReader("本文"), &out, f.Options{From: "plaintext", To: "html", Strict: true, Modified: "2026-11-28T00:00:00Z"})
+	ds, err := f.Convert(context.Background(), strings.NewReader("本文"), &out, f.Options{From: "plaintext", To: "html", Strict: true, Modified: "2026-11-28T00:00:00Z", Transforms: []f.Transform{omitRevision}})
 	if !errors.Is(err, document.ErrInvalid) || len(ds) != 1 || ds[0].Code != "metadata-modified-omitted" || out.Len() != 0 {
 		t.Fatal(err, ds, out.Len())
+	}
+}
+
+func TestHTMLRevisionPreserved(t *testing.T) {
+	const modified = "2026-11-28T00:00:00Z"
+	var out bytes.Buffer
+	ds, err := f.Convert(context.Background(), strings.NewReader("本文"), &out, f.Options{From: "plaintext", To: "html", Strict: true, Modified: modified})
+	if err != nil || len(ds) != 0 || !strings.Contains(out.String(), modified) || !strings.Contains(out.String(), "dcterms.modified") {
+		t.Fatal(err, ds, out.String())
+	}
+}
+
+func TestBibliographicPrecedence(t *testing.T) {
+	const manuscript = "#!fumiloom\ntitle: from header\nauthor: previous\nlanguage: en\nidentifier: my-book\n#!end\n本文"
+	for _, authors := range [][]string{nil, {}, {"  first ", "second"}} {
+		var out bytes.Buffer
+		opts := f.Options{From: "plaintext", To: "json", Title: " explicit ", Authors: authors, Strict: true}
+		ds, err := f.Convert(context.Background(), strings.NewReader(manuscript), &out, opts)
+		if err != nil || len(ds) != 0 {
+			t.Fatal(err, ds)
+		}
+		var d document.Document
+		if err := json.Unmarshal(out.Bytes(), &d); err != nil {
+			t.Fatal(err)
+		}
+		want := []string{"first", "second"}
+		if authors == nil {
+			want = []string{"previous"}
+		} else if len(authors) == 0 {
+			want = nil
+		} else if authors[0] != "  first " {
+			t.Fatal("conversion mutated caller's authors")
+		}
+		if d.Metadata.Title != "explicit" || !slices.Equal(d.Metadata.Authors, want) || d.Metadata.Language != "en" || d.Metadata.Identifier != "my-book" {
+			t.Fatal(d.Metadata)
+		}
 	}
 }
