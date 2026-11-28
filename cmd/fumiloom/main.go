@@ -18,17 +18,22 @@ import (
 	"github.com/geekjapan/FumiLoom/document"
 	"github.com/geekjapan/FumiLoom/format"
 	"github.com/geekjapan/FumiLoom/gaiji"
+	"github.com/geekjapan/FumiLoom/internal/contextio"
+	"github.com/geekjapan/FumiLoom/internal/fileio"
 	"github.com/geekjapan/FumiLoom/resource"
 )
+
+var releaseVersion, sourceCommit string
 
 const usage = `Usage:
   fumiloom convert INPUT --from FORMAT --to FORMAT -o OUTPUT [--force]
   fumiloom inspect INPUT --from FORMAT [--format json]
   fumiloom validate INPUT --from FORMAT
+  fumiloom batch --output-dir DIRECTORY --to FORMAT [--jobs N] [--input-dir DIR | FILE...]
   fumiloom formats
   fumiloom version
   fumiloom help
-Common options: --strict, --encoding {utf-8|shift_jis|cp932}, --diagnostics-format {text|json}
+Common options: --strict, --timeout DURATION, --encoding {utf-8|shift_jis|cp932}, --diagnostics-format {text|json}
                 --writing-mode {horizontal|vertical}, --resource-root DIRECTORY
                 --gaiji-policy {resolve|preserve}, --gaiji-map FILE
 ZIP options: --entry PATH --entry-format FORMAT --encoding ENCODING (all required)
@@ -60,9 +65,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		if command == "formats" {
 			err = json.NewEncoder(stdout).Encode(map[string][]format.Profile{"readers": format.Readers(), "writers": format.Writers()})
 		} else if command == "version" {
-			version := "(devel)"
-			if build, ok := debug.ReadBuildInfo(); ok && build.Main.Version != "" {
-				version = build.Main.Version
+			version := releaseVersion
+			if version == "" {
+				version = "(devel)"
+				if build, ok := debug.ReadBuildInfo(); ok && build.Main.Version != "" {
+					version = build.Main.Version
+				}
+			}
+			if sourceCommit != "" {
+				version += " " + sourceCommit
 			}
 			_, err = fmt.Fprintln(stdout, "fumiloom", version)
 		} else {
@@ -73,7 +84,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 		return 0
-	case "convert", "inspect", "validate":
+	case "convert", "inspect", "validate", "batch":
 	default:
 		fmt.Fprint(stderr, usage)
 		return 2
@@ -84,6 +95,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	flags.Usage = func() { fmt.Fprint(stderr, usage) }
 	var opts fumiloom.Options
 	flags.StringVar(&opts.From, "from", "", "input format")
+	timeout := flags.Duration("timeout", 0, "maximum conversion time (0 disables)")
 	flags.BoolVar(&opts.Strict, "strict", false, "fail on warnings")
 
 	stringOption := func(name, description string, target *string) {
@@ -122,12 +134,20 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	})
 	var output string
 	var force bool
+	var batch fumiloom.BatchOptions
 	switch command {
 	case "convert":
 		flags.StringVar(&opts.To, "to", "", "output format")
 		flags.StringVar(&output, "o", "", "output file")
 		flags.StringVar(&output, "output", "", "output file")
 		flags.BoolVar(&force, "force", false, "replace existing output")
+	case "batch":
+		flags.StringVar(&opts.To, "to", "", "output format")
+		flags.StringVar(&batch.OutputDir, "output-dir", "", "existing destination directory")
+		flags.StringVar(&batch.InputDir, "input-dir", "", "scan supported files in this directory")
+		flags.IntVar(&batch.Workers, "jobs", 1, "maximum workers (1–8)")
+		flags.IntVar(&batch.BudgetMiB, "budget-mib", 256, "aggregate admission budget in MiB")
+		flags.BoolVar(&batch.FailFast, "fail-fast", false, "cancel on first job failure")
 	case "inspect":
 		flags.StringVar(&opts.To, "format", "json", "inspection format")
 	}
@@ -143,6 +163,18 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	inputs = append(inputs, flags.Args()...)
+	if *timeout < 0 {
+		fmt.Fprintln(stderr, "--timeout must be non-negative")
+		return 2
+	}
+	if *timeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, *timeout)
+		defer cancel()
+	}
+	if command == "batch" {
+		return runBatch(ctx, stdout, stderr, inputs, opts, batch, resourceRoot, mapFile)
+	}
 	if err := opts.ValidateFormats(); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
@@ -159,18 +191,24 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
+	operationError := func(err error) int {
+		if code := contextio.ErrorCode(err); *diagnosticsFormat == "json" && code != "" {
+			json.NewEncoder(stderr).Encode(map[string]string{"code": code, "severity": "error", "message": err.Error()})
+		} else {
+			fmt.Fprintln(stderr, err)
+		}
+		return 1
+	}
 	input, err := openInput(ctx, inputs[0])
 	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
+		return operationError(err)
 	}
 	defer input.Close()
 	var images imageInputs
 	if mapFile != "" {
 		file, err := openInput(ctx, mapFile)
 		if err != nil {
-			fmt.Fprintln(stderr, err)
-			return 1
+			return operationError(err)
 		}
 		defer file.Close()
 		info, err := file.Stat()
@@ -181,11 +219,11 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		images.opened = append(images.opened, info)
 		opts.GaijiMap, err = gaiji.Load(ctx, file)
 		if err != nil {
-			fmt.Fprintln(stderr, err)
 			if errors.Is(err, gaiji.ErrInvalidMap) {
+				fmt.Fprintln(stderr, err)
 				return 2
 			}
-			return 1
+			return operationError(err)
 		}
 	}
 	if resourceRoot != "" {
@@ -205,6 +243,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	defer stopRead()
 	convert := func(w io.Writer) error {
 		diagnostics, err := fumiloom.Convert(ctx, input, w, opts)
+		// The final context error is reported after temporary output cleanup.
+		if n := len(diagnostics); n > 0 && diagnostics[n-1].Code == contextio.ErrorCode(err) {
+			diagnostics = diagnostics[:n-1]
+		}
 		return reportDiagnostics(stderr, *diagnosticsFormat, diagnostics, err)
 	}
 
@@ -221,8 +263,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 3
 	}
 	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
+		return operationError(err)
 	}
 	return 0
 }
@@ -260,29 +301,7 @@ func reportDiagnostics(stderr io.Writer, format string, diagnostics []document.D
 }
 
 func openInput(ctx context.Context, path string) (*os.File, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return nil, err
-	}
-	if !info.Mode().IsRegular() {
-		return nil, fmt.Errorf("input %q must be a regular file", path)
-	}
-	input, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	opened, err := input.Stat()
-	if err == nil && (!opened.Mode().IsRegular() || !os.SameFile(info, opened)) {
-		err = fmt.Errorf("input %q changed during open", path)
-	}
-	if err != nil {
-		input.Close()
-		return nil, err
-	}
-	return input, nil
+	return fileio.OpenRegular(ctx, nil, path)
 }
 
 type imageInputs struct {
@@ -309,38 +328,24 @@ func writeOutput(ctx context.Context, input *os.File, images *imageInputs, path 
 	if err != nil {
 		return err
 	}
-	if err := checkDestination(in, images.opened, path, force); err != nil {
-		return err
-	}
-
-	temp, err := os.CreateTemp(filepath.Dir(path), ".fumiloom-*")
+	dir, err := os.OpenRoot(filepath.Dir(path))
 	if err != nil {
 		return err
 	}
-	defer os.Remove(temp.Name())
-	err = write(temp)
-	closeErr := temp.Close()
-	if err != nil {
+	defer dir.Close()
+	name := filepath.Base(path)
+	if err := checkDestination(dir, in, images.opened, name, force); err != nil {
 		return err
 	}
-	if closeErr != nil {
-		return closeErr
-	}
-	if err := ctx.Err(); err != nil {
-		return err
-	}
+	var replace func() error
 	if force {
-		if err := checkDestination(in, images.opened, path, true); err != nil {
-			return err
-		}
-		return os.Rename(temp.Name(), path)
+		replace = func() error { return checkDestination(dir, in, images.opened, name, true) }
 	}
-	// A link creates the destination only if its name is still unused.
-	return os.Link(temp.Name(), path)
+	return fileio.Write(ctx, dir, name, write, replace)
 }
 
-func checkDestination(in os.FileInfo, images []os.FileInfo, path string, force bool) error {
-	out, err := os.Lstat(path)
+func checkDestination(dir *os.Root, in os.FileInfo, images []os.FileInfo, path string, force bool) error {
+	out, err := dir.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
