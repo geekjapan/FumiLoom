@@ -1,12 +1,15 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -223,5 +226,71 @@ func TestForceRejectsDestinationSwappedToInputLink(t *testing.T) {
 				t.Fatalf("destination link lost: %v", err)
 			}
 		})
+	}
+}
+
+func TestInputFIFO(t *testing.T) {
+	mkfifo, err := exec.LookPath("mkfifo")
+	if err != nil {
+		t.Skip("mkfifo unavailable")
+	}
+	path := filepath.Join(t.TempDir(), "pipe")
+	if out, err := exec.Command(mkfifo, path).CombinedOutput(); err != nil {
+		t.Fatalf("mkfifo: %v: %s", err, out)
+	}
+	code, output, diag := execute("validate", path, "--from", "plaintext")
+	if code != 1 || output != "" || !strings.Contains(diag, "regular file") {
+		t.Fatalf("FIFO: %d %q %q", code, output, diag)
+	}
+}
+
+func TestCanceledCommand(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "input")
+	if err := os.WriteFile(input, []byte("原文"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(dir, "book.json")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	var diag bytes.Buffer
+	code := run(ctx, []string{"convert", input, "--from", "plaintext", "--to", "json", "-o", output}, io.Discard, &diag)
+	if code != 1 || !strings.Contains(diag.String(), context.Canceled.Error()) {
+		t.Fatalf("canceled: %d %q", code, diag.String())
+	}
+	if _, err := os.Lstat(output); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("canceled output: %v", err)
+	}
+}
+
+func TestPublicationTimestamp(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "source")
+	if err := os.WriteFile(input, []byte("星"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "book.epub")
+	args := []string{"convert", input, "--from", "plaintext", "--to", "epub", "-o", path, "--modified"}
+	for _, value := range []string{"", "0000-01-01T00:00:00Z", "2025-02-29T00:00:00Z", "2024-02-29T00:00:00.1Z", "2024-02-29T00:00:00+00:00"} {
+		if code, _, diag := execute(append(args, value)...); code != 2 || diag == "" {
+			t.Fatalf("invalid timestamp %q: %d %q", value, code, diag)
+		}
+	}
+	const value = "2024-02-29T12:00:00Z"
+	if code, _, diag := execute(append(args, value)...); code != 0 {
+		t.Fatalf("timestamp: %d %q", code, diag)
+	}
+	book, err := zip.OpenReader(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer book.Close()
+	files, err := fs.Glob(book, "*/*.opf")
+	if err != nil || len(files) != 1 {
+		t.Fatalf("package document: %v %v", files, err)
+	}
+	opf, err := fs.ReadFile(book, files[0])
+	if err != nil || !bytes.Contains(opf, []byte(`<meta property="dcterms:modified">`+value+"</meta>")) {
+		t.Fatalf("package modification time missing: %s %v", opf, err)
 	}
 }

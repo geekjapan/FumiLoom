@@ -47,3 +47,11 @@ func TestTransformCancellation(t *testing.T) {
 		t.Fatal(err, out.Len())
 	}
 }
+
+func TestHTMLRevisionLoss(t *testing.T) {
+	var out bytes.Buffer
+	ds, err := f.Convert(context.Background(), strings.NewReader("本文"), &out, f.Options{From: "plaintext", To: "html", Strict: true, Modified: "2026-11-28T00:00:00Z"})
+	if !errors.Is(err, document.ErrInvalid) || len(ds) != 1 || ds[0].Code != "metadata-modified-omitted" || out.Len() != 0 {
+		t.Fatal(err, ds, out.Len())
+	}
+}

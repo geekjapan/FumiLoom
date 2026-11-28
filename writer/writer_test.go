@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,7 +23,7 @@ import (
 func sample() *document.Document {
 	return &document.Document{
 		SchemaVersion: document.SchemaVersion,
-		Metadata:      document.Metadata{Title: "夜 & <光>", Language: "ja"},
+		Metadata:      document.Metadata{Title: "夜 & <光>", Language: "ja", Modified: "2024-02-29T23:59:59Z"},
 		Blocks: []document.Block{
 			{Type: "heading", Span: document.Span{Start: 0, End: 3}, Inlines: []document.Inline{
 				{Type: "text", Text: "章", Span: document.Span{Start: 0, End: 3}},
@@ -87,6 +88,36 @@ func TestFormatsPreserveDocument(t *testing.T) {
 type shortWriter struct{}
 
 func (shortWriter) Write(p []byte) (int, error) { return 0, nil }
+
+func TestPublicationModified(t *testing.T) {
+	d := sample()
+	for _, modified := range []string{d.Metadata.Modified, ""} {
+		d.Metadata.Modified = modified
+		want := modified
+		if modified == "" {
+			want = "1980-01-01T00:00:00Z"
+			if bytes.Contains(render(t, "json", d), []byte(`"modified"`)) {
+				t.Fatal("unspecified timestamp present in IR JSON")
+			}
+		}
+		book := render(t, "epub", d)
+		z, err := zip.NewReader(bytes.NewReader(book), int64(len(book)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		pkg, err := fs.ReadFile(z, "EPUB/book.opf")
+		if err != nil || !bytes.Contains(pkg, []byte(`<meta property="dcterms:modified">`+want+"</meta>")) {
+			t.Fatalf("OPF missing expected %s timestamp, err %v", want, err)
+		}
+	}
+	for _, bad := range []string{"2024-02-30T12:34:56Z", "2024-01-01T00:00:00.1Z", "2024-01-01T00:00:00+00:00", "0000-01-01T00:00:00Z", "2024-01-01T00:00:60Z"} {
+		d.Metadata.Modified = bad
+		var b bytes.Buffer
+		if err := writer.Write(context.Background(), &b, "epub", d); !errors.Is(err, document.ErrInvalid) || b.Len() != 0 {
+			t.Errorf("timestamp %q produced %d bytes, err %v", bad, b.Len(), err)
+		}
+	}
+}
 
 func TestErrors(t *testing.T) {
 	d := sample()

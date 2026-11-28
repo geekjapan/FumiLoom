@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -25,6 +26,7 @@ type Span struct {
 type Metadata struct {
 	Title    string `json:"title"`
 	Language string `json:"language"`
+	Modified string `json:"modified,omitempty"`
 }
 
 type Document struct {
@@ -74,6 +76,16 @@ func (d *Document) Validate() error {
 	}
 	if len(d.Metadata.Title) > MaxBytes || len(d.Metadata.Language) > MaxBytes-len(d.Metadata.Title) || strings.TrimSpace(d.Metadata.Title) == "" || !validText(d.Metadata.Title) || !languageTag.MatchString(d.Metadata.Language) {
 		return fmt.Errorf("%w: metadata", ErrInvalid)
+	}
+	if modified := d.Metadata.Modified; modified != "" {
+		const layout = "2006-01-02T15:04:05Z"
+		if len(modified) != len(layout) || len(modified) > MaxBytes-len(d.Metadata.Title)-len(d.Metadata.Language) {
+			return fmt.Errorf("%w: modified timestamp", ErrInvalid)
+		}
+		stamp, err := time.Parse(layout, modified)
+		if err != nil || stamp.Year() == 0 || stamp.Format(layout) != modified {
+			return fmt.Errorf("%w: modified timestamp", ErrInvalid)
+		}
 	}
 	nodes, textBytes, prev := len(d.Blocks), 0, 0
 	if nodes > MaxNodes {

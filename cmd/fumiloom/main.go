@@ -12,13 +12,14 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strings"
+	"time"
 
 	"github.com/geekjapan/FumiLoom"
 	"github.com/geekjapan/FumiLoom/document"
 )
 
 const usage = `Usage:
-  fumiloom convert INPUT --from {plaintext|aozora} --to {epub|html|json} -o OUTPUT [--force]
+  fumiloom convert INPUT --from {plaintext|aozora} --to {epub|html|json} -o OUTPUT [--force] [--modified YYYY-MM-DDTHH:MM:SSZ]
   fumiloom inspect INPUT --from {plaintext|aozora} [--format json]
   fumiloom validate INPUT --from {plaintext|aozora}
   fumiloom version
@@ -80,6 +81,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	switch command {
 	case "convert":
 		flags.StringVar(&opts.To, "to", "", "output format")
+		flags.Func("modified", "publication modification time in UTC", func(value string) error {
+			const layout = "2006-01-02T15:04:05Z"
+			stamp, err := time.Parse(layout, value)
+			if err != nil || stamp.Year() == 0 || stamp.Format(layout) != value {
+				return errors.New("expected YYYY-MM-DDTHH:MM:SSZ with year 0001–9999")
+			}
+			opts.Modified = value
+			return nil
+		})
 		flags.StringVar(&output, "o", "", "output file")
 		flags.StringVar(&output, "output", "", "output file")
 		flags.BoolVar(&force, "force", false, "replace existing output")
@@ -106,7 +116,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	input, err := os.Open(inputs[0])
+	input, err := openInput(ctx, inputs[0])
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -152,6 +162,32 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+func openInput(ctx context.Context, path string) (*os.File, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("input %q must be a regular file", path)
+	}
+	input, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := input.Stat()
+	if err == nil && (!opened.Mode().IsRegular() || !os.SameFile(info, opened)) {
+		err = fmt.Errorf("input %q changed during open", path)
+	}
+	if err != nil {
+		input.Close()
+		return nil, err
+	}
+	return input, nil
 }
 
 func writeOutput(ctx context.Context, input *os.File, path string, force bool, write func(io.Writer) error) error {

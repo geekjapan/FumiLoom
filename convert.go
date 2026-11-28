@@ -16,6 +16,7 @@ import (
 type Transform func(context.Context, *document.Document) ([]document.Diagnostic, error)
 
 type Options struct {
+	Modified   string // Explicit publication revision in UTC, to the second.
 	From       string
 	To         string // Empty validates the document without writing.
 	Strict     bool
@@ -40,6 +41,12 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 	if err != nil {
 		return ds, err
 	}
+	if opts.Modified != "" {
+		d.Metadata.Modified = opts.Modified
+		if err := d.Validate(); err != nil {
+			return ds, err
+		}
+	}
 	for _, apply := range opts.Transforms {
 		if err := ctx.Err(); err != nil {
 			return ds, err
@@ -58,6 +65,9 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 	}
 	if err := d.Validate(); err != nil {
 		return ds, err
+	}
+	if opts.To == "html" && d.Metadata.Modified != "" {
+		ds = append(ds, document.Diagnostic{Code: "metadata-modified-omitted", Severity: "warning", Message: "HTML output omits the publication revision time"})
 	}
 	for _, diag := range ds {
 		if diag.Severity == "error" || (opts.Strict && diag.Severity == "warning") {
