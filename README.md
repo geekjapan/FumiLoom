@@ -2,13 +2,21 @@
 
 **Weaving text into books.**
 
-A format-agnostic document transformation engine for annotated text and digital publishing, planned in Go.
+A format-agnostic document transformation engine for annotated text and digital publishing, written in Go.
 
-FumiLoom は、注記付きテキストを解析・構造化し、文書の意味と組版上の意図を保ちながら電子出版向け形式へ変換するためのライブラリおよび CLI を目指す OSS プロジェクトです。青空文庫形式や EPUB は最初の対応形式であり、プロジェクトの境界ではありません。
+FumiLoom は、注記付きテキストを解析・構造化し、文書の意味と組版上の意図を保ちながら電子出版向け形式へ変換するためのGo ライブラリおよび CLI です。青空文庫形式や EPUB は最初の対応形式であり、プロジェクトの境界ではありません。
 
 ## Status
 
-**M0: Project Foundation — 設計・計画段階。** 現時点では変換エンジンは未実装です。以下は目標であり、動作する機能の一覧ではありません。
+M0 は UTF-8 の段落、明示ルビ、一行の中見出しに対応します。未知注記は原文と位置を保持し、診断を返します。
+
+```sh
+go build -o fumiloom ./cmd/fumiloom
+./fumiloom convert testdata/lantern.txt --from aozora --to epub -o lantern.epub
+./fumiloom inspect testdata/lantern.txt --from aozora
+```
+
+検証手順と対応範囲は [TESTING](docs/TESTING.md) と [STATUS](docs/STATUS.md) に記録しています。
 
 ## Design
 
@@ -28,9 +36,9 @@ flowchart LR
   E --> F[EPUB / HTML / JSON / future formats]
 ```
 
-## Planned CLI
+## CLI
 
-以下は設計上の例（未実装）。
+原稿の入力形式と出力形式を明示します。
 
 ```sh
 fumiloom convert novel.txt --from aozora --to epub -o novel.epub
@@ -48,7 +56,7 @@ fumiloom convert novel.txt --from aozora --to epub --strict -o novel.epub
 | [Requirements](docs/REQUIREMENTS.md) | 機能・非機能要求 |
 | [Architecture](docs/ARCHITECTURE.md) | 基本設計・パッケージ構成 |
 | [Document IR](docs/DOCUMENT_IR.md) | 中間表現の初期設計 |
-| [CLI](docs/CLI.md) | CLI 契約案 |
+| [CLI](docs/CLI.md) | CLI 契約 |
 | [Roadmap](docs/ROADMAP.md) | M0–M6 |
 | [M0 Backlog](docs/M0_BACKLOG.md) | 初期タスク・受入条件 |
 | [Independent implementation](docs/CLEANROOM.md) | 独立実装・権利管理 |

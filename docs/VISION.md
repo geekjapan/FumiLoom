@@ -1,6 +1,6 @@
 # Vision
 
-**Status: initial design baseline (M0).**
+2026-11-28 に maintainer が M0 の目的・対象・非対象・成功基準を承認した。個人の変換、ライブラリ組込み、バッチからの単一原稿変換が対象。入出力・strict・再現性・EPUBCheck を受入試験とし、GUI、完全互換、Shift_JIS、画像を M0 から除く。
 
 ## Product
 

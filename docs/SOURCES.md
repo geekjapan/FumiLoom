@@ -1,33 +1,19 @@
-# Sources and provenance
+# M0 の出典と来歴
 
-初期参照候補。ここに挙げた URL の掲載は、資料やデータをそのまま再配布してよいという認定ではない。実装に使う版、参照日、適用箇所、利用条件を各タスクで確認し記録する。現時点では下記資料の特定版の詳細な権利確認や適合性検証は未実施。
+2026-11-28 に確認。実装と fixture の基準はこのリポジトリの要求、ADR、以下の公開仕様の機能記述である。
 
-| Source | Intended use | Status |
+| 用途 | 出典・版 | 権利・取り扱い |
 | --- | --- | --- |
-| [青空文庫 注記一覧](https://www.aozora.gr.jp/annotation/) | 入力形式の注記仕様 | candidate |
-| [青空文庫 作業マニュアル](https://www.aozora.gr.jp/aozora-manual/index-input.html) | 入力・組版の仕様調査 | candidate |
-| [青空文庫 外字注記](https://www.aozora.gr.jp/annotation/external_character.html) | 外字仕様・独立したデータ選定 | candidate; mapping rights to review |
-| [W3C EPUB 3.3](https://www.w3.org/TR/epub-33/) | EPUB 出力規格 | candidate |
-| [W3C CSS Writing Modes Level 3](https://www.w3.org/TR/css-writing-modes-3/) | 縦書き・組版 | candidate |
-| [Unicode Standard](https://www.unicode.org/standard/standard.html) | 文字・異体字・正規化 | candidate; individual data licenses |
-| [EPUBCheck](https://www.w3.org/publishing/epubcheck/) | 適合性試験ツール | candidate; pin version |
-| [Go standard library](https://pkg.go.dev/std) | Go の基本 I/O・ZIP・XML 等 | candidate |
+| Reader の区切りと見出し | 青空文庫「注記一覧」2022-01-01 改訂。[見出し](https://www.aozora.gr.jp/annotation/heading.html)、[その他](https://www.aozora.gr.jp/annotation/etc.html) | [目次の CC BY 4.0 表示](https://www.aozora.gr.jp/annotation/)。書式上の事実のみ参照。解説文・作例・作品本文を収録しない |
+| EPUB の package、nav、OCF | [W3C EPUB 3.3、2026-01-13 勧告](https://www.w3.org/TR/2026/REC-epub-33-20260113/) | W3C permissive document license。規格を参照しマークアップを独自に作成 |
+| 使用可能な文字とルビ | [XML 1.0 Fifth Edition](https://www.w3.org/TR/xml/#charsets)、[HTML Living Standard](https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-ruby-element) 参照日時点 | W3C 文書規約、WHATWG Living Standard の権利表示に従う。文字条件と要素の意味を参照、規格本文の転載なし |
+| コンパイラ・標準ライブラリ | [Go 1.26](https://go.dev/doc/go1.26)、検証版 1.26.11 | [Go BSD-style license](https://go.dev/LICENSE)。配布バイナリでは Go の権利表示も確認する。製品 Go module に外部依存なし |
+| 適合検証 | [W3C EPUBCheck 5.3.0](https://github.com/w3c/epubcheck/releases/tag/v5.3.0) | BSD-3-Clause、検証専用。製品へ同梱しない。アーカイブの SHA-256 は CI が照合する |
+| 静的解析・脆弱性 DB 照合 | [Staticcheck](https://github.com/dominikh/go-tools) v0.8.2、[govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) v1.10.0 | MIT、BSD-3-Clause。検証時のみ取得・実行。脆弱性データの内容は実行日に依存 |
+| CI | [actions/checkout](https://github.com/actions/checkout) v6.0.2、[actions/setup-go](https://github.com/actions/setup-go) v6.3.0 | MIT。ワークフローに commit SHA を固定、contents: read。製品への同梱なし |
 
-必要に応じ HTML/XHTML、CSS、XML、ZIP、文字コード、JIS 等の規格・実装資料を追加する。青空文庫本文はテスト素材として当然に使用可能とはみなさず、作品・入力/校訂データ・利用条件を個別確認する。初期 fixture は自作する。
+## 自作物と判断権限
 
-## Excluded implementation
+M0 の Go コード、ZIP 内の固定マークアップ、原稿 testdata/lantern.txt、期待値、検証スクリプトはこの開発で AI 支援を用いて作成した。仕様確認には上記資料を利用し、対象外実装のコード・テーブル・テンプレート・テスト・生成結果を取得せずに設計した。追加のフォント、画像、外字データは同梱していない。変更来歴は Git の各コミットで追える。
 
-[AozoraEpub3](https://github.com/hmdev/AozoraEpub3) は機能領域の参考元であり、実装・素材の取得先ではない。既存 GPL コードや付属変換テーブル、外字、テンプレート、プリセット、テスト等は流用しない。比較が必要なときは CLEANROOM.md の境界を守る。
-
-## Record template
-
-各外部素材・依存・仕様について以下を記録する。
-
-- ID / Name / URL / publisher
-- Version or commit / retrieval date / checksum (where applicable)
-- License / notice / applicable terms / rights scope
-- Intended use: reference only, dependency, bundled resource, test fixture, etc.
-- Derived requirements or paths / reviewer / approval status
-- Unresolved constraints / replacement plan
-
-ライセンス未確認の素材は取り込まない。依存のライセンスや第三者素材の権利をルート MIT で一律に上書きしない。
+maintainer が目的・範囲を指定し、作業ブランチの公開を承認した。学習データ由来の一致を完全に排除できるという評価や、公開リリースの権利承認は行っていない。疑義が生じた場合はその成果物の利用と配布を止め、[独立実装規約](CLEANROOM.md) の判断手順に従う。
