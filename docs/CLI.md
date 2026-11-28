@@ -7,6 +7,7 @@ fumiloom convert novel.txt --from aozora --to epub --modified 2024-02-29T12:00:0
 fumiloom convert novel.txt --from aozora --to html -o novel.html
 fumiloom convert novel.txt --from plaintext --to json -o novel.json
 fumiloom inspect draft.sjis --from aozora --encoding shift_jis --title "灯の町" --author "山田" --author "森"
+fumiloom convert illustrated.txt --from aozora --writing-mode vertical --resource-root images --to epub -o illustrated.epub
 fumiloom validate novel.txt --from aozora --strict --diagnostics-format json
 ```
 
@@ -33,9 +34,11 @@ fumiloom validate novel.txt --from aozora --strict --diagnostics-format json
 | `--title` | 書名。原稿にも指定がなければ `Untitled`。 |
 | `--author` | 著者。指定順で著者一覧を置き換える。複数人はオプションを繰り返す。 |
 | `--language` | 言語。英字 2〜3 字と任意の地域コード（ハイフンと英字 2 字）。例は `ja`、`en-US`。既定は `ja`。 |
-| `--identifier` | 出版物の識別子。省略時の EPUB は本文 XHTML の SHA-256 から生成する。 |
+| `--identifier` | 出版物の識別子。省略時の EPUB は書名、著者の順序と名前、本文 XHTML、画像のハッシュから SHA-256 で生成する。 |
 | `--modified` | 文書の最終更新日時を UTC の `YYYY-MM-DDTHH:MM:SSZ`（年は 0001〜9999）で指定する。JSON は `metadata.modified`、EPUB は `dcterms:modified`、HTML は `<meta name="dcterms.modified">` に記録する。省略すると EPUB は固定値 `1980-01-01T00:00:00Z` を使う。 |
 | `--encoding` | `utf-8`（既定）、`shift_jis`、`cp932` のいずれかを指定する。自動判定は行わず、不正・未定義・途中で切れたバイト列は終了コード 3。 |
+| `--writing-mode` | 本文の既定の書字方向。横書きは `horizontal`（既定）、縦書きは `vertical`。原稿の部分的な方向指定を保持する。 |
+| `--resource-root` | 原稿が参照できる画像ディレクトリ。convert、inspect、validate 共通。画像のパスはこのディレクトリに対する相対パスで指定する。 |
 | `--strict` | 警告を検証失敗として扱う。 |
 | `--diagnostics-format` | `text`（既定）または `json`。文書の診断は標準エラー出力に 1 件 1 行で書く。JSON の各行は診断オブジェクト。原文位置を特定できない検証エラーでは `span` を省略する。引数や I/O のエラーはテキスト。 |
 | `--force` | convert 専用。既存の通常ファイルの置き換えを許可する。 |
@@ -60,11 +63,17 @@ modified: 2024-02-29T12:00:00Z
 
 Go の `fumiloom.Options` では `Encoding`、`Title`、`Authors`、`Language`、`Identifier`、`Modified` に同じ設定を渡す。文字列のゼロ値では原稿の値を使う。`Authors` が nil なら原稿の著者を使い、空のスライスなら著者を消す。書名・著者・言語・識別子の前後の空白を除去し、適用後に IR の書誌情報を検証する。
 
+## 画像と出力形式の診断
+
+たとえば原稿の `［＃試験画像（plates/window.png）入る］` を `--resource-root images` で変換すると、`images/plates/window.png` を読み込む。画像を参照する原稿には許可ディレクトリが必要で、省略すると通常モードでも終了コード 3 になる。出力先を確定する前に、参照パス、画像形式、サイズと実寸を検証する。inspect と JSON 出力には相対パス、メディア型、SHA-256、実寸を記録する。画像バイト自体は EPUB または HTML に格納する。
+
+Go では `Options.WritingMode` に書字方向を指定する。省略時は横書き。`resource.OpenRoot` が返すハンドルを `Options.Resolver` に渡し、使用後に呼び出し元で閉じる。変換処理はすべての Transform を適用した後で画像を解決する。validate は入力と画像を検証し、convert はさらに出力形式に固有の組版上の欠落を診断する。たとえば HTML の改丁は改ページとして出力し、位置付き警告を返す。`--strict` では警告のある出力を確定しない。
+
 ## ファイル保護
 
-convert は出力先と同じディレクトリに一時ファイルを作る。変換、一時ファイルのクローズ、キャンセル確認がすべて成功してから出力を確定する。通常はハードリンクで確定するため、変換中に別プロセスが同名ファイルを作った場合も既存の内容を保つ。ハードリンクを作れないファイルシステムでは終了コード 1 を返す。`--force` は rename によって置き換える。入力と同一のファイル（ハードリンクを含む）、出力先のシンボリックリンク、ディレクトリへの上書きは拒否する。
+convert は出力先と同じディレクトリに一時ファイルを作る。変換、一時ファイルのクローズ、キャンセル確認がすべて成功してから出力を確定する。通常はハードリンクで確定するため、変換中に別プロセスが同名ファイルを作った場合も既存の内容を保つ。ハードリンクを作れないファイルシステムでは終了コード 1 を返す。`--force` は rename によって置き換える。原稿または変換で読み込んだ画像と同一のファイル（ハードリンクを含む）、出力先のシンボリックリンク、ディレクトリへの上書きは拒否する。
 
-`--force` は変換開始時と rename の直前に出力先を検査する。最後の検査と rename は別の操作なので、その間に第三者が出力先や親ディレクトリを差し替えられる環境では、検査した対象と実際に置き換える対象が異なる可能性がある。出力先とその親ディレクトリを管理できる場所で使う。
+`--force` は変換開始時と rename の直前に出力先を検査する。画像については、読み込み時に開いた実ファイルと rename 直前の出力先を照合する。最後の検査と rename は別の操作なので、その間に第三者が出力先や親ディレクトリを差し替えられる環境では、検査した対象と実際に置き換える対象が異なる可能性がある。出力先とその親ディレクトリを管理できる場所で使う。
 
 ## 終了コード
 

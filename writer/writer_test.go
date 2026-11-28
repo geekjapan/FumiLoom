@@ -52,7 +52,7 @@ func TestFormatsPreserveDocument(t *testing.T) {
 		t.Fatalf("IR JSON changed document: %#v, err %v", got, err)
 	}
 	html := render(t, "html", d)
-	for _, want := range []string{"<title>夜 &amp; &lt;光&gt;</title>", "<h1>章</h1>", `<meta name="author" content="一 &amp; two"/><meta name="author" content="二"/>`, `<meta name="dcterms.identifier" content="id:&lt;光&gt;"/>`, `<meta name="dcterms.modified" content="2024-02-29T23:59:59Z"/>`, "<p><ruby>光<rt>ひかり</rt></ruby>&lt;script&gt;</p>"} {
+	for _, want := range []string{"<title>夜 &amp; &lt;光&gt;</title>", `<h1 id="heading-1">章</h1>`, `<meta name="author" content="一 &amp; two"/><meta name="author" content="二"/>`, `<meta name="dcterms.identifier" content="id:&lt;光&gt;"/>`, `<meta name="dcterms.modified" content="2024-02-29T23:59:59Z"/>`, "<p><ruby>光<rt>ひかり</rt></ruby>&lt;script&gt;</p>"} {
 		if !strings.Contains(string(html), want) {
 			t.Errorf("HTML missing %q", want)
 		}
@@ -84,8 +84,13 @@ func TestFormatsPreserveDocument(t *testing.T) {
 	}
 	defer f.Close()
 	content, err := io.ReadAll(f)
-	if err != nil || !bytes.Equal(content, html) {
-		t.Fatalf("EPUB content differs from HTML or is corrupt: %v", err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`<link rel="stylesheet" href="book.css"/>`, `<h1 id="heading-1">章</h1>`, "<p><ruby>光<rt>ひかり</rt></ruby>&lt;script&gt;</p>"} {
+		if !bytes.Contains(content, []byte(want)) {
+			t.Errorf("chapter missing %q", want)
+		}
 	}
 }
 
@@ -179,7 +184,7 @@ func TestHeadingBreakAndLegacyDocument(t *testing.T) {
 	b.Level = 2
 	b.Span.End = 7
 	b.Inlines = append(b.Inlines, document.Inline{Type: "break", Text: "\n", Span: document.Span{Start: 3, End: 4}}, document.Inline{Type: "text", Text: "日", Span: document.Span{Start: 4, End: 7}})
-	if !bytes.Contains(render(t, "html", d), []byte("<h2>章<br/>日</h2>")) {
+	if !bytes.Contains(render(t, "html", d), []byte(`<h2 id="heading-1">章<br/>日</h2>`)) {
 		t.Fatal("lost heading level or break")
 	}
 	d.SchemaVersion = "0.1"

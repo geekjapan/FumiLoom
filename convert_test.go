@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -94,6 +95,55 @@ func TestBibliographicPrecedence(t *testing.T) {
 		}
 		if d.Metadata.Title != "explicit" || !slices.Equal(d.Metadata.Authors, want) || d.Metadata.Language != "en" || d.Metadata.Identifier != "my-book" {
 			t.Fatal(d.Metadata)
+		}
+	}
+}
+
+type unexpectedImageOpen struct{ t *testing.T }
+
+func (r unexpectedImageOpen) Open(_ context.Context, path string) (io.ReadCloser, error) {
+	r.t.Fatalf("resolver received unsafe path %q", path)
+	return nil, nil
+}
+
+func TestTransformResourcePathCheckedBeforeOutput(t *testing.T) {
+	changePath := func(_ context.Context, d *document.Document) ([]document.Diagnostic, error) {
+		d.Resources[0].Path = "../outside.png"
+		d.Resources[0].ID = document.ResourceID(d.Resources[0].Path)
+		d.Blocks[0].Inlines[0].ResourceID = d.Resources[0].ID
+		return nil, nil
+	}
+	var out bytes.Buffer
+	_, err := f.Convert(context.Background(), strings.NewReader("［＃試験画像（assets/test.png）入る］"), &out, f.Options{
+		From: "aozora", To: "json", Resolver: unexpectedImageOpen{t}, Transforms: []f.Transform{changePath},
+	})
+	if !errors.Is(err, document.ErrInvalid) || out.Len() != 0 {
+		t.Fatalf("transform resource traversal: err=%v output=%q", err, out.String())
+	}
+}
+
+func TestWritingMode(t *testing.T) {
+	for _, mode := range []string{"", "horizontal", "vertical", "auto"} {
+		var out bytes.Buffer
+		_, err := f.Convert(context.Background(), strings.NewReader("朝"), &out, f.Options{
+			From: "plaintext", To: "json", WritingMode: mode,
+		})
+		if mode == "auto" {
+			if !errors.Is(err, f.ErrInvalidOptions) || out.Len() != 0 {
+				t.Fatalf("unsupported mode: err=%v output=%q", err, out.String())
+			}
+			continue
+		}
+		var doc document.Document
+		if err != nil || json.Unmarshal(out.Bytes(), &doc) != nil {
+			t.Fatal(err, out.String())
+		}
+		want := mode
+		if want == "" {
+			want = "horizontal"
+		}
+		if doc.WritingMode != want {
+			t.Fatalf("mode %q: got %q want %q", mode, doc.WritingMode, want)
 		}
 	}
 }

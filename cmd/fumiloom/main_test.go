@@ -4,8 +4,12 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"image"
+	"image/png"
 	"io"
 	"io/fs"
 	"os"
@@ -39,6 +43,9 @@ func TestCommands(t *testing.T) {
 		{"convert", input, "--from", "plaintext", "--to", "json"},
 		{"inspect", input, "--from", "aozora", "--format", "html"},
 		{"validate", input, "--from", "aozora", "--encoding", "guess"},
+		{"validate", input, "--from", "plaintext", "--writing-mode", "sideways"},
+		{"validate", input, "--from", "plaintext", "--writing-mode="},
+		{"inspect", input, "--from", "plaintext", "--resource-root="},
 		{"validate", input, "--from", "plaintext", "--force"},
 		{"validate", input, "--from", "plaintext", input},
 	} {
@@ -150,7 +157,7 @@ func TestUnpublishedOutput(t *testing.T) {
 			path := filepath.Join(dir, "output")
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			err = writeOutput(ctx, input, path, false, func(w io.Writer) error {
+			err = writeOutput(ctx, input, &imageInputs{}, path, false, func(w io.Writer) error {
 				if _, err := io.WriteString(w, "converted"); err != nil {
 					return err
 				}
@@ -205,7 +212,7 @@ func TestForceRejectsDestinationSwappedToInputLink(t *testing.T) {
 			if err := tc.link(input.Name(), alias); err != nil {
 				t.Skipf("link unavailable: %v", err)
 			}
-			err = writeOutput(context.Background(), input, path, true, func(w io.Writer) error {
+			err = writeOutput(context.Background(), input, &imageInputs{}, path, true, func(w io.Writer) error {
 				if _, err := io.WriteString(w, "replacement"); err != nil {
 					return err
 				}
@@ -366,5 +373,136 @@ func TestUnpositionedValidationFailureAfterWarning(t *testing.T) {
 	if !errors.Is(err, document.ErrInvalid) || len(lines) != 2 || json.Unmarshal([]byte(lines[1]), &fatal) != nil ||
 		fatal["severity"] != "error" || fatal["code"] != "invalid-document" || fatal["span"] != nil {
 		t.Fatal(err, buf.String())
+	}
+}
+
+func TestImageAuthorityAcrossCommands(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "book.txt")
+	note := "［＃試験画像（window.png）入る］"
+	if err := os.WriteFile(input, []byte(note), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var img bytes.Buffer
+	if err := png.Encode(&img, image.NewGray(image.Rect(0, 0, 3, 2))); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "window.png"), img.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	output := filepath.Join(dir, "book.json")
+	if err := os.WriteFile(output, []byte("previous"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, command := range []string{"inspect", "validate", "convert"} {
+		args := []string{command, input, "--from", "aozora", "--writing-mode", "vertical", "--diagnostics-format", "json"}
+		if command == "convert" {
+			args = append(args, "--to", "json", "-o", output, "--force")
+		}
+		code, out, diag := execute(args...)
+		var denial document.Diagnostic
+		if code != 3 || out != "" || json.Unmarshal([]byte(diag), &denial) != nil ||
+			denial.Code != "resource-root" || denial.Span != (document.Span{End: len(note)}) {
+			t.Fatalf("%s without authority: %d %q %q", command, code, out, diag)
+		}
+		if command == "convert" {
+			if got, err := os.ReadFile(output); err != nil || string(got) != "previous" {
+				t.Fatalf("denial changed destination: %q, %v", got, err)
+			}
+		}
+		code, out, diag = execute(append(args, "--resource-root", dir, "--strict")...)
+		if code != 0 || diag != "" {
+			t.Fatalf("%s with authority: %d %q", command, code, diag)
+		}
+		if command == "validate" {
+			if out != "" {
+				t.Fatal(out)
+			}
+			continue
+		}
+		if command == "convert" {
+			data, err := os.ReadFile(output)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out = string(data)
+		}
+		var d document.Document
+		if json.Unmarshal([]byte(out), &d) != nil || d.WritingMode != "vertical" || len(d.Resources) != 1 {
+			t.Fatal(out)
+		}
+		r := d.Resources[0]
+		if r.Path != "window.png" || r.Width != 3 || r.Height != 2 || r.MediaType != "image/png" || r.SHA256 != fmt.Sprintf("%x", sha256.Sum256(img.Bytes())) || strings.Contains(out, `"data":`) {
+			t.Fatal(out)
+		}
+	}
+}
+
+func TestStrictOutputCapabilityPreservesFile(t *testing.T) {
+	dir := t.TempDir()
+	input, output := filepath.Join(dir, "book.txt"), filepath.Join(dir, "book.html")
+	const before, note = "本文\n", "［＃改丁］"
+	if err := os.WriteFile(input, []byte(before+note+"\n次章"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(output, []byte("previous"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	code, out, diag := execute("convert", input, "--from", "aozora", "--to", "html", "-o", output, "--force", "--strict", "--diagnostics-format", "json")
+	var loss document.Diagnostic
+	if code != 3 || out != "" || json.Unmarshal([]byte(diag), &loss) != nil || loss.Code != "FL-W-OUTPUT-RECTO" ||
+		loss.Span != (document.Span{Start: len(before), End: len(before + note)}) {
+		t.Fatalf("strict loss: %d %q %q", code, out, diag)
+	}
+	if got, err := os.ReadFile(output); err != nil || string(got) != "previous" {
+		t.Fatal(string(got), err)
+	}
+}
+
+func TestForcePreservesReferencedImages(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "book.txt")
+	picture := filepath.Join(dir, "picture.png")
+	alias := filepath.Join(dir, "alias.png")
+	unused := filepath.Join(dir, "unused.png")
+	original, err := os.ReadFile("../../testdata/m2/assets/signal.png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(input, []byte("［＃灯（picture.png）入る］"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{picture, unused} {
+		if err := os.WriteFile(name, original, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Link(picture, alias); err != nil {
+		t.Fatal(err)
+	}
+	for _, format := range []string{"html", "epub", "json"} {
+		args := []string{"convert", input, "--from", "aozora", "--resource-root", dir, "--to", format, "--force", "-o"}
+		for _, dest := range []string{picture, alias} {
+			code, _, diag := execute(append(args, dest)...)
+			if code != 1 || !strings.Contains(diag, "input image") {
+				t.Fatalf("%s to %s: code=%d diagnostics=%s", format, dest, code, diag)
+			}
+			for _, name := range []string{picture, alias} {
+				if got, err := os.ReadFile(name); err != nil || !bytes.Equal(got, original) {
+					t.Fatalf("%s changed after conversion to %s: %v", name, dest, err)
+				}
+			}
+			src, err := os.Stat(picture)
+			if err != nil {
+				t.Fatal(err)
+			}
+			link, err := os.Stat(alias)
+			if err != nil || !os.SameFile(src, link) {
+				t.Fatalf("%s lost link: %v", format, err)
+			}
+		}
+		if code, _, diag := execute(append(args, unused)...); code != 0 {
+			t.Fatalf("%s to unreferenced file: code=%d diagnostics=%s", format, code, diag)
+		}
 	}
 }

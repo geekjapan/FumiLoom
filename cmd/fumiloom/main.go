@@ -17,6 +17,7 @@ import (
 	"github.com/geekjapan/FumiLoom"
 	"github.com/geekjapan/FumiLoom/document"
 	"github.com/geekjapan/FumiLoom/internal/decode"
+	"github.com/geekjapan/FumiLoom/resource"
 )
 
 const usage = `Usage:
@@ -26,6 +27,7 @@ const usage = `Usage:
   fumiloom version
   fumiloom help
 Common options: --strict, --encoding {utf-8|shift_jis|cp932}, --diagnostics-format {text|json}
+                --writing-mode {horizontal|vertical}, --resource-root DIRECTORY
 Metadata options: --title TITLE, --author AUTHOR (repeatable), --language LANG, --identifier ID,
                   --modified YYYY-MM-DDTHH:MM:SSZ
 `
@@ -87,6 +89,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			return nil
 		})
 	}
+	var resourceRoot string
+	stringOption("writing-mode", "default writing direction", &opts.WritingMode)
+	stringOption("resource-root", "directory for manuscript images", &resourceRoot)
 	stringOption("title", "publication title", &opts.Title)
 	stringOption("language", "publication language", &opts.Language)
 	stringOption("identifier", "publication identifier", &opts.Identifier)
@@ -141,6 +146,20 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	defer input.Close()
+	var images imageInputs
+	if resourceRoot != "" {
+		root, err := resource.OpenRoot(resourceRoot)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		defer root.Close()
+		opts.Resolver = root
+		if force {
+			images.root = root
+			opts.Resolver = &images
+		}
+	}
 	stopRead := context.AfterFunc(ctx, func() { input.Close() })
 	defer stopRead()
 	convert := func(w io.Writer) error {
@@ -149,7 +168,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 
 	if command == "convert" {
-		err = writeOutput(ctx, input, output, force, convert)
+		err = writeOutput(ctx, input, &images, output, force, convert)
 	} else {
 		err = convert(stdout)
 	}
@@ -221,12 +240,31 @@ func openInput(ctx context.Context, path string) (*os.File, error) {
 	return input, nil
 }
 
-func writeOutput(ctx context.Context, input *os.File, path string, force bool, write func(io.Writer) error) error {
+type imageInputs struct {
+	root   *resource.Root
+	opened []os.FileInfo
+}
+
+func (images *imageInputs) Open(ctx context.Context, path string) (io.ReadCloser, error) {
+	f, err := images.root.OpenFile(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	info, err := f.Stat()
+	if err != nil {
+		f.Close()
+		return nil, err
+	}
+	images.opened = append(images.opened, info)
+	return f, nil
+}
+
+func writeOutput(ctx context.Context, input *os.File, images *imageInputs, path string, force bool, write func(io.Writer) error) error {
 	in, err := input.Stat()
 	if err != nil {
 		return err
 	}
-	if err := checkDestination(in, path, force); err != nil {
+	if err := checkDestination(in, images.opened, path, force); err != nil {
 		return err
 	}
 
@@ -247,7 +285,7 @@ func writeOutput(ctx context.Context, input *os.File, path string, force bool, w
 		return err
 	}
 	if force {
-		if err := checkDestination(in, path, true); err != nil {
+		if err := checkDestination(in, images.opened, path, true); err != nil {
 			return err
 		}
 		return os.Rename(temp.Name(), path)
@@ -256,15 +294,24 @@ func writeOutput(ctx context.Context, input *os.File, path string, force bool, w
 	return os.Link(temp.Name(), path)
 }
 
-func checkDestination(in os.FileInfo, path string, force bool) error {
+func checkDestination(in os.FileInfo, images []os.FileInfo, path string, force bool) error {
 	out, err := os.Lstat(path)
-	switch {
-	case err == nil && os.SameFile(in, out):
-		return fmt.Errorf("output %q refers to the input file", path)
-	case err == nil && (!force || !out.Mode().IsRegular()):
-		return fmt.Errorf("output %q already exists (use --force to replace a regular file)", path)
-	case err != nil && !errors.Is(err, os.ErrNotExist):
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
 		return err
+	}
+	if os.SameFile(in, out) {
+		return fmt.Errorf("output %q refers to the input file", path)
+	}
+	if !force || !out.Mode().IsRegular() {
+		return fmt.Errorf("output %q already exists (use --force to replace a regular file)", path)
+	}
+	for _, image := range images {
+		if os.SameFile(image, out) {
+			return fmt.Errorf("output %q refers to an input image", path)
+		}
 	}
 	return nil
 }
