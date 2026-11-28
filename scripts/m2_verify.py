@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -41,9 +42,61 @@ LAYOUT = {11: {"indent": 2}, 19: {"writingMode": "horizontal"}, 23: {"align": "e
           24: {"align": "end", "raise": 2}, 29: {"indent": 2}, 30: {"indent": 2}}
 INLINE = {"07": ("combine", {"combine": True}), "灯": ("bold", {"bold": True}),
           "風向": ("dot", {"emphasis": "dot"}), "NW": ("horizontal-tb", {"writingMode": "horizontal"})}
-HEADINGS = [(1, 0, "朝の信号所"), (2, 0, "観測札"), (3, 0, "対岸から"),
-            (1, 1, "夜の信号所"), (2, 1, "観測札")]
-CHAPTER_START = 12
+@dataclass
+class Manuscript:
+    lines: list
+    rows: list
+    layout: dict
+    headings: list
+    chapters: list
+    anchors: dict
+
+
+def illustrated_book():
+    lines = (FIXTURE / "book.txt").read_text(encoding="utf-8").splitlines()
+    rows = list(ROWS)
+    layout = dict(LAYOUT)
+    stations = (FIXTURE / "stations.tsv").read_text(encoding="utf-8").splitlines()
+    same(len(stations), 10, "additional reporting stations")
+
+    def append(source, tag, parts):
+        lines.append(source)
+        rows.append((len(lines), tag, parts))
+
+    for chapter, station in enumerate(stations, 3):
+        place, observation = station.split("\t")
+        title = f"第{chapter}章　{place}"
+        append(f"［＃大見出し］{title}［＃大見出し終わり］", "h1", [title])
+        append("［＃２字下げ］" + observation, "p", [observation])
+        layout[len(lines)] = {"indent": 2}
+        for watch in range(1, 25):
+            if watch in (1, 13):
+                heading = "午前の照合" if watch == 1 else "午後の照合"
+                append(f"［＃中見出し］{heading}［＃中見出し終わり］", "h2", [heading])
+            reading = f"{place}の観測帳、第{watch:02d}回。窓越しに旗を確かめ、信号の間隔を{3 + (chapter + watch) % 9}秒と記した。"
+            reply = f"照合札 <{chapter}-{watch}> & 控えを机に並べ、対岸からの返答を待った。"
+            append(reading, "p", [reading])
+            append(reply, "p", [reply])
+        append("札07［＃「07」は縦中横］を返す。", "p", ["札", "07", "を返す。"])
+        append("［＃太字］｜灯《ひ》［＃太字終わり］が残った。", "p", ["灯", "が残った。"])
+        if chapter % 2:
+            append("［＃灯の再掲（assets/signal.png）入る］", "figure", ["灯の再掲"])
+        else:
+            append("手帳に［＃小屋の略図（assets/roof.jpg）入る］を貼った。", "p", ["手帳に", "小屋の略図", "を貼った。"])
+
+    starts = [i for i, (_, tag, _) in enumerate(rows) if tag == "h1"]
+    same(len(starts), 12, "manuscript chapters")
+    chapters = list(zip(starts, starts[1:] + [len(rows)]))
+    headings = []
+    anchors = {}
+    for ch, (start, end) in enumerate(chapters):
+        for index in range(start, end):
+            line, tag, parts = rows[index]
+            if tag.startswith("h"):
+                anchor = f"heading-{len(headings) + 1}"
+                anchors[line] = anchor
+                headings.append((int(tag[1]), ch, parts[0], anchor, index))
+    return Manuscript(lines, rows, layout, headings, chapters, anchors)
 
 
 def digest(data):
@@ -62,21 +115,21 @@ def extent(start, size):
     return {"start": start, "end": start + size}
 
 
-def check_ir(doc, spans, lines, encoding, mode):
+def check_ir(doc, spans, manuscript, encoding, mode):
     same(doc["schemaVersion"], "0.3", "IR version")
     same(doc["writingMode"], mode, "document writing mode")
     same(doc["resources"], [{"id": image_id(p), "path": p, "mediaType": mime, "sha256": sha,
                              "width": 96, "height": 64} for p, (mime, sha) in ASSETS.items()], "resources")
-    same(len(doc["blocks"]), len(ROWS), "IR block count")
-    for (line, tag, parts), block in zip(ROWS, doc["blocks"]):
+    same(len(doc["blocks"]), len(manuscript.rows), "IR block count")
+    for (line, tag, parts), block in zip(manuscript.rows, doc["blocks"]):
         expected_type = {"div": "boundary", "figure": "image", "p": "paragraph"}.get(tag, "heading")
         same((block["type"], block["span"], block.get("layout"), block.get("breakKind"), block.get("level")),
-             (expected_type, spans[line], LAYOUT.get(line), BOUNDARIES.get(line),
+             (expected_type, spans[line], manuscript.layout.get(line), BOUNDARIES.get(line),
               int(tag[1]) if tag.startswith("h") else None), f"IR block line {line}")
         same([n["text"] for n in block["inlines"]], parts, f"IR nodes line {line}")
         cursor = 0
         for part, node in zip(parts, block["inlines"]):
-            raw = lines[line - 1]
+            raw = manuscript.lines[line - 1]
             if part in IMG:
                 start = raw.index("［＃", cursor)
                 source = raw[start:raw.index("］", start) + 1]
@@ -94,20 +147,19 @@ def check_ir(doc, spans, lines, encoding, mode):
                  f"image display size line {line}")
             cursor = start + len(source)
     nav = doc["navigation"]
-    same(nav["chapters"], [{"start": 0, "end": CHAPTER_START}, {"start": CHAPTER_START, "end": len(ROWS)}], "chapter ranges")
+    same(nav["chapters"], [{"start": start, "end": end} for start, end in manuscript.chapters], "chapter ranges")
     def flatten(entries, depth=1):
         for entry in entries:
             yield (depth, entry["chapter"], entry["label"], entry["anchor"], entry["block"], entry["level"])
             yield from flatten(entry.get("children", []), depth + 1)
-    same(list(flatten(nav["toc"])), [(*h, f"heading-{i}", b, h[0]) for i, (h, b) in
-                                     enumerate(zip(HEADINGS, [0, 2, 9, 12, 15]), 1)], "IR heading tree")
+    same(list(flatten(nav["toc"])), [(*heading, heading[0]) for heading in manuscript.headings], "IR heading tree")
 
 
 def local(element):
     return element.tag.split("}")[-1]
 
 
-def check_nav(nav, chapter_paths=None):
+def check_nav(nav, headings, chapter_paths=None):
     def links(ol, depth=1):
         for item in ol:
             same(local(item), "li", "nav list item")
@@ -117,20 +169,19 @@ def check_nav(nav, chapter_paths=None):
             if nested is not None:
                 yield from links(nested, depth + 1)
     same(list(links(nav.find("{*}ol"))), [
-        (depth, label, (chapter_paths[ch] if chapter_paths else "") + f"#heading-{i}")
-        for i, (depth, ch, label) in enumerate(HEADINGS, 1)], "navigation labels and destinations")
+        (depth, label, (chapter_paths[ch] if chapter_paths else "") + "#" + anchor)
+        for depth, ch, label, anchor, _ in headings], "navigation labels and destinations")
 
 
-def check_body(body, rows, chapter_paths=False):
+def check_body(body, manuscript, rows, chapter_paths=False):
     same([local(el) for el in body], [tag for _, tag, _ in rows], "ordered body blocks")
     for el, (line, tag, parts) in zip(body, rows):
         if tag.startswith("h"):
-            ordinal = [8, 10, 17, 22, 25].index(line) + 1
-            same(el.get("id"), f"heading-{ordinal}", "heading anchor")
+            same(el.get("id"), manuscript.anchors[line], "heading anchor")
         if line in BOUNDARIES:
             same(el.get("hidden"), "hidden" if chapter_paths and line == 21 else None, "boundary visibility")
             same(el.get("class"), "break-" + BOUNDARIES[line], "boundary class")
-        layout = LAYOUT.get(line, {})
+        layout = manuscript.layout.get(line, {})
         expected_styles = set()
         for field, property_name in [("indent", "margin-inline-start"), ("raise", "margin-inline-end")]:
             if field in layout:
@@ -177,7 +228,7 @@ def css_check(css):
         same(rule in css, True, rule)
 
 
-def check_epub(path, mode):
+def check_epub(path, mode, manuscript):
     with ZipFile(path) as epub:
         container = ET.fromstring(epub.read("META-INF/container.xml"))
         opf = container.find(".//{*}rootfile").attrib["full-path"]
@@ -189,10 +240,10 @@ def check_epub(path, mode):
         hrefs = {e.attrib["id"]: e.attrib["href"] for e in entries}
         spine = pkg.find("{*}spine")
         same(spine.get("page-progression-direction"), "rtl" if mode == "vertical" else "ltr", "spine direction")
-        same([ref.get("properties") for ref in spine], [None, "page-spread-left" if mode == "vertical"
-             else "page-spread-right"], "recto chapter spread")
+        same([ref.get("properties") for ref in spine], [("page-spread-left" if mode == "vertical" else "page-spread-right")
+             if index == 1 else None for index in range(len(manuscript.chapters))], "recto chapter spread")
         chapters = [hrefs[r.attrib["idref"]] for r in spine]
-        same(chapters, ["content.xhtml", "chapter-2.xhtml"], "spine order")
+        same(chapters, ["content.xhtml"] + [f"chapter-{i}.xhtml" for i in range(2, 13)], "spine order")
         nav, = [e.attrib["href"] for e in entries if e.get("properties") == "nav"]
         css, = [e.attrib["href"] for e in entries if e.get("media-type") == "text/css"]
         expected = [(name, "application/xhtml+xml") for name in [*chapters, nav]] + [(css, "text/css")]
@@ -203,23 +254,22 @@ def check_epub(path, mode):
         same(sorted(epub.namelist()), sorted(["mimetype", "META-INF/container.xml", opf] +
              [posixpath.join(folder, href) for href, _ in expected]), "ZIP entries")
         css_check(read(css).decode())
-        check_nav(ET.fromstring(read(nav)).find(".//{*}nav"), chapters)
-        for chapter, rows in zip(chapters, (ROWS[:CHAPTER_START], ROWS[CHAPTER_START:])):
+        check_nav(ET.fromstring(read(nav)).find(".//{*}nav"), manuscript.headings, chapters)
+        for chapter, (start, end) in zip(chapters, manuscript.chapters):
             root = ET.fromstring(read(chapter))
             same(root.get("class"), MODE[mode], "EPUB writing mode")
             same(root.find("{*}head/{*}link[@rel='stylesheet']").get("href"), css, "chapter stylesheet")
-            check_body(root.find("{*}body"), rows, chapter_paths=True)
+            check_body(root.find("{*}body"), manuscript, manuscript.rows[start:end], chapter_paths=True)
 
 
 def verify(folder, binary, checker):
-    manuscript = (FIXTURE / "book.txt").read_text(encoding="utf-8")
-    lines = manuscript.splitlines()
+    manuscript = illustrated_book()
     for p, (_, sha) in ASSETS.items():
         same(digest((FIXTURE / p).read_bytes()), sha, "fixture hash")
     for enc in ENCODINGS:
         data = bytearray()
         spans = {}
-        for i, line in enumerate(lines, 1):
+        for i, line in enumerate(manuscript.lines, 1):
             raw = line.encode(enc)
             spans[i] = extent(len(data), len(raw))
             data.extend(raw + b"\r\n")
@@ -230,7 +280,7 @@ def verify(folder, binary, checker):
                     "--writing-mode", mode, "--diagnostics-format", "json"]
             run_cli([binary, "validate", *opts, "--strict"])
             ir = json.loads(run_cli([binary, "inspect", *opts, "--strict"]))
-            check_ir(ir, spans, lines, enc, mode)
+            check_ir(ir, spans, manuscript, enc, mode)
             for fmt in ("json", "html", "epub"):
                 diag = []
                 if fmt == "html":
@@ -249,10 +299,10 @@ def verify(folder, binary, checker):
                     root = ET.fromstring(out.read_bytes())
                     same(root.get("class"), MODE[mode], "HTML writing mode")
                     css_check(root.findtext("{*}head/{*}style"))
-                    check_nav(root.find("{*}body/{*}nav"))
-                    check_body(root.find("{*}body/{*}main"), ROWS)
+                    check_nav(root.find("{*}body/{*}nav"), manuscript.headings)
+                    check_body(root.find("{*}body/{*}main"), manuscript, manuscript.rows)
                 else:
-                    check_epub(out, mode)
+                    check_epub(out, mode, manuscript)
                     report = folder / f"{enc}-{mode}-epubcheck.json"
                     subprocess.run([*checker, "--failonwarnings", "--json", report, out], check=True)
                     same(json.loads(report.read_bytes())["messages"], [], "EPUBCheck")
@@ -261,8 +311,8 @@ def verify(folder, binary, checker):
                     sentinel.write_bytes(b"preserve")
                     run_cli([*args, "--strict", "--force", "-o", sentinel], code=3, warnings=diag)
                     same(sentinel.read_bytes(), b"preserve", "strict destination protection")
-            print(f"{enc} {mode}: validated {len(ROWS)} blocks, 3 outputs and repeats, 2 chapters, "
-                  "5 TOC links, 2 resources, positioned fallback warnings and strict protection", flush=True)
+            print(f"{enc} {mode}: validated {len(manuscript.rows)} blocks, 3 outputs and repeats, 12 chapters, "
+                  f"{len(manuscript.headings)} TOC links, 2 resources, positioned fallback warnings and strict protection", flush=True)
 
 
 def adverse(folder, binary):
