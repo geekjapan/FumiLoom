@@ -1,0 +1,40 @@
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+utf-8 vertical: 35852 bytes, 530 positioned blocks, 12 chapters, 3 strict outputs and byte repeats, EPUBCheck messages=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+utf-8 horizontal: 35852 bytes, 530 positioned blocks, 12 chapters, 3 strict outputs and byte repeats, EPUBCheck messages=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+shift_jis vertical: 26277 bytes, 530 positioned blocks, 12 chapters, 3 strict outputs and byte repeats, EPUBCheck messages=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+shift_jis horizontal: 26277 bytes, 530 positioned blocks, 12 chapters, 3 strict outputs and byte repeats, EPUBCheck messages=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+cp932 vertical: 26277 bytes, 530 positioned blocks, 12 chapters, 3 strict outputs and byte repeats, EPUBCheck messages=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+cp932 horizontal: 26277 bytes, 530 positioned blocks, 12 chapters, 3 strict outputs and byte repeats, EPUBCheck messages=0
+utf-8: 8 adverse manuscripts with positioned diagnostics and strict protection
+shift_jis: 6 adverse manuscripts with positioned diagnostics and strict protection
+cp932: 6 adverse manuscripts with positioned diagnostics and strict protection
+M2-common source bytes=101338 map bytes=0 image bytes=0 EPUB bytes=130474
+M3-common source bytes=101338 map bytes=0 image bytes=0 EPUB bytes=130474
+M3-annotated source bytes=35852 map bytes=167 image bytes=381 EPUB bytes=61303
+benchmark host=macOS-27.2.1-arm64-arm-64bit-Mach-O CPUs=14 load=(17.17822265625, 16.3388671875, 12.94873046875)
+M2-common EPUB CLI n=5 wall ms median=9.48 range=[8.79,10.04] peak RSS MiB median=8.33 range=[8.30,8.47] verified outputs=5
+M3-common EPUB CLI n=5 wall ms median=10.05 range=[9.88,20.53] peak RSS MiB median=8.81 range=[8.80,9.11] verified outputs=5
+M3-annotated EPUB CLI n=5 wall ms median=9.00 range=[8.26,10.01] peak RSS MiB median=8.36 range=[8.34,8.44] verified outputs=5
