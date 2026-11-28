@@ -7,7 +7,7 @@ import (
 
 type inlineValidation struct {
 	nodes, bytes, marks int
-	legacy, m2, m3      bool
+	legacy, m2, m3, m4  bool
 	checkGaiji          bool
 	ids                 map[string]bool
 }
@@ -20,7 +20,7 @@ func (v *inlineValidation) text(s string) bool {
 	return true
 }
 
-func (v *inlineValidation) check(inlines []Inline, parent Span, depth int) error {
+func (v *inlineValidation) check(inlines []Inline, parent Span, depth int, insideLink bool) error {
 	if depth > MaxInlineDepth || len(inlines) > v.nodes {
 		return fmt.Errorf("%w: inline depth or node limit", ErrInvalid)
 	}
@@ -31,7 +31,7 @@ func (v *inlineValidation) check(inlines []Inline, parent Span, depth int) error
 			return fmt.Errorf("%w: inline %d span", ErrInvalid, i)
 		}
 		prev = n.Span.End
-		if !v.text(n.Text) || !v.text(n.Reading) || !v.validShape(n) {
+		if !v.text(n.Text) || !v.text(n.Reading) || !v.text(n.Href) || (insideLink && n.Type == "link") || !v.validShape(n) {
 			return fmt.Errorf("%w: inline %d content", ErrInvalid, i)
 		}
 		if l := n.Layout; l != nil && (!v.m2 || !validWritingMode(l.WritingMode) || (l.Emphasis != "" && l.Emphasis != "dot")) {
@@ -49,7 +49,7 @@ func (v *inlineValidation) check(inlines []Inline, parent Span, depth int) error
 			start = mark.End
 		}
 		if n.Children != nil {
-			if err := v.check(n.Children, n.Span, depth+1); err != nil {
+			if err := v.check(n.Children, n.Span, depth+1, insideLink || n.Type == "link"); err != nil {
 				return err
 			}
 		}
@@ -59,7 +59,11 @@ func (v *inlineValidation) check(inlines []Inline, parent Span, depth int) error
 
 func (v *inlineValidation) validShape(n Inline) bool {
 	compound := n.Type == "group" || n.Type == "warichu" || n.Type == "kanbun" || n.Type == "ruby"
-	if (!v.m3 || !compound) && (n.Children != nil || n.Marks != nil) {
+	format := v.m4 && (n.Type == "link" || n.Type == "emphasis" || n.Type == "strong")
+	if n.Href != "" && n.Type != "link" {
+		return false
+	}
+	if ((!v.m3 || !compound) && !format) && (n.Children != nil || n.Marks != nil) {
 		return false
 	}
 	if n.Type != "gaiji" && n.Gaiji != nil {
@@ -74,6 +78,12 @@ func (v *inlineValidation) validShape(n Inline) bool {
 		return false
 	}
 	switch n.Type {
+	case "emphasis", "strong", "link":
+		return format && n.Text == "" && n.Reading == "" && (len(n.Children) > 0 || n.Type == "link") && (n.Type != "link" || ValidLink(n.Href))
+	case "code":
+		return v.m4 && n.Reading == "" && n.Text != ""
+	case "softbreak":
+		return v.m4 && n.Text == "\n" && n.Reading == ""
 	case "image":
 		return n.Reading == ""
 	case "text", "unknown":

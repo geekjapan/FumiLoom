@@ -54,7 +54,7 @@ func validDimensions(width, height int) bool {
 	return width > 0 && height > 0 && width <= MaxImageDimension && height <= MaxImageDimension && width*height <= MaxImagePixels
 }
 
-func validateResources(resources []Resource) (map[string]bool, error) {
+func validateResources(resources []Resource, m4 bool) (map[string]bool, error) {
 	if len(resources) > MaxResources {
 		return nil, fmt.Errorf("%w: resource count", ErrInvalid)
 	}
@@ -68,19 +68,21 @@ func validateResources(resources []Resource) (map[string]bool, error) {
 			return nil, fmt.Errorf("%w: resource ID", ErrInvalid)
 		}
 		ids[r.ID] = true
-		if r.MediaType == "" && r.SHA256 == "" && r.Width == 0 && r.Height == 0 && r.Data == nil {
+		if r.Data != nil {
+			if len(r.Data) == 0 || len(r.Data) > MaxResourceBytes || len(r.Data) > MaxTotalResourceBytes-total {
+				return nil, fmt.Errorf("%w: resource bytes", ErrInvalid)
+			}
+			total += len(r.Data)
+		}
+		if r.MediaType == "" && r.SHA256 == "" && r.Width == 0 && r.Height == 0 && (r.Data == nil || m4) {
 			continue
 		}
 		if (r.MediaType != "image/png" && r.MediaType != "image/jpeg") || !validDimensions(r.Width, r.Height) ||
 			len(r.SHA256) != 64 || strings.Trim(r.SHA256, "0123456789abcdef") != "" {
 			return nil, fmt.Errorf("%w: resource descriptor", ErrInvalid)
 		}
-		if r.Data != nil {
-			if len(r.Data) == 0 || len(r.Data) > MaxResourceBytes || len(r.Data) > MaxTotalResourceBytes-total ||
-				fmt.Sprintf("%x", sha256.Sum256(r.Data)) != r.SHA256 {
-				return nil, fmt.Errorf("%w: resource bytes", ErrInvalid)
-			}
-			total += len(r.Data)
+		if r.Data != nil && fmt.Sprintf("%x", sha256.Sum256(r.Data)) != r.SHA256 {
+			return nil, fmt.Errorf("%w: resource bytes", ErrInvalid)
 		}
 	}
 	return ids, nil

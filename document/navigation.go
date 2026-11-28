@@ -29,6 +29,14 @@ type TOCEntry struct {
 
 // HasVisibleContent reports whether a block contributes text or an image to a chapter.
 func (b Block) HasVisibleContent() bool {
+	if b.Type == "rule" {
+		return true
+	}
+	for _, child := range b.Children {
+		if child.HasVisibleContent() {
+			return true
+		}
+	}
 	for _, in := range b.Inlines {
 		if in.visible() {
 			return true
@@ -41,7 +49,7 @@ func (b Block) HasVisibleContent() bool {
 // preceding heading of a lower level. Legacy documents retain a single chapter.
 func PlanNavigation(d *Document) Navigation {
 	plan := Navigation{Chapters: []Chapter{{End: len(d.Blocks)}}, TOC: []TOCEntry{}, Anchors: map[int]string{}}
-	if d.SchemaVersion != "0.3" && d.SchemaVersion != SchemaVersion {
+	if d.SchemaVersion != "0.3" && d.SchemaVersion != "0.4" && d.SchemaVersion != SchemaVersion {
 		return plan
 	}
 	var parents []*TOCEntry

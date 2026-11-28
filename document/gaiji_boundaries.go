@@ -14,6 +14,11 @@ type ValidationError struct {
 func (e *ValidationError) Error() string { return e.Diagnostic.Message }
 func (e *ValidationError) Unwrap() error { return ErrInvalid }
 
+type locatedInline struct {
+	node   *Inline
+	source string
+}
+
 type projectedGaiji struct {
 	start, end int
 	node       *Inline
@@ -21,7 +26,7 @@ type projectedGaiji struct {
 
 // Traverse each node once in display order. Ruby readings and kanbun marks
 // occupy auxiliary boxes; only their base participates in the main text flow.
-func gaijiBoundaries(nodes []Inline, recoverNodes *[]*Inline) error {
+func gaijiBoundaries(nodes []Inline, source string, recoverNodes *[]locatedInline) error {
 	var text strings.Builder
 	var edges []int
 	var glyphs []projectedGaiji
@@ -29,7 +34,7 @@ func gaijiBoundaries(nodes []Inline, recoverNodes *[]*Inline) error {
 	project = func(nodes []Inline) {
 		for i := range nodes {
 			n := &nodes[i]
-			marked := n.Layout != nil || n.Type == "ruby" || n.Type == "warichu" || n.Type == "kanbun"
+			marked := n.Layout != nil || n.Type == "ruby" || n.Type == "warichu" || n.Type == "kanbun" || n.Type == "strong" || n.Type == "emphasis" || n.Type == "link" || n.Type == "code"
 			if marked {
 				edges = append(edges, text.Len())
 			}
@@ -75,10 +80,10 @@ func gaijiBoundaries(nodes []Inline, recoverNodes *[]*Inline) error {
 				break
 			}
 			if recoverNodes == nil || g.node.Gaiji.Status == "preserved" {
-				return &ValidationError{Diagnostic: Diagnostic{Code: "gaiji-grapheme-boundary", Severity: "error", Message: "inline annotation splits an extended grapheme containing an external character", Span: g.node.Span}}
+				return &ValidationError{Diagnostic: Diagnostic{Source: source, Code: "gaiji-grapheme-boundary", Severity: "error", Message: "inline annotation splits an extended grapheme containing an external character", Span: g.node.Span}}
 			}
-			if len(*recoverNodes) == 0 || (*recoverNodes)[len(*recoverNodes)-1] != g.node {
-				*recoverNodes = append(*recoverNodes, g.node)
+			if len(*recoverNodes) == 0 || (*recoverNodes)[len(*recoverNodes)-1].node != g.node {
+				*recoverNodes = append(*recoverNodes, locatedInline{g.node, source})
 			}
 		}
 	}
@@ -88,7 +93,7 @@ func gaijiBoundaries(nodes []Inline, recoverNodes *[]*Inline) error {
 // PreserveSplitGaiji substitutes original notes for resolved characters where
 // an annotation would split their grapheme. It makes a single recovery pass.
 func (d *Document) PreserveSplitGaiji() ([]Diagnostic, error) {
-	var nodes []*Inline
+	var nodes []locatedInline
 	if err := d.validate(&nodes); err != nil {
 		return nil, err
 	}
@@ -97,16 +102,17 @@ func (d *Document) PreserveSplitGaiji() ([]Diagnostic, error) {
 	}
 	originals := make([]*Gaiji, len(nodes))
 	ds := make([]Diagnostic, 0, len(nodes))
-	for i, n := range nodes {
+	for i, located := range nodes {
+		n := located.node
 		originals[i] = n.Gaiji
 		literal := *n.Gaiji
 		literal.Status, literal.Value = "preserved", ""
 		n.Gaiji = &literal
-		ds = append(ds, Diagnostic{Code: "gaiji-grapheme-boundary", Severity: "warning", Message: "external character note preserved because replacement would split an annotated grapheme", Span: n.Span})
+		ds = append(ds, Diagnostic{Source: located.source, Code: "gaiji-grapheme-boundary", Severity: "warning", Message: "external character note preserved because replacement would split an annotated grapheme", Span: n.Span})
 	}
 	if err := d.Validate(); err != nil {
 		for i, n := range nodes {
-			n.Gaiji = originals[i]
+			n.node.Gaiji = originals[i]
 		}
 		return nil, err
 	}
