@@ -1,5 +1,3 @@
-# M4 Multi-format Engine
+# M5 Production Quality
 
-M4-01〜M4-10 の実装、独立レビュー、ローカル受入試験を完了した。対象ブランチは `m4/multi-format-engine`、基点は M3 の `367b67e`。最終コミットでの Ubuntu・Windows CI と各 Issue のクローズは、[受入結果](https://github.com/geekjapan/FumiLoom/issues/50)で追跡する。
-
-[Issue 別検証証跡](verification/M4.md)に全40変換経路、性能、実表示、残余リスクを記録した。[M5 の引継ぎ事項](ROADMAP.md)を整理済み。M5 の着手には別途承認が必要。
+M4 の基点と Ubuntu・Windows CI を確認し、M5 ブランチを作成した。[受入条件](M5_BACKLOG.md)に従って性能・資源・バッチ、実書籍、長時間 fuzz、独立レビュー、読書環境、供給網、配布候補を検証中。次の判定は各担当の再現手順と実測値の統合。公開には別途 maintainer の承認が必要。
