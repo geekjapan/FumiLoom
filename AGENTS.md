@@ -41,3 +41,9 @@ Plan → implement minimal change → deterministic tests → inspect diff → u
 ## Completion
 
 Issue の受入条件を満たし、関連文書・テスト・来歴を更新し、差分と失敗・未実施事項を報告した時点で完了。タスクを勝手に拡張しない。
+
+## M1 regression gates
+
+- 出力・診断の Span は指定文字コードの原入力バイトを指す。デコード後 UTF-8 の位置をそのまま使わない。
+- 文字対応表の出典・版・ライセンス・ハッシュ・生成手順は docs/encoding.md で照合する。別表への変更は両文字コードの差異と未定義領域をテストする。
+- 書籍の変換を変更したら scripts/verify.sh と python3 scripts/m1_verify.py を実行する。期待値は原稿と仕様から独立して定める。

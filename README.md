@@ -8,15 +8,16 @@ FumiLoom は、注記付きテキストを解析・構造化し、文書の意�
 
 ## Status
 
-M0 は UTF-8 の段落、明示ルビ、一行の中見出しに対応します。未知注記は原文と位置を保持し、診断を返します。
+M1 は UTF-8、Shift_JIS、Windows CP932 の原稿を読み、書誌情報、段落、明示・暗黙ルビ、単一行・複数行見出しを EPUB 3.3、HTML、IR JSON に変換します。未知注記は元バイト位置とともに保持します。strict モードでは警告がある原稿の出力を確定しません。
 
 ```sh
 go build -o fumiloom ./cmd/fumiloom
 ./fumiloom convert testdata/lantern.txt --from aozora --to epub -o lantern.epub
 ./fumiloom inspect testdata/lantern.txt --from aozora
+./fumiloom convert manuscript.txt --from aozora --encoding cp932 --to epub --title "灯台日誌" --author "記録係" --strict -o book.epub
 ```
 
-検証手順と対応範囲は [TESTING](docs/TESTING.md) と [STATUS](docs/STATUS.md) に記録しています。
+書誌を原稿内で指定する方法は [IR 仕様](docs/DOCUMENT_IR.md)、符号化の差と同梱データの利用条件は [入力文字コード](docs/encoding.md)、品質ゲートは [検証手順](docs/TESTING.md) を参照してください。
 
 ## Design
 
@@ -58,6 +59,7 @@ fumiloom convert novel.txt --from aozora --to epub --strict -o novel.epub
 | [Document IR](docs/DOCUMENT_IR.md) | 中間表現の初期設計 |
 | [CLI](docs/CLI.md) | CLI 契約 |
 | [Roadmap](docs/ROADMAP.md) | M0–M6 |
+| [M1 Backlog](docs/M1_BACKLOG.md) | 書籍制作の受入条件 |
 | [M0 Backlog](docs/M0_BACKLOG.md) | 初期タスク・受入条件 |
 | [Independent implementation](docs/CLEANROOM.md) | 独立実装・権利管理 |
 | [Sources](docs/SOURCES.md) | 参照仕様・データの来歴 |

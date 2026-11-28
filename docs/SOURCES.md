@@ -1,4 +1,4 @@
-# M0 の出典と来歴
+# 出典と来歴
 
 2026-11-28 に確認。実装と fixture の基準はこのリポジトリの要求、ADR、以下の公開仕様の機能記述である。
 
@@ -17,3 +17,12 @@
 M0 の Go コード、ZIP 内の固定マークアップ、原稿 testdata/lantern.txt、期待値、検証スクリプトはこの開発で AI 支援を用いて作成した。仕様確認には上記資料を利用し、対象外実装のコード・テーブル・テンプレート・テスト・生成結果を取得せずに設計した。追加のフォント、画像、外字データは同梱していない。変更来歴は Git の各コミットで追える。
 
 maintainer が目的・範囲を指定し、作業ブランチの公開を承認した。学習データ由来の一致を完全に排除できるという評価や、公開リリースの権利承認は行っていない。疑義が生じた場合はその成果物の利用と配布を止め、[独立実装規約](CLEANROOM.md) の判断手順に従う。
+
+
+## M1 で追加した資料と成果物
+
+2026-11-28 確認。青空文庫「注記一覧」の[ルビ](https://www.aozora.gr.jp/annotation/etc.html)と[見出し](https://www.aozora.gr.jp/annotation/heading.html)から記号・範囲・文字種に関する規則を参照し、境界判定と fixture を独自に作成した。結合文字の script 判定には Unicode [ScriptExtensions](https://www.unicode.org/Public/UCD/latest/ucd/ScriptExtensions.txt) を仕様参照し、本文の正規化や同表の転載を行わない。書誌ヘッダーは FumiLoom 独自仕様である。
+
+Shift_JIS と CP932 の表は Unicode License v3 の適用を受ける第三者データ。maintainer は権利表示・出典・ハッシュを付けた同梱を承認した。原表、Windows 追加対応、生成形式、承認、許諾本文、整合性検査は [文字コードの来歴](encoding.md) に記録した。Go module の外部依存は追加していない。
+
+testdata/m1/chapters.tsv の章題・文、scripts/m1_verify.py の生成規則・独立期待値は、この開発で AI 支援を用いて作成した MIT のテスト素材。既存作品、変換器のテーブルや出力例を試験素材にしていない。テストの符号化は Python の標準 codec を使用し、JIS と Windows の相違点は原資料由来のバイト値で追加検証する。
