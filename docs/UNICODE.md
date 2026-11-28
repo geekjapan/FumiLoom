@@ -34,3 +34,7 @@ go test ./internal/grapheme
 | ivs.bin | 基底を上位 24 ビット、セレクターの U+E0100 からの差を下位 8 ビットに格納した昇順の 29,642 組 | `f2e833437e99747dbff248aa5ce7d4046895be5817d336fd9acdf28d946f29c7` |
 
 Go の境界判定・登録照合と自作試験はこのプロジェクトで実装した。固定した表の更新時には、変更後の原資料ごとに版・条件を判断し直し、適合性試験と元位置の回帰試験を実行する。
+
+## Unicode スカラーと出版用文字
+
+サロゲートは Unicode スカラー値の対象外で、UTF-8 入力の段階でエラーになる。Unicode 非文字はスカラー値に含まれ、XML 1.0 の Char 規則を別途適用する。U+FFFE と U+FFFF は XML に書けず、U+FDD0 と補助面末尾の U+1FFFE 等は Char の範囲に入る。許容されたスカラー値には字形の存在を要求しない。禁止文字は文書検証でエラーとなる。本文の表記・符号点順序は保持する。[XML 1.0 §2.2](https://www.w3.org/TR/xml/#charsets)・[Unicode 非文字 FAQ](https://www.unicode.org/faq/private_use.html#noncharacters)
