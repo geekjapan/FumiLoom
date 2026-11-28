@@ -1,0 +1,507 @@
+{
+  "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "viewer": "calibre 9.19.0",
+  "books": {
+    "m2-horizontal": {
+      "epubSHA256": "eef5ca8695d4a28310a2609d534a00b9393dcc320511f379f8a5e575c5bbe7a8",
+      "layout": {
+        "heading": "朝の信号所",
+        "writing": "horizontal-tb",
+        "font": "\"Times New Roman\"",
+        "size": 16,
+        "glyphs": [
+          [
+            0,
+            72.9375,
+            16,
+            18
+          ],
+          [
+            16,
+            72.9375,
+            16,
+            18
+          ]
+        ],
+        "indent": 16,
+        "indentMargin": 32,
+        "combine": "all",
+        "emphasis": "dot",
+        "ruby": "ひ",
+        "image": [
+          96,
+          64
+        ],
+        "viewport": [
+          813,
+          920,
+          2
+        ]
+      },
+      "screenshotSHA256": "6a695f90c58cef1e21e02a8825599e27a8b9587c0ec3221714d05ff06f5da1ec",
+      "columnWidthChange": [
+        813,
+        386
+      ],
+      "fontSizeChange": [
+        16,
+        19
+      ],
+      "secondHeading": "夜の信号所",
+      "secondPhoto": [
+        96,
+        64
+      ]
+    },
+    "m2-vertical": {
+      "epubSHA256": "7edac5c5ddbbf4ff00f6dfc6e667817875e0f4deed7f95e7ee2962731a1ec286",
+      "layout": {
+        "heading": "朝の信号所",
+        "writing": "vertical-rl",
+        "font": "\"Times New Roman\"",
+        "size": 16,
+        "glyphs": [
+          [
+            722.5625,
+            0,
+            18,
+            16
+          ],
+          [
+            722.5625,
+            16,
+            18,
+            16
+          ]
+        ],
+        "indent": 16,
+        "indentMargin": 32,
+        "combine": "all",
+        "emphasis": "dot",
+        "ruby": "ひ",
+        "image": [
+          96,
+          64
+        ],
+        "viewport": [
+          813,
+          920,
+          2
+        ]
+      },
+      "screenshotSHA256": "5823f943d86772e3e5013143c92a6cc5858ed3d61e414dd3788431048a43add2",
+      "fontSizeChange": [
+        16,
+        19
+      ],
+      "secondHeading": "夜の信号所",
+      "secondPhoto": [
+        96,
+        64
+      ]
+    },
+    "m3-horizontal": {
+      "epubSHA256": "cb38322170ce2c7ab1efbfc17d5831c4df7b75f6e78b587ffb948fa253a193b3",
+      "layout": {
+        "viewport": [
+          813,
+          920,
+          2
+        ],
+        "writing": "horizontal-tb",
+        "em": 16,
+        "groups": [
+          {
+            "text": "12",
+            "boxes": 1,
+            "rect": {
+              "x": 16,
+              "y": 75.859375,
+              "width": 16,
+              "height": 16
+            },
+            "before": {
+              "x": 0,
+              "y": 72.9375,
+              "width": 16,
+              "height": 18
+            },
+            "after": {
+              "x": 32,
+              "y": 72.9375,
+              "width": 16,
+              "height": 18
+            },
+            "bold": "700",
+            "ruby": null
+          },
+          {
+            "text": "34よん",
+            "boxes": 1,
+            "rect": {
+              "x": 16,
+              "y": 112.359375,
+              "width": 20,
+              "height": 23
+            },
+            "before": {
+              "x": 0,
+              "y": 112.9375,
+              "width": 16,
+              "height": 18
+            },
+            "after": {
+              "x": 36,
+              "y": 112.9375,
+              "width": 16,
+              "height": 18
+            },
+            "bold": null,
+            "ruby": {
+              "base": "4",
+              "baseRect": {
+                "x": 20,
+                "y": 118.359375,
+                "width": 16,
+                "height": 18
+              },
+              "reading": {
+                "text": "よん",
+                "rect": {
+                  "x": 20,
+                  "y": 112.359375,
+                  "width": 16,
+                  "height": 8.5
+                }
+              }
+            }
+          }
+        ],
+        "ruby": [
+          {
+            "base": "4",
+            "baseRect": {
+              "x": 20,
+              "y": 118.359375,
+              "width": 16,
+              "height": 18
+            },
+            "reading": {
+              "text": "よん",
+              "rect": {
+                "x": 20,
+                "y": 112.359375,
+                "width": 16,
+                "height": 8.5
+              }
+            }
+          },
+          {
+            "base": "峰星",
+            "baseRect": {
+              "x": 0,
+              "y": 159.359375,
+              "width": 32,
+              "height": 18
+            },
+            "reading": {
+              "text": "みねぼし",
+              "rect": {
+                "x": 0,
+                "y": 151.359375,
+                "width": 32,
+                "height": 8.5
+              }
+            }
+          }
+        ],
+        "warichu": [
+          {
+            "text": "前",
+            "rect": {
+              "x": 32,
+              "y": 241.78125,
+              "width": 8,
+              "height": 8.5
+            }
+          },
+          {
+            "text": "後",
+            "rect": {
+              "x": 32,
+              "y": 249.78125,
+              "width": 8,
+              "height": 8.5
+            }
+          }
+        ],
+        "marks": [
+          {
+            "kanbun-base": {
+              "text": "渡",
+              "rect": {
+                "x": 16,
+                "y": 275.859375,
+                "width": 16,
+                "height": 24
+              }
+            },
+            "okurigana": {
+              "text": "ル",
+              "rect": {
+                "x": 32,
+                "y": 279.859375,
+                "width": 8,
+                "height": 8
+              }
+            },
+            "kaeriten": {
+              "text": "二",
+              "rect": {
+                "x": 32,
+                "y": 291.859375,
+                "width": 8,
+                "height": 8
+              }
+            }
+          },
+          {
+            "kanbun-base": {
+              "text": "橋",
+              "rect": {
+                "x": 40,
+                "y": 275.859375,
+                "width": 16,
+                "height": 24
+              }
+            },
+            "kaeriten": {
+              "text": "一",
+              "rect": {
+                "x": 56,
+                "y": 291.859375,
+                "width": 8,
+                "height": 8
+              }
+            }
+          }
+        ],
+        "ivs": true
+      },
+      "screenshotSHA256": "8284102970160aa04b332f273793b03787bb1d79b0dec676813baf9f917f80d4",
+      "fontSizeChange": [
+        16,
+        19
+      ],
+      "pageNavigation": [
+        "朝の校合",
+        "午後の照合",
+        "朝の校合"
+      ]
+    },
+    "m3-vertical": {
+      "epubSHA256": "d5e0caa89ba56ab703f3670d65952cde762a7134d6daf453d6a8ef0c7cdeda49",
+      "layout": {
+        "viewport": [
+          813,
+          920,
+          2
+        ],
+        "writing": "vertical-rl",
+        "em": 16,
+        "groups": [
+          {
+            "text": "12",
+            "boxes": 1,
+            "rect": {
+              "x": 727.140625,
+              "y": 16,
+              "width": 16,
+              "height": 16
+            },
+            "before": {
+              "x": 722.5625,
+              "y": 0,
+              "width": 18,
+              "height": 16
+            },
+            "after": {
+              "x": 722.5625,
+              "y": 32,
+              "width": 18,
+              "height": 16
+            },
+            "bold": "700",
+            "ruby": null
+          },
+          {
+            "text": "34よん",
+            "boxes": 1,
+            "rect": {
+              "x": 687.140625,
+              "y": 16,
+              "width": 16,
+              "height": 16
+            },
+            "before": {
+              "x": 682.5625,
+              "y": 0,
+              "width": 18,
+              "height": 16
+            },
+            "after": {
+              "x": 682.5625,
+              "y": 32,
+              "width": 18,
+              "height": 16
+            },
+            "bold": null,
+            "ruby": {
+              "base": "4",
+              "baseRect": {
+                "x": 691.5390625,
+                "y": 21.1953125,
+                "width": 9.6015625,
+                "height": 10.5
+              },
+              "reading": {
+                "text": "よん",
+                "rect": {
+                  "x": 691.5390625,
+                  "y": 16.6953125,
+                  "width": 9.6015625,
+                  "height": 5.5
+                }
+              }
+            }
+          }
+        ],
+        "ruby": [
+          {
+            "base": "4",
+            "baseRect": {
+              "x": 691.5390625,
+              "y": 21.1953125,
+              "width": 9.6015625,
+              "height": 10.5
+            },
+            "reading": {
+              "text": "よん",
+              "rect": {
+                "x": 691.5390625,
+                "y": 16.6953125,
+                "width": 9.6015625,
+                "height": 5.5
+              }
+            }
+          },
+          {
+            "base": "峰星",
+            "baseRect": {
+              "x": 638.5625,
+              "y": 0,
+              "width": 18,
+              "height": 32
+            },
+            "reading": {
+              "text": "みねぼし",
+              "rect": {
+                "x": 655.3125,
+                "y": 0,
+                "width": 8.5,
+                "height": 32
+              }
+            }
+          }
+        ],
+        "warichu": [
+          {
+            "text": "前",
+            "rect": {
+              "x": 571.140625,
+              "y": 32,
+              "width": 8.5,
+              "height": 8
+            }
+          },
+          {
+            "text": "後",
+            "rect": {
+              "x": 563.140625,
+              "y": 32,
+              "width": 8.5,
+              "height": 8
+            }
+          }
+        ],
+        "marks": [
+          {
+            "kanbun-base": {
+              "text": "渡",
+              "rect": {
+                "x": 515.5625,
+                "y": 16,
+                "width": 24,
+                "height": 16
+              }
+            },
+            "okurigana": {
+              "text": "ル",
+              "rect": {
+                "x": 527.5625,
+                "y": 32,
+                "width": 8,
+                "height": 8
+              }
+            },
+            "kaeriten": {
+              "text": "二",
+              "rect": {
+                "x": 515.5625,
+                "y": 32,
+                "width": 8,
+                "height": 8
+              }
+            }
+          },
+          {
+            "kanbun-base": {
+              "text": "橋",
+              "rect": {
+                "x": 515.5625,
+                "y": 40,
+                "width": 24,
+                "height": 16
+              }
+            },
+            "kaeriten": {
+              "text": "一",
+              "rect": {
+                "x": 515.5625,
+                "y": 56,
+                "width": 8,
+                "height": 8
+              }
+            }
+          }
+        ],
+        "ivs": true
+      },
+      "screenshotSHA256": "91a756902e62f1d0555b223af7795e73bc920c0ecc6afdf06897aeb7dee08e1a",
+      "fontSizeChange": [
+        16,
+        19
+      ],
+      "pageNavigation": [
+        "朝の校合",
+        "午後の照合",
+        "朝の校合"
+      ]
+    }
+  },
+  "internalLink": {
+    "source": "出発",
+    "link": "到着へ",
+    "destination": "到着\n\n灯台が見える。"
+  }
+}
