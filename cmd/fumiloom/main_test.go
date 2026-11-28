@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -237,6 +238,9 @@ func TestForceRejectsDestinationSwappedToInputLink(t *testing.T) {
 }
 
 func TestInputFIFO(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not provide POSIX filesystem FIFOs")
+	}
 	mkfifo, err := exec.LookPath("mkfifo")
 	if err != nil {
 		t.Skip("mkfifo unavailable")
