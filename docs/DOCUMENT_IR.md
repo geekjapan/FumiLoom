@@ -1,59 +1,51 @@
 # Canonical Document IR
 
-**Status: initial contract proposal — M0-05 で詳細を確定する。**
+M0 の実装は Go の `document` パッケージにある。Reader は文書と診断を別々に返す。Writer は共通の `(*Document).Validate()` で構造と文字を検査できる。JSON の `schemaVersion` は `0.1`。API と JSON の互換性は暫定。
 
-IR は FumiLoom の中核。入力形式から独立した意味構造と組版意図を区別し、出力形式の表現力不足を診断可能にする。HTML DOM や EPUB の構造をそのまま共通モデルにしない。
+## 型と検証
 
-## Candidate model
-
-| Entity | Responsibilities |
+| 型 | フィールドと契約 |
 | --- | --- |
-| Document | schema version, Metadata, ordered Blocks, Resources |
-| Metadata | title, authors, language, identifiers, optional provenance |
-| Block | Paragraph, Heading, Section, ImageBlock, PageBreak 等 |
-| Inline | Text, Ruby, Emphasis, InlineImage, Gaiji, UnknownAnnotation 等 |
-| Layout | writing mode, indentation, emphasis marks, tate-chu-yoko 等の組版意図 |
-| Resource | logical ID, media type, metadata, safe resolver reference |
-| SourceSpan | source ID, start/end position, original notation as needed |
-| Diagnostic | code, severity, message, optional span, context |
+| Document | `schemaVersion`, `metadata`, 原文順の `blocks` |
+| Metadata | `title` は空白以外の文字を含む。`language` の M0 対応範囲は英字 2～3 字の言語と、省略可能なハイフン＋英字 2 字の地域（例 `ja`、`en-US`）。 |
+| Block | `type` は `paragraph` または `heading`。`inlines` は原文順の配列。`span` はブロック全体の位置。 |
+| Inline | `text` は空でない文字列。`type: text` は本文、`type: unknown` は未対応または不正な記法の原文。`type: ruby` は親文字を `text` に、空でない読みを `reading` に持つ。他の種別では `reading` を省略する。 |
+| Span | `start` を含み `end` を含まない元入力のバイト位置。先頭は 0。 |
+| Diagnostic | `code`, `severity`, `message`, `span`。Reader の回復可能な診断は `severity: warning`。 |
 
-M0 の最小モデルは Document、Metadata、Paragraph、Heading、Text、Ruby、UnknownAnnotation、SourceSpan、Diagnostic を候補とする。他の型は対応仕様とともに増やす。文書モデルを無制限に拡張することを避ける。
+空文書の `blocks`、空段落の `inlines` は `[]` とする。`null` 配列、空の見出し、逆順または重なった兄弟、親の範囲から外れた子、不明な型は検証エラーとなる。Inline の長さは 1 バイト以上とする。本文・メタデータに無効な UTF-8 や XML 1.0 の Char に含まれない文字がある場合もエラーとなる。
 
-## Invariants
+入力長と Span の終端は最大 8 MiB。Block と Inline は合計 100,000 個まで。Reader は追加の前に個数を検査する。ライブラリ利用者が生成した IR も、本文と読みのバイト数合計、およびメタデータのバイト数合計をそれぞれ 8 MiB までに制限する。これらの違反は `errors.Is(err, document.ErrInvalid)` で判別できる。
 
-- Block と Inline の許容される親子関係を明示し、順序を保存する。
-- Ruby の base と reading を分離し、範囲や対応関係を曖昧にしない。未対応の複合ルビは診断する。
-- 意味構造と組版指定を分け、特定 Writer の CSS/タグを標準 IR に持ち込まない。
-- 未知注記は原文と SourceSpan を保持。安全に出力できない場合は診断して代替・保持・失敗の方針を適用する。
-- Resource は ID で参照し、解決は認可された resolver に限定。絶対パス・外部 URL を暗黙にアクセスしない。
-- 変換後のノードでも元の出典への追跡が可能。複数範囲や合成ノードは必要になった段階で表現する。
-- JSON は種別を判別できる明示的なタグと schema version を持つ。順序・null/empty の契約を定義する。安定化前は experimental。
-- 不正な IR は Writer 前の検証で拒否する。
+## Reader と原文位置
 
-## Source mapping
+`reader.Read(ctx, r, format)` は UTF-8 の `io.Reader` を受け取り、成功時に `*document.Document` と原文順の診断を返す。先頭の UTF-8 BOM 一つを読み飛ばすが、位置は BOM を含む入力で数える。LF、CRLF、CR のいずれでも一行を一ブロックにする。改行バイトはブロック範囲から除く。途中の空行は空段落とし、終端の改行だけで追加の段落を作らない。空ファイルと BOM だけの入力は空文書になる。空白のトリミングや Unicode 正規化は行わない。
 
-原文バイト範囲（開始 inclusive / 終了 exclusive）、行・列を候補とする。UTF-8 と Shift_JIS/CP932 のデコードを経ても原入力へ対応できるようにする。列の単位（Unicode scalar 等）、BOM、CRLF、無効バイト、合成ノードの扱いは M0-05 で決める。元データを常時全文複製することは要求しない。
+メタデータの初期値は `Untitled` と `ja`。本文やファイル名から書名・言語を推定しない。キャンセルは読み取りの間と解析中に確認する。入力元自体がブロックした場合は呼び出し側でその I/O を解除する必要がある。
 
-## Example (illustrative; not a stable schema)
+- `plaintext` は行をそのままテキストとして保持する。
+- `aozora` は明示範囲のルビ `｜芽《め》` に対応する。親文字と読みはいずれも空でなく、一行に収まる。ルビの Span は区切り文字も含む。
+- 行全体が `［＃中見出し］雲の庭［＃中見出し終わり］` の形で、中身が空でなく、別の `［＃` 注記を含まなければ見出しにする。中身には明示範囲のルビを使える。Block の Span は注記を含み、Inline の Span は見出し本文を指す。
+- その他の `［＃…］` は `unknown-annotation`、行内で閉じない注記は `malformed-annotation` として原文を保持する。明示範囲がない `《…》` は `unsupported-ruby`、親文字・読みの欠落や入れ子など不正な明示ルビは `malformed-ruby` となる。Reader は警告と同じ範囲の `unknown` を返す。
+
+## JSON の例
+
+自作の一行 `｜芽《め》` は UTF-8 で 15 バイトになる。IR JSON は次のデータを表す。
 
 ```json
 {
-  "schemaVersion": "0.1-draft",
-  "metadata": {"title": "試作", "language": "ja"},
+  "schemaVersion": "0.1",
+  "metadata": {"title": "Untitled", "language": "ja"},
   "blocks": [
     {
       "type": "paragraph",
       "inlines": [
-        {"type": "ruby", "base": "星", "reading": "ほし"},
-        {"type": "text", "text": "が見える。"}
-      ]
+        {"type": "ruby", "text": "芽", "reading": "め", "span": {"start": 0, "end": 15}}
+      ],
+      "span": {"start": 0, "end": 15}
     }
   ]
 }
 ```
 
-上記は自作の説明例であり、正式な JSON スキーマではない。実装では位置情報・未知注記・診断を含む。テスト例を使って設計を検証する。
-
-## Decisions to resolve
-
-typed interfaces vs tagged structs、ID/参照、JSON schema version、ノード変換と source map、ルビやレイアウトのネスト、リソースの所有権と寿命、IR validator、診断の格納場所。IR の安定化を急がず、最小 vertical slice で Reader と複数 Writer を通して検証する。
+入力記法の出典は青空文庫の公開注記仕様、文字集合の出典は W3C XML 1.0 第 5 版。利用範囲と来歴は [SOURCES.md](SOURCES.md) を参照。
