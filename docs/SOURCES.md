@@ -50,3 +50,9 @@ Markdown の構文は John MacFarlane による CommonMark 0.31.2（2024-01-28�
 安全な HTML プロファイルには WHATWG Living Standard の parsing、XHTML には W3C XML 1.0 第5版、JSON には IETF RFC 8259（2017）、ZIP のレコード形式には PKWARE APPNOTE を参照した。各発行元の規格文書として参照し、規格本文・実装・テストを取り込んでいない。製品は Go 標準ライブラリを使い、新規の外部 Go module は追加していない。[HTML](https://html.spec.whatwg.org/multipage/parsing.html)・[XML](https://www.w3.org/TR/xml/)・[RFC 8259](https://www.rfc-editor.org/rfc/rfc8259)・[ZIP APPNOTE](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT)
 
 M4 の原稿・パッケージ・比較用期待値・画面検証は本プロジェクトで AI 支援により作成した MIT の試験素材。図版には M2 で作成した権利確認済みの素材を利用する。既存 Unicode データの個別許諾は継続する。
+
+## M5 の来歴
+
+実書籍は青空文庫の公式作品目録・作品カードとファイルの利用条件を個別に確認し、検証時だけ取得する。書名・クレジット・記法分類・ハッシュ・取得日を[実書籍台帳](verification/m5-corpus-manifest.json)に記録する。青空文庫の作品目録から抽出・再構成した書誌事項には台帳記載の CC BY 4.0 の表示を適用する。各作品の本文・図版を製品に収録しない。
+
+Go 標準ライブラリの追加表示、文字対応表の版・ハッシュ、再生成結果、SPDX SBOM と未署名来歴の検証は[供給網の記録](SUPPLY_CHAIN.md)を参照する。新規の製品用外部 Go module は0件。

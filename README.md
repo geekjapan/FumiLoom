@@ -34,6 +34,18 @@ fumiloom convert notes.md --from markdown --to epub -o notes.epub
 fumiloom convert archive.zip --from zip --entry notes.md --entry-format markdown --encoding utf-8 --to html -o notes.html
 ```
 
+## 大量変換と配布候補
+
+既存の出力ディレクトリを指定すると、複数原稿を有界並列で変換できます。ジョブごとの診断と終了状態は JSON で取得できます。
+
+```sh
+mkdir converted
+fumiloom batch --output-dir converted --to epub --jobs 2 notes.md chapter.html
+fumiloom version
+```
+
+候補の性能、実書籍での変換結果、対応環境と残余リスクは [M5 受入記録](docs/verification/M5.md)、正式公開前の確認事項は [リリースチェックリスト](docs/RELEASE_CHECKLIST.md) に記録します。
+
 ## Design
 
 - Format-agnostic canonical document IR
@@ -74,6 +86,7 @@ fumiloom convert novel.txt --from aozora --to epub --strict -o novel.epub
 | [Document IR](docs/DOCUMENT_IR.md) | 中間表現の初期設計 |
 | [CLI](docs/CLI.md) | CLI 契約 |
 | [Roadmap](docs/ROADMAP.md) | M0–M6 |
+| [M5 Backlog](docs/M5_BACKLOG.md) | 大量変換、性能・資源、実書籍、供給網と配布候補 |
 | [M4 Backlog](docs/M4_BACKLOG.md) | 形式間変換の受入条件と [検証証跡](docs/verification/M4.md) |
 | [M3 Backlog](docs/M3_BACKLOG.md) | 高度注記の受入条件と [検証記録](docs/verification/M3.md) |
 | [M2 Backlog](docs/M2_BACKLOG.md) | 日本語出版の受入条件と [検証記録](docs/verification/M2.md) |

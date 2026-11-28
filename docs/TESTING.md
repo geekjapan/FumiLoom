@@ -109,3 +109,9 @@ python3 scripts/m4_offline.py
 | 性能 | 固定 M3 コミット `367b67e2264a61b309d272f9712833ca2c0672b7` と M4 で同じ 12 章の UTF-8 青空形式原稿を EPUB に変換する。M4 の Markdown、HTML、ZIP、CBZ も実 CLI で計測し、入力・出力バイト数、経過時間・最大 RSS の中央値と範囲を表示する。各条件を交互に 5 回実行し、全計測出力のハッシュを検査済み EPUB と比較する |
 
 `--artifacts DIR` で新しいディレクトリに原稿・出力・EPUBCheck 報告を残せる。Ubuntu ジョブは性能比較とオフライン試験を含めて実行する。Windows ジョブは `--books-only` で 40 組、異常系、全 8 冊の EPUBCheck を実行する。Markdown・HTML・CBZ のブラウザー表示は `scripts/m4_render.py` で別途確認する。
+
+## M5 の品質ゲート
+
+通常の CI は `scripts/verify.sh`、M1〜M4 の全書籍試験と `scripts/m5_supply.py audit` を実行する。macOS・Linux のオフライン試験は8入力と並列バッチを扱い、診断や生成物に合成した秘密マーカーが混入していないことを検査する。Linux は外部プロセス・IP ソケット・無関係なファイルの読み込みもトレースする。
+
+長時間 fuzz は開発者が `scripts/fuzz.sh extended` で有限の時間予算を設定して実行する。実書籍の取得は明示的な検証工程に限定する。配布検証は独立した二つのクリーンな checkout とビルドキャッシュで行い、ネイティブランナーでは書庫から取り出した CLI で書籍を生成する。[配布候補](DISTRIBUTION.md)・[M5 検証](verification/M5.md)
