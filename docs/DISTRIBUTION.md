@@ -32,3 +32,5 @@ python3 scripts/m5_dist.py --output ../fumiloom-candidate
 6つの ZIP に CLI、MIT LICENSE、利用説明書、第三者権利表示、Go と Unicode の権利文書、SPDX SBOM、ビルド来歴、内包ファイルのチェックサムを格納する。外側の `candidate.json` と `SHA256SUMS` は各バイナリと ZIP の照合に使用する。照合対象と同じコミットにそのハッシュを書き戻すとコミット ID が変わるため、最終コミットのハッシュは CI ログと生成先にも残す。
 
 GitHub の標準ランナーで公開リポジトリ用の候補検証を行う。各 OS・CPU で2回ビルドし、ZIP から取り出した実行ファイルで版・形式・日本語書籍の変換を確認する。ジョブの権限は contents read。配布用署名、公証、鍵による attestation は公開前の maintainer 判断事項。Apple Silicon の Go linker による実行用 ad-hoc 署名には配布者証明書が付かない。[検証ランナー](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+
+6ターゲットの CI 完了後、読み取り権限のある GitHub CLI で `python3 scripts/m5_compare_ci.py ../fumiloom-candidate RUN_ID` を実行する。同一コミットの各ネイティブジョブで生成した2組のハッシュ、ローカルの ZIP、ZIP から読み取った実行ファイルがすべて一致した場合に、ジョブ URL と SHA-256 を JSON で出力する。
