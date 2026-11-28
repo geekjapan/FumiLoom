@@ -33,7 +33,7 @@ Borrowed Reader/Writer が同期 I/O から戻るまで、その呼び出しを�
 
 ## 再測定
 
-macOS/Linux で `python3 scripts/m5_resources.py` を実行する。Go 1.26.11 の CLI をビルドし、各ケースで独立した3プロセスの wall time と OS の peak RSS を取得する。期待どおり失敗したケースでは元の出力ファイルとのバイト一致を要求する。比較用に `--binary PATH` で同じ入力を別のビルドに渡せる。計測原稿・画像・ZIP はスクリプトが一時ディレクトリに生成する。CLI を64回正常終了・64回期限切れにするテストで、ファイル記述子（Windows ではプロセスのハンドル数）、goroutine 数、残存一時ファイル、既存出力を検査する。
+macOS/Linux で `python3 scripts/m5_resources.py` を実行する。Go 1.26.11 の CLI をビルドし、各ケースで独立した3プロセスの wall time と OS の peak RSS を取得する。期待どおり失敗したケースでは元の出力ファイルとのバイト一致を要求する。比較用に `--binary PATH` で同じ入力を別のビルドに渡せる。計測原稿・画像・ZIP はスクリプトが一時ディレクトリに生成する。CLI の正常終了64回・期限切れ64回を1組とし、ウォームアップ1組と測定2組を行う。各組で元ファイル・PNG・HTML・出力先と画像のディレクトリについて、Unix では開いている FD が同じ実体を指さないこと、Windows では共有モード0のハンドルを取得できることを検査する。プロセスの FD/ハンドル数、goroutine 数とランタイムスレッド数を記録し、一時ファイル・既存出力も検査する。
 
 ### M5 の測定値
 
@@ -49,3 +49,14 @@ macOS/Linux で `python3 scripts/m5_resources.py` を実行する。Go 1.26.11 �
 | 48 | 64 MiB 制限で終了3、既存出力を保持 | 68.97 ms | 13.90 ms | 202.41 MiB | 14.38 MiB |
 
 47回と48回の双方で `inspect` の IR JSON が版間でバイト一致し、画像記述子と各ブロック・インラインの元バイト範囲は元原稿から独立に計算した期待値に一致した。HTML の失敗には操作全体の `invalid-document` 診断が返る。診断に元バイト位置が付かない点も両版で同一だった。
+
+### OS ハンドルの検証
+
+Windows Server 2025 の最初の計測 `268cc97` ではプロセス全体のハンドルが93から101に増えた。goroutine は2のままだった。この計測は各ハンドルの種類を取得しておらず、増加した8個の所有元は特定できない。GetProcessHandleCount は Windows のカーネルオブジェクトを対象とする。改修した試験ではスケジューリング幅を1に固定し、GC・ウォームアップ後に同じ負荷の2組を比較した。各組でファイルとディレクトリも個別に照合する。Windows の排他オープンは読み書き・削除アクセスの競合を検出する。[初回の Windows CI](https://github.com/geekjapan/FumiLoom/actions/runs/46160510462)・[GetProcessHandleCount](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocesshandlecount)・[CreateFileW の共有モード](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-createfilew)
+
+| OS・実行条件 | 初期 | ウォームアップ後 | 測定1 | 測定2 |
+| --- | --- | --- | --- | --- |
+| Windows Server 2025 amd64、Go 1.26.11 | 97 / 2 / 6 | 97 / 2 / 6 | 97 / 2 / 6 | 97 / 2 / 6 |
+| macOS arm64、Go 1.26.11、race、初回 | 6 / 2 / 5 | 6 / 2 / 5 | 6 / 2 / 5 | 6 / 2 / 5 |
+
+各セルは FD またはプロセスハンドル数、goroutine 数、ランタイムスレッド数。Windows `6abecd4` で対象5パスの排他オープンと同一負荷でのハンドル安定性が確認できた。macOS の race 試験を同一プロセスで4回繰り返し、後続3回も FD 6・goroutine 2・スレッド9が各組で一定だった。バッチの並列試験は別の Go テストで実施する。[Windows のジョブログ](https://github.com/geekjapan/FumiLoom/actions/runs/46160645609/job/141026970827)

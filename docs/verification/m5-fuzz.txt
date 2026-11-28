@@ -1,0 +1,85 @@
+go version go1.26.11 darwin/arm64
+target=reader/FuzzRead seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 247460 (0/sec), new interesting: 1 (total: 200)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	61.106s
+
+target=reader/FuzzReadEncoded seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 5225 (0/sec), new interesting: 0 (total: 316)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	61.089s
+
+target=internal/decode/FuzzDecode seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 890048 (0/sec), new interesting: 2 (total: 170)
+PASS
+ok  	github.com/geekjapan/FumiLoom/internal/decode	61.252s
+
+target=reader/FuzzPublishingRead seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 24297 (0/sec), new interesting: 0 (total: 185)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	61.041s
+
+target=document/FuzzDocument seconds=60 workers=1
+fuzz: elapsed: 1m0s, execs: 2690855 (0/sec), new interesting: 6 (total: 307)
+PASS
+ok  	github.com/geekjapan/FumiLoom/document	60.337s
+
+target=resource/FuzzResource seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 145390 (0/sec), new interesting: 2 (total: 228)
+PASS
+ok  	github.com/geekjapan/FumiLoom/resource	61.286s
+
+target=internal/grapheme/FuzzGrapheme seconds=60 workers=1
+fuzz: elapsed: 1m0s, execs: 2313 (0/sec), new interesting: 0 (total: 84)
+PASS
+ok  	github.com/geekjapan/FumiLoom/internal/grapheme	60.356s
+
+target=internal/decode/FuzzClusterOffsets seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 21243 (0/sec), new interesting: 0 (total: 166)
+PASS
+ok  	github.com/geekjapan/FumiLoom/internal/decode	61.228s
+
+target=reader/FuzzAdvancedInline seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 745264 (0/sec), new interesting: 3 (total: 196)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	61.102s
+
+target=gaiji/FuzzGaiji seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 884079 (0/sec), new interesting: 2 (total: 93)
+PASS
+ok  	github.com/geekjapan/FumiLoom/gaiji	61.261s
+
+target=reader/FuzzMarkdown seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 8207 (0/sec), new interesting: 3 (total: 266)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	61.329s
+
+target=reader/FuzzMarkup seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 8916 (0/sec), new interesting: 3 (total: 196)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	61.001s
+
+target=reader/FuzzReadIRJSON seconds=60 workers=1
+fuzz: elapsed: 1m0s, execs: 4793 (0/sec), new interesting: 1 (total: 181)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	60.468s
+
+target=archiveinput/FuzzRead seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 2419832 (0/sec), new interesting: 3 (total: 20)
+PASS
+ok  	github.com/geekjapan/FumiLoom/archiveinput	61.242s
+
+target=document/FuzzMultiformatIR seconds=60 workers=1
+fuzz: elapsed: 1m0s, execs: 3260124 (0/sec), new interesting: 24 (total: 302)
+PASS
+ok  	github.com/geekjapan/FumiLoom/document	60.299s
+
+target=archiveinput/FuzzCBZ seconds=60 workers=1
+fuzz: elapsed: 1m1s, execs: 1372333 (0/sec), new interesting: 53 (total: 114)
+PASS
+ok  	github.com/geekjapan/FumiLoom/archiveinput	61.257s
+
+target=./FuzzBatchState seconds=60 workers=1
+fuzz: elapsed: 1m0s, execs: 1672194 (0/sec), new interesting: 4 (total: 45)
+PASS
+ok  	github.com/geekjapan/FumiLoom	60.162s
