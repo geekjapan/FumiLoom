@@ -1,6 +1,6 @@
 # FumiLoom CLI
 
-convert、inspect、validate は Go ライブラリの `fumiloom.Convert` を呼び出す。入力形式と変換先は明示する。文字コードの既定値は UTF-8。
+convert、inspect、validate は Go ライブラリの `fumiloom.Convert` を呼び出す。入力形式と変換先は明示する。単体のテキスト原稿は既定で UTF-8、IR JSON は UTF-8 のみ。ZIP 内の原稿は文字コードの指定が必須。
 
 ```sh
 fumiloom convert novel.txt --from aozora --to epub --modified 2024-02-29T12:00:00Z -o novel.epub
@@ -10,6 +10,10 @@ fumiloom inspect draft.sjis --from aozora --encoding shift_jis --title "灯の�
 fumiloom convert illustrated.txt --from aozora --writing-mode vertical --resource-root images --to epub -o illustrated.epub
 fumiloom inspect novel.txt --from aozora --gaiji-map local-gaiji.tsv --gaiji-policy resolve
 fumiloom validate novel.txt --from aozora --strict --diagnostics-format json
+fumiloom formats
+fumiloom convert draft.zip --from zip --entry book/chapter.md --entry-format markdown --encoding utf-8 --to epub -o chapter.epub
+fumiloom convert pages.cbz --from cbz --to html -o pages.html
+fumiloom convert saved.json --from json --resource-root images --to txt -o book.txt
 ```
 
 ## コマンド
@@ -19,6 +23,7 @@ fumiloom validate novel.txt --from aozora --strict --diagnostics-format json
 | convert | `--to` と `-o`（または `--output`）で指定した形式・ファイルに書き込む。 |
 | inspect | IR JSON を標準出力に書き込む。`--format json` は省略できる。 |
 | validate | 入力と IR を検証し、診断を標準エラー出力に書き込む。 |
+| formats | 利用可能な Reader と Writer の形式名、能力、文字コード、画像資源の扱いを JSON で標準出力に書き込む。 |
 | version | Go のビルド情報に基づく版を表示する。版情報がない場合は `(devel)`。 |
 | help | 使用方法を表示する。 |
 
@@ -30,13 +35,14 @@ fumiloom validate novel.txt --from aozora --strict --diagnostics-format json
 
 | オプション | 値と動作 |
 | --- | --- |
-| `--from` | `plaintext` または `aozora`。convert、inspect、validate で必須。 |
-| `--to` | convert 専用。`epub`、`html`、`json`。 |
+| `--from` | `plaintext`、`aozora`、`markdown`、`html`、`xhtml`、`json`、`zip`、`cbz`。convert、inspect、validate で必須。 |
+| `--to` | convert 専用。`epub`、`html`、`json`、`markdown`、`txt`。 |
 | `--title` | 書名。原稿にも指定がなければ `Untitled`。 |
 | `--author` | 著者。指定順で著者一覧を置き換える。複数人はオプションを繰り返す。 |
 | `--language` | 言語。英字 2〜3 字と任意の地域コード（ハイフンと英字 2 字）。例は `ja`、`en-US`。既定は `ja`。 |
 | `--identifier` | 出版物の識別子。省略時の EPUB は書名、著者の順序と名前、本文 XHTML、画像のハッシュから SHA-256 で生成する。 |
 | `--modified` | 文書の最終更新日時を UTC の `YYYY-MM-DDTHH:MM:SSZ`（年は 0001〜9999）で指定する。JSON は `metadata.modified`、EPUB は `dcterms:modified`、HTML は `<meta name="dcterms.modified">` に記録する。省略すると EPUB は固定値 `1980-01-01T00:00:00Z` を使う。 |
+| `--entry` / `--entry-format` | ZIP 内の原稿を相対パスと入力形式で指定する。ZIP は両方と `--encoding` が必須。 |
 | `--encoding` | `utf-8`（既定）、`shift_jis`、`cp932` のいずれかを指定する。自動判定は行わず、不正・未定義・途中で切れたバイト列は終了コード 3。 |
 | `--writing-mode` | 本文の既定の書字方向。横書きは `horizontal`（既定）、縦書きは `vertical`。原稿の部分的な方向指定を保持する。 |
 | `--resource-root` | 原稿が参照できる画像ディレクトリ。convert、inspect、validate 共通。画像のパスはこのディレクトリに対する相対パスで指定する。 |
@@ -70,7 +76,11 @@ Go の `fumiloom.Options` では `Encoding`、`Title`、`Authors`、`Language`�
 
 たとえば原稿の `［＃試験画像（plates/window.png）入る］` を `--resource-root images` で変換すると、`images/plates/window.png` を読み込む。画像を参照する原稿には許可ディレクトリが必要で、省略すると通常モードでも終了コード 3 になる。出力先を確定する前に、参照パス、画像形式、サイズと実寸を検証する。inspect と JSON 出力には相対パス、メディア型、SHA-256、実寸を記録する。画像バイト自体は EPUB または HTML に格納する。
 
-Go では `Options.WritingMode` に書字方向を指定する。省略時は横書き。`resource.OpenRoot` が返すハンドルを `Options.Resolver` に渡し、使用後に呼び出し元で閉じる。変換処理はすべての Transform を適用した後で画像を解決する。validate は入力と画像を検証し、convert はさらに出力形式に固有の組版上の欠落を診断する。たとえば HTML の改丁は改ページとして出力し、位置付き警告を返す。`--strict` では警告のある出力を確定しない。
+Go では `Options.WritingMode` に書字方向を指定する。省略時は原稿が指定する書字方向を使い、テキスト原稿に指定がなければ横書き。IR JSON では保存された書誌情報、書字方向、外字の解決来歴を引き継ぐ。`resource.OpenRoot` が返すハンドルを `Options.Resolver` に渡し、使用後に呼び出し元で閉じる。変換処理はすべての Transform を適用した後で画像を解決する。validate は入力と画像を検証し、convert はさらに出力形式に固有の組版上の欠落を診断する。たとえば HTML の改丁は改ページとして出力し、位置付き警告を返す。`--strict` では警告のある出力を確定しない。
+
+## アーカイブ入力
+
+ZIP の画像は指定した原稿の親ディレクトリを基準に、同一アーカイブ内から読み込む。CBZ は画像をページとして扱う。`--resource-root` は両形式で指定できない。CBZ では原稿・文字コードのオプションも指定できない。Go の ZIP 呼び出しには `Options.Entry`、`EntryFormat`、`Encoding` を渡す。診断に `source` がある場合、位置はそのエントリ内のバイト範囲を表す。
 
 ## ファイル保護
 

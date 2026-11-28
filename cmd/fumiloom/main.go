@@ -16,20 +16,22 @@ import (
 
 	"github.com/geekjapan/FumiLoom"
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/format"
 	"github.com/geekjapan/FumiLoom/gaiji"
-	"github.com/geekjapan/FumiLoom/internal/decode"
 	"github.com/geekjapan/FumiLoom/resource"
 )
 
 const usage = `Usage:
-  fumiloom convert INPUT --from {plaintext|aozora} --to {epub|html|json} -o OUTPUT [--force]
-  fumiloom inspect INPUT --from {plaintext|aozora} [--format json]
-  fumiloom validate INPUT --from {plaintext|aozora}
+  fumiloom convert INPUT --from FORMAT --to FORMAT -o OUTPUT [--force]
+  fumiloom inspect INPUT --from FORMAT [--format json]
+  fumiloom validate INPUT --from FORMAT
+  fumiloom formats
   fumiloom version
   fumiloom help
 Common options: --strict, --encoding {utf-8|shift_jis|cp932}, --diagnostics-format {text|json}
                 --writing-mode {horizontal|vertical}, --resource-root DIRECTORY
                 --gaiji-policy {resolve|preserve}, --gaiji-map FILE
+ZIP options: --entry PATH --entry-format FORMAT --encoding ENCODING (all required)
 Metadata options: --title TITLE, --author AUTHOR (repeatable), --language LANG, --identifier ID,
                   --modified YYYY-MM-DDTHH:MM:SSZ
 `
@@ -49,13 +51,15 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	command := args[0]
 	args = args[1:]
 	switch command {
-	case "version", "help", "--help", "-h":
+	case "formats", "version", "help", "--help", "-h":
 		if len(args) != 0 {
 			fmt.Fprint(stderr, usage)
 			return 2
 		}
 		var err error
-		if command == "version" {
+		if command == "formats" {
+			err = json.NewEncoder(stdout).Encode(map[string][]format.Profile{"readers": format.Readers(), "writers": format.Writers()})
+		} else if command == "version" {
 			version := "(devel)"
 			if build, ok := debug.ReadBuildInfo(); ok && build.Main.Version != "" {
 				version = build.Main.Version
@@ -81,7 +85,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	var opts fumiloom.Options
 	flags.StringVar(&opts.From, "from", "", "input format")
 	flags.BoolVar(&opts.Strict, "strict", false, "fail on warnings")
-	flags.StringVar(&opts.Encoding, "encoding", "utf-8", "input encoding")
+
 	stringOption := func(name, description string, target *string) {
 		flags.Func(name, description, func(value string) error {
 			if strings.TrimSpace(value) == "" {
@@ -91,6 +95,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 			return nil
 		})
 	}
+	stringOption("encoding", "input encoding", &opts.Encoding)
+	stringOption("entry", "path to ZIP manuscript", &opts.Entry)
+	stringOption("entry-format", "ZIP manuscript format", &opts.EntryFormat)
 	var resourceRoot, mapFile string
 	stringOption("gaiji-policy", "external character policy", &opts.GaijiPolicy)
 	stringOption("gaiji-map", "authorized local external character map", &mapFile)
@@ -136,10 +143,18 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	inputs = append(inputs, flags.Args()...)
-	if !gaiji.ValidPolicy(opts.GaijiPolicy) || len(inputs) != 1 || inputs[0] == "" || (opts.From != "plaintext" && opts.From != "aozora") ||
-		(opts.Encoding == "" || !decode.ValidEncoding(opts.Encoding)) || (*diagnosticsFormat != "text" && *diagnosticsFormat != "json") ||
+	if err := opts.ValidateFormats(); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 2
+	}
+	if (opts.From == "zip" || opts.From == "cbz") && resourceRoot != "" {
+		fmt.Fprintln(stderr, "--resource-root cannot be used with archives")
+		return 2
+	}
+	if !gaiji.ValidPolicy(opts.GaijiPolicy) || len(inputs) != 1 || inputs[0] == "" ||
+		(*diagnosticsFormat != "text" && *diagnosticsFormat != "json") ||
 		(command == "inspect" && opts.To != "json") ||
-		(command == "convert" && (output == "" || (opts.To != "epub" && opts.To != "html" && opts.To != "json"))) {
+		(command == "convert" && (output == "" || opts.To == "")) {
 		fmt.Fprint(stderr, usage)
 		return 2
 	}
@@ -222,7 +237,11 @@ func reportDiagnostics(stderr io.Writer, format string, diagnostics []document.D
 		if format == "json" {
 			writeErr = json.NewEncoder(stderr).Encode(d)
 		} else {
-			_, writeErr = fmt.Fprintf(stderr, "%s %s [%d,%d) %q\n", d.Severity, d.Code, d.Span.Start, d.Span.End, d.Message)
+			source := ""
+			if d.Source != "" {
+				source = fmt.Sprintf(" %q", d.Source)
+			}
+			_, writeErr = fmt.Fprintf(stderr, "%s %s%s [%d,%d) %q\n", d.Severity, d.Code, source, d.Span.Start, d.Span.End, d.Message)
 		}
 		if writeErr != nil {
 			return writeErr

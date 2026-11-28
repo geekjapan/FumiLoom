@@ -540,3 +540,104 @@ func TestMapInputProtection(t *testing.T) {
 		t.Fatal(code)
 	}
 }
+
+func TestZIPDispatchAndStrictProtection(t *testing.T) {
+	dir := t.TempDir()
+	input := filepath.Join(dir, "book.zip")
+	output := filepath.Join(dir, "saved.json")
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	w, err := zw.Create("chapters/one.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const src = "朝［＃未知］"
+	if _, err := io.WriteString(w, src); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(input, buf.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(output, []byte("previous"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"convert", input, "--from", "zip", "--entry", "chapters/one.txt", "--entry-format", "aozora", "--to", "json", "-o", output, "--force", "--diagnostics-format", "json"}
+	if code, _, _ := execute(args...); code != 2 {
+		t.Fatalf("missing ZIP encoding: %d", code)
+	}
+	args = append(args, "--encoding", "utf-8")
+	if code, _, _ := execute(append(args, "--resource-root", dir)...); code != 2 {
+		t.Fatalf("archive with external root: %d", code)
+	}
+	code, _, diag := execute(append(args, "--strict")...)
+	var d document.Diagnostic
+	if code != 3 || json.Unmarshal([]byte(diag), &d) != nil || d.Source != "chapters/one.txt" || d.Span != (document.Span{Start: len("朝"), End: len(src)}) {
+		t.Fatal(code, diag)
+	}
+	got, err := os.ReadFile(output)
+	if err != nil || string(got) != "previous" {
+		t.Fatal(err, string(got))
+	}
+	if code, _, diag := execute(args...); code != 0 {
+		t.Fatal(code, diag)
+	}
+	got, err = os.ReadFile(output)
+	var doc document.Document
+	if err != nil || json.Unmarshal(got, &doc) != nil || doc.Source != "chapters/one.txt" {
+		t.Fatal(err, string(got))
+	}
+}
+
+func TestFormatsDiscovery(t *testing.T) {
+	code, out, diag := execute("formats")
+	var catalog map[string][]struct{ ID string }
+	if code != 0 || diag != "" || json.Unmarshal([]byte(out), &catalog) != nil {
+		t.Fatal(code, diag, out)
+	}
+	for kind, want := range map[string][]string{"readers": {"aozora", "plaintext", "markdown", "html", "xhtml", "json", "zip", "cbz"}, "writers": {"epub", "html", "markdown", "json", "txt"}} {
+		got := map[string]bool{}
+		for _, profile := range catalog[kind] {
+			got[profile.ID] = true
+		}
+		for _, id := range want {
+			if !got[id] {
+				t.Errorf("%s missing %s", kind, id)
+			}
+		}
+	}
+}
+
+func TestZIPJSONSourceCoordinates(t *testing.T) {
+	for _, tc := range []struct {
+		input, source string
+		code, start   int
+	}{
+		{`{"schemaVersion":"0.5","metadata":{"title":"本","language":"ja"},"source":"original.txt","blocks":[{"type":"paragraph","span":{"start":120,"end":124},"inlines":[{"type":"unknown","text":"note","span":{"start":120,"end":124}}]}]}`, "original.txt", 0, 120},
+		{`{"`, "saved.json", 3, 2},
+	} {
+		input := filepath.Join(t.TempDir(), "input.zip")
+		var data bytes.Buffer
+		archive := zip.NewWriter(&data)
+		w, err := archive.Create("saved.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.WriteString(w, tc.input); err != nil {
+			t.Fatal(err)
+		}
+		if err := archive.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(input, data.Bytes(), 0600); err != nil {
+			t.Fatal(err)
+		}
+		code, _, diagnostics := execute("validate", input, "--from", "zip", "--entry", "saved.json", "--entry-format", "json", "--encoding", "utf-8", "--diagnostics-format", "json")
+		var d document.Diagnostic
+		if code != tc.code || json.Unmarshal([]byte(diagnostics), &d) != nil || d.Source != tc.source || d.Span.Start != tc.start {
+			t.Fatal(code, diagnostics)
+		}
+	}
+}

@@ -6,10 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"unicode"
 
+	"github.com/geekjapan/FumiLoom/archiveinput"
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/format"
 	"github.com/geekjapan/FumiLoom/gaiji"
 	"github.com/geekjapan/FumiLoom/reader"
 	"github.com/geekjapan/FumiLoom/resource"
@@ -23,14 +26,16 @@ type Transform func(context.Context, *document.Document) ([]document.Diagnostic,
 type Options struct {
 	GaijiMap    *gaiji.Mapping    // Explicit local character mappings.
 	GaijiPolicy string            // Empty selects resolve.
-	Encoding    string            // Empty selects UTF-8.
-	WritingMode string            // Empty selects horizontal.
+	Encoding    string            // Empty selects UTF-8 for standalone text. ZIP requires an explicit value.
+	WritingMode string            // Empty preserves a saved mode or uses the reader default.
 	Resolver    resource.Resolver // Explicit authority to read image references.
 	Title       string
 	Authors     []string // A non-nil list replaces the manuscript authors in order.
 	Language    string
 	Identifier  string
 	Modified    string // Explicit publication revision in UTC, to the second.
+	Entry       string // Manuscript path within a ZIP.
+	EntryFormat string // Explicit reader for the ZIP manuscript.
 	From        string
 	To          string // Empty validates the document without writing.
 	Strict      bool
@@ -75,52 +80,133 @@ func (opts Options) applyMetadata(m *document.Metadata) error {
 	return m.Validate()
 }
 
+// ValidateFormats checks format and archive options before any input is opened.
+func (opts Options) ValidateFormats() error {
+	if opts.To != "" {
+		if _, ok := format.LookupWriter(opts.To); !ok {
+			return fmt.Errorf("%w: unsupported output format %q", ErrInvalidOptions, opts.To)
+		}
+	}
+	profile, ok := format.LookupReader(opts.From)
+	if !ok {
+		return fmt.Errorf("%w: unsupported input format %q", ErrInvalidOptions, opts.From)
+	}
+	if (opts.From == "zip" || opts.From == "cbz") && opts.Resolver != nil {
+		return fmt.Errorf("%w: archives use only embedded resources", ErrInvalidOptions)
+	}
+	if opts.From == "zip" {
+		profile, ok = format.LookupReader(opts.EntryFormat)
+		if !ok || opts.EntryFormat == "zip" || opts.EntryFormat == "cbz" || opts.Entry == "" || opts.Encoding == "" {
+			return fmt.Errorf("%w: zip requires entry, manuscript format and encoding", ErrInvalidOptions)
+		}
+	} else if opts.Entry != "" || opts.EntryFormat != "" {
+		return fmt.Errorf("%w: entry options require zip", ErrInvalidOptions)
+	}
+	if opts.Encoding != "" && !slices.Contains(profile.Encodings, opts.Encoding) {
+		return fmt.Errorf("%w: unsupported encoding %q for %s", ErrInvalidOptions, opts.Encoding, profile.ID)
+	}
+	return nil
+}
+
 // Convert borrows the streams. The caller controls their lifetime and commits
 // file output only after success. A failed stream write can leave a prefix.
 func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]document.Diagnostic, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	switch opts.To {
-	case "", "html", "epub", "json":
-	default:
-		return nil, fmt.Errorf("unsupported output format %q", opts.To)
+	if err := opts.ValidateFormats(); err != nil {
+		return nil, err
 	}
 	if !gaiji.ValidPolicy(opts.GaijiPolicy) {
 		return nil, fmt.Errorf("%w: unsupported gaiji policy %q", ErrInvalidOptions, opts.GaijiPolicy)
 	}
 	mode := opts.WritingMode
-	if mode == "" {
-		mode = "horizontal"
-	}
-	if mode != "horizontal" && mode != "vertical" {
+	if mode != "" && mode != "horizontal" && mode != "vertical" {
 		return nil, fmt.Errorf("%w: unsupported writing mode %q", ErrInvalidOptions, mode)
 	}
 	if r == nil || (opts.To != "" && w == nil) {
 		return nil, fmt.Errorf("missing conversion stream")
 	}
-	d, ds, err := reader.ReadEncoded(ctx, r, opts.From, opts.Encoding)
-	if err != nil {
-		return ds, err
+	sourceFormat := opts.From
+	var d *document.Document
+	var ds []document.Diagnostic
+	var err error
+	if opts.From == "zip" || opts.From == "cbz" {
+		archive, err := archiveinput.Read(ctx, r)
+		if err != nil {
+			return nil, err
+		}
+		if opts.From == "cbz" {
+			d, opts.Resolver, err = archive.CBZ(ctx)
+		} else {
+			sourceFormat = opts.EntryFormat
+			r, opts.Resolver, err = archive.Manuscript(ctx, opts.Entry)
+		}
+		if err != nil {
+			return nil, err
+		}
 	}
-	d.WritingMode = mode
+	if d == nil {
+		d, ds, err = reader.ReadEncoded(ctx, r, sourceFormat, opts.Encoding)
+		if opts.From == "zip" {
+			for i := range ds {
+				if ds[i].Source == "" && (sourceFormat != "json" || err != nil) {
+					ds[i].Source = opts.Entry
+				}
+			}
+			if d != nil && sourceFormat != "json" {
+				d.Source, d.SchemaVersion = opts.Entry, document.SchemaVersion
+			}
+		}
+		if err != nil {
+			return ds, err
+		}
+	}
+	if mode != "" {
+		d.WritingMode = mode
+	} else if sourceFormat != "json" && d.WritingMode == "" {
+		d.WritingMode = "horizontal"
+	}
+	if sourceFormat == "json" {
+		if mode != "" && (d.SchemaVersion == "0.1" || d.SchemaVersion == "0.2") {
+			d.SchemaVersion = "0.3"
+		} else if d.SchemaVersion == "0.1" && (len(opts.Authors) > 0 || opts.Identifier != "") {
+			d.SchemaVersion = "0.2"
+		}
+	}
 	if err := opts.applyMetadata(&d.Metadata); err != nil {
 		return ds, fmt.Errorf("%w: %w", ErrInvalidOptions, err)
 	}
-	extra, err := gaiji.Resolve(ctx, d, opts.GaijiMap, opts.GaijiPolicy)
-	ds = append(ds, extra...)
-	if err != nil {
-		return ds, err
+	addDiagnostics := func(items []document.Diagnostic) {
+		for _, diag := range items {
+			if diag.Source == "" {
+				diag.Source = d.Source
+			}
+			ds = append(ds, diag)
+		}
+	}
+	if sourceFormat != "json" || opts.GaijiPolicy != "" || opts.GaijiMap != nil {
+		if sourceFormat == "json" {
+			// Explicit resolution supersedes the saved external character statuses.
+			ds = slices.DeleteFunc(ds, func(diag document.Diagnostic) bool {
+				return strings.HasPrefix(diag.Code, "gaiji-") || strings.HasPrefix(diag.Code, "ivs-")
+			})
+		}
+		extra, err := gaiji.Resolve(ctx, d, opts.GaijiMap, opts.GaijiPolicy)
+		addDiagnostics(extra)
+		if err != nil {
+			return ds, err
+		}
 	}
 	reportValidation := func(err error) ([]document.Diagnostic, error) {
 		var failure *document.ValidationError
 		if errors.As(err, &failure) {
-			ds = append(ds, failure.Diagnostic)
+			addDiagnostics([]document.Diagnostic{failure.Diagnostic})
 		}
 		return ds, err
 	}
 	recovered, err := d.PreserveSplitGaiji()
-	ds = append(ds, recovered...)
+	addDiagnostics(recovered)
 	if err != nil {
 		return reportValidation(err)
 	}
@@ -132,7 +218,7 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 			return ds, fmt.Errorf("nil transform")
 		}
 		extra, err := apply(ctx, d)
-		ds = append(ds, extra...)
+		addDiagnostics(extra)
 		if err != nil {
 			return ds, err
 		}
@@ -140,12 +226,12 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 			return reportValidation(err)
 		}
 	}
-	extra, err = resource.Resolve(ctx, d, opts.Resolver)
-	ds = append(ds, extra...)
+	extra, err := resource.Resolve(ctx, d, opts.Resolver)
+	addDiagnostics(extra)
 	if err != nil {
 		return ds, err
 	}
-	ds = append(ds, writer.Diagnostics(opts.To, d)...)
+	addDiagnostics(writer.Diagnostics(opts.To, d))
 	for _, diag := range ds {
 		if diag.Severity == "error" {
 			return ds, fmt.Errorf("%w: %s", document.ErrInvalid, diag.Code)

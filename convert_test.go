@@ -271,3 +271,49 @@ func TestGaijiBoundaryInTransformedIR(t *testing.T) {
 		t.Fatal(ds, err, g)
 	}
 }
+
+func TestJSONPreservesConversionDecisions(t *testing.T) {
+	ctx := context.Background()
+	mapping, err := gaiji.Load(ctx, strings.NewReader("fumiloom-gaiji-v1\ttest\t1\tMIT\nname:灯火\tU+706F\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved, restored bytes.Buffer
+	opts := f.Options{From: "aozora", To: "json", Title: "原稿", WritingMode: "vertical", GaijiMap: mapping}
+	if ds, err := f.Convert(ctx, strings.NewReader("※［＃灯火］"), &saved, opts); err != nil || len(ds) != 0 {
+		t.Fatal(ds, err)
+	}
+	if ds, err := f.Convert(ctx, bytes.NewReader(saved.Bytes()), &restored, f.Options{From: "json", To: "json"}); err != nil || len(ds) != 0 || !bytes.Equal(restored.Bytes(), saved.Bytes()) {
+		t.Fatal(ds, err, restored.String())
+	}
+}
+
+func TestLegacyJSONWritingModeOverride(t *testing.T) {
+	const src = `{"schemaVersion":"0.1","metadata":{"title":"本","language":"ja"},"blocks":[]}`
+	for _, mode := range []string{"", "vertical"} {
+		var out bytes.Buffer
+		ds, err := f.Convert(context.Background(), strings.NewReader(src), &out, f.Options{From: "json", To: "json", WritingMode: mode})
+		var d document.Document
+		if err != nil || json.Unmarshal(out.Bytes(), &d) != nil || d.WritingMode != mode || mode == "" && d.SchemaVersion != "0.1" {
+			t.Fatal(ds, err, out.String())
+		}
+	}
+}
+
+func TestExplicitMappingReplacesSavedGaijiWarning(t *testing.T) {
+	ctx := context.Background()
+	var saved, out bytes.Buffer
+	opts := f.Options{From: "aozora", To: "json"}
+	if ds, err := f.Convert(ctx, strings.NewReader("※［＃灯火］"), &saved, opts); err != nil || len(ds) != 1 || ds[0].Code != "gaiji-unresolved" {
+		t.Fatal(ds, err)
+	}
+	mapping, err := gaiji.Load(ctx, strings.NewReader("fumiloom-gaiji-v1\ttest\t1\tMIT\nname:灯火\tU+706F\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts = f.Options{From: "json", To: "json", GaijiMap: mapping, Strict: true}
+	ds, err := f.Convert(ctx, &saved, &out, opts)
+	if err != nil || len(ds) != 0 || !strings.Contains(out.String(), `"value":"灯"`) {
+		t.Fatal(err, ds, out.String())
+	}
+}
