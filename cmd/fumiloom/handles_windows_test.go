@@ -21,3 +21,21 @@ func handleCount(t *testing.T) int {
 	}
 	return int(count)
 }
+
+// A share mode of zero excludes concurrent opens for reading, writing and deletion.
+func assertFixturesClosed(t *testing.T, paths ...string) {
+	t.Helper()
+	for _, path := range paths {
+		name, err := syscall.UTF16PtrFromString(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h, err := syscall.CreateFile(name, syscall.GENERIC_READ, 0, nil, syscall.OPEN_EXISTING, syscall.FILE_FLAG_BACKUP_SEMANTICS, 0)
+		if err != nil {
+			t.Fatalf("exclusive fixture open failed for %s: %v", path, err)
+		}
+		if err := syscall.CloseHandle(h); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
