@@ -1,0 +1,8 @@
+plaintext html offline conversion passed
+aozora html offline conversion passed
+markdown json offline conversion passed
+html html offline conversion passed
+xhtml html offline conversion passed
+json html offline conversion passed
+zip html offline conversion passed
+cbz html offline conversion passed
