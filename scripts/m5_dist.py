@@ -61,13 +61,15 @@ def build(checkout, work, commit, target, env, native):
     (stage / "SHA256SUMS").write_bytes("".join(f"{sha}  {name}\n" for name, sha in sums.items()).encode())
     archive = work / f"fumiloom-{VERSION}-{target}.zip"
     with ZipFile(archive, "x", compression=ZIP_STORED) as package:
-        for file in sorted(stage.iterdir()):
+        for file in sorted(stage.iterdir(), key=lambda entry: entry.name):
             info = ZipInfo(file.name, date_time=(1980, 1, 1, 0, 0, 0))
             info.create_system = 3
             mode = 0o755 if file == binary else 0o644
             info.external_attr = (stat.S_IFREG | mode) << 16
             package.writestr(info, file.read_bytes())
     with ZipFile(archive) as package:
+        if package.namelist() != sorted(names | {"SHA256SUMS"}):
+            raise ValueError("archive members are out of canonical order")
         if package.testzip() or any(digest(package.read(name)) != sha for name, sha in sums.items()):
             raise ValueError("archive contents disagree with stage")
         if native:
