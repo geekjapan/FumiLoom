@@ -53,7 +53,10 @@ func ReadMarkup(ctx context.Context, r io.Reader, format, encoding string) (*doc
 		p.doc.Blocks, err = p.flow(root.children)
 	}
 	if err == nil {
-		if e := p.doc.Validate(); e != nil {
+		if e := p.doc.ValidateContext(ctx); e != nil {
+			if ctx.Err() != nil {
+				return nil, p.ds, ctx.Err()
+			}
 			err = p.fail(root.span, e.Error())
 		} else if len(p.headingIDs) > 0 {
 			plan := document.PlanNavigation(p.doc)

@@ -17,6 +17,7 @@ import (
 	"unicode"
 
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/internal/contextio"
 	"github.com/geekjapan/FumiLoom/internal/grapheme"
 	"github.com/geekjapan/FumiLoom/resource"
 )
@@ -31,18 +32,6 @@ const (
 type Archive struct{ files map[string][]byte }
 
 func invalid(reason string) error { return fmt.Errorf("%w: archive %s", document.ErrInvalid, reason) }
-
-type contextReader struct {
-	ctx context.Context
-	r   io.Reader
-}
-
-func (r contextReader) Read(p []byte) (int, error) {
-	if err := r.ctx.Err(); err != nil {
-		return 0, err
-	}
-	return r.r.Read(p)
-}
 
 // directory checks the physical record count before archive/zip allocates its index.
 // Only single-disk, classic ZIP with an exact end record is supported.
@@ -188,7 +177,7 @@ func Read(ctx context.Context, r io.Reader) (*Archive, error) {
 	if r == nil {
 		return nil, invalid("missing reader")
 	}
-	data, err := io.ReadAll(io.LimitReader(contextReader{ctx, r}, maxArchive+1))
+	data, err := io.ReadAll(io.LimitReader(contextio.Reader(ctx, r), maxArchive+1))
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +235,7 @@ func Read(ctx context.Context, r io.Reader) (*Archive, error) {
 		if f.Method == zip.Deflate {
 			stream = flate.NewReader(raw)
 		}
-		body, err := io.ReadAll(io.LimitReader(contextReader{ctx, stream}, int64(f.UncompressedSize64)+1))
+		body, err := io.ReadAll(io.LimitReader(contextio.Reader(ctx, stream), int64(f.UncompressedSize64)+1))
 		closeErr := stream.Close()
 		if ctx.Err() != nil {
 			return nil, ctx.Err()

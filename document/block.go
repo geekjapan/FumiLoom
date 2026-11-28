@@ -33,6 +33,9 @@ func (v *inlineValidation) blocks(bs []Block, parent Span, source, parentType st
 	prev := parent.Start
 	var entries map[string]int
 	for i, b := range bs {
+		if err := v.ctx.Err(); err != nil {
+			return err
+		}
 		if (v.legacy && b.Level != 0) || b.Level < 0 || b.Level > maxLevel || (b.Type != "heading" && b.Level != 0) {
 			return fmt.Errorf("%w: heading level", ErrInvalid)
 		}

@@ -4,13 +4,13 @@ package decode
 import (
 	"context"
 	_ "embed"
-	"errors"
 	"fmt"
 	"io"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/internal/contextio"
 )
 
 //go:embed shift_jis.bin
@@ -48,16 +48,10 @@ func Read(ctx context.Context, r io.Reader, encoding string) (Source, []document
 	}
 	var buf [32 * 1024]byte
 	var input []byte
-	emptyReads := 0
+	r = contextio.Reader(ctx, r)
 	for {
-		if err := ctx.Err(); err != nil {
-			return Source{}, nil, err
-		}
 		p := buf[:min(len(buf), document.MaxBytes-len(input)+1)]
 		n, err := r.Read(p)
-		if n < 0 || n > len(p) {
-			return Source{}, nil, errors.New("invalid input reader byte count")
-		}
 		if n > document.MaxBytes-len(input) {
 			return failure("input-size-limit", "input exceeds byte limit", document.MaxBytes, document.MaxBytes+1)
 		}
@@ -67,14 +61,6 @@ func Read(ctx context.Context, r io.Reader, encoding string) (Source, []document
 		}
 		if err != nil {
 			return Source{}, nil, err
-		}
-		if n == 0 {
-			emptyReads++
-			if emptyReads >= 100 {
-				return Source{}, nil, io.ErrNoProgress
-			}
-		} else {
-			emptyReads = 0
 		}
 	}
 	if err := ctx.Err(); err != nil {

@@ -1,11 +1,13 @@
 package document
 
 import (
+	"context"
 	"fmt"
 	"strings"
 )
 
 type inlineValidation struct {
+	ctx                 context.Context
 	nodes, bytes, marks int
 	legacy, m2, m3, m4  bool
 	checkGaiji          bool
@@ -27,6 +29,9 @@ func (v *inlineValidation) check(inlines []Inline, parent Span, depth int, insid
 	v.nodes -= len(inlines)
 	prev := parent.Start
 	for i, n := range inlines {
+		if err := v.ctx.Err(); err != nil {
+			return err
+		}
 		if n.Span.Start < prev || n.Span.End <= n.Span.Start || n.Span.End > parent.End {
 			return fmt.Errorf("%w: inline %d span", ErrInvalid, i)
 		}
@@ -124,6 +129,9 @@ func (v *inlineValidation) validShape(n Inline) bool {
 
 // PlainText returns visible text in reading order for a validated inline, omitting ruby readings.
 func (n Inline) PlainText() string {
+	if len(n.Children) == 0 && n.Gaiji == nil && n.Type != "kanbun" {
+		return n.Text
+	}
 	var b strings.Builder
 	n.writePlainText(&b)
 	return b.String()

@@ -152,7 +152,7 @@ func Resolve(ctx context.Context, d *document.Document, mapping *Mapping, policy
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if err := d.Validate(); err != nil {
+	if err := d.ValidateContext(ctx); err != nil {
 		return nil, err
 	}
 	var ds []document.Diagnostic

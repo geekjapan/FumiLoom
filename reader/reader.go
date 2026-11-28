@@ -165,7 +165,7 @@ func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*do
 		slices.SortStableFunc(p.warnings, func(a, b document.Diagnostic) int { return cmp.Compare(a.Span.Start, b.Span.Start) })
 	}
 
-	if err := d.Validate(); err != nil {
+	if err := d.ValidateContext(ctx); err != nil {
 		return nil, p.warnings, err
 	}
 	if err := ctx.Err(); err != nil {

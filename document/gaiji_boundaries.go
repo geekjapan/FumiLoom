@@ -1,6 +1,7 @@
 package document
 
 import (
+	"context"
 	"strings"
 
 	"github.com/geekjapan/FumiLoom/internal/grapheme"
@@ -93,8 +94,13 @@ func gaijiBoundaries(nodes []Inline, source string, recoverNodes *[]locatedInlin
 // PreserveSplitGaiji substitutes original notes for resolved characters where
 // an annotation would split their grapheme. It makes a single recovery pass.
 func (d *Document) PreserveSplitGaiji() ([]Diagnostic, error) {
+	return d.PreserveSplitGaijiContext(context.Background())
+}
+
+// PreserveSplitGaijiContext observes cancellation and rolls back incomplete repairs.
+func (d *Document) PreserveSplitGaijiContext(ctx context.Context) ([]Diagnostic, error) {
 	var nodes []locatedInline
-	if err := d.validate(&nodes); err != nil {
+	if err := d.validate(ctx, &nodes); err != nil {
 		return nil, err
 	}
 	if len(nodes) == 0 {
@@ -110,7 +116,7 @@ func (d *Document) PreserveSplitGaiji() ([]Diagnostic, error) {
 		n.Gaiji = &literal
 		ds = append(ds, Diagnostic{Source: located.source, Code: "gaiji-grapheme-boundary", Severity: "warning", Message: "external character note preserved because replacement would split an annotated grapheme", Span: n.Span})
 	}
-	if err := d.Validate(); err != nil {
+	if err := d.ValidateContext(ctx); err != nil {
 		for i, n := range nodes {
 			n.node.Gaiji = originals[i]
 		}

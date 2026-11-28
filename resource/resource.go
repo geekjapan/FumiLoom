@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/geekjapan/FumiLoom/document"
+	"github.com/geekjapan/FumiLoom/internal/contextio"
 )
 
 const maxTotalPixels = 32 << 20
@@ -27,18 +28,6 @@ var (
 	ErrLimit   = errors.New("image resource limit exceeded")
 	ErrIO      = errors.New("image resource I/O failure")
 )
-
-type contextReader struct {
-	ctx context.Context
-	r   io.Reader
-}
-
-func (r contextReader) Read(p []byte) (int, error) {
-	if err := r.ctx.Err(); err != nil {
-		return 0, err
-	}
-	return r.r.Read(p)
-}
 
 // Resolve replaces resource descriptors atomically after reading each declared image.
 func Resolve(ctx context.Context, d *document.Document, resolver Resolver) ([]document.Diagnostic, error) {
@@ -108,7 +97,7 @@ func read(ctx context.Context, resolver Resolver, r document.Resource, limit int
 	if stream == nil {
 		return nil, ErrIO
 	}
-	data, err := io.ReadAll(io.LimitReader(contextReader{ctx, stream}, int64(limit)+1))
+	data, err := io.ReadAll(io.LimitReader(contextio.Reader(ctx, stream), int64(limit)+1))
 	closeErr := stream.Close()
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrIO, err)
@@ -259,7 +248,7 @@ func inspect(ctx context.Context, r document.Resource, data []byte, remainingPix
 	default:
 		return r, ErrContent
 	}
-	input := func() io.Reader { return contextReader{ctx, bytes.NewReader(data)} }
+	input := func() io.Reader { return contextio.Reader(ctx, bytes.NewReader(data)) }
 	cfg, err := config(input())
 	if err != nil {
 		return r, contentError(ctx, err)

@@ -298,7 +298,10 @@ func ReadJSON(ctx context.Context, r io.Reader) (*document.Document, []document.
 		}
 	}
 	if err == nil {
-		if invalid := book.Validate(); invalid != nil {
+		if invalid := book.ValidateContext(ctx); invalid != nil {
+			if ctx.Err() != nil {
+				return nil, ds, ctx.Err()
+			}
 			err = p.fail(root, invalid.Error())
 		}
 	}

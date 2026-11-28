@@ -80,7 +80,7 @@ func ReadMarkdown(ctx context.Context, r io.Reader, encoding string) (*document.
 	}
 	if err == nil {
 		d.Blocks = append(d.Blocks, blocks...)
-		err = d.Validate()
+		err = d.ValidateContext(ctx)
 	}
 	if err == nil {
 		err = ctx.Err()

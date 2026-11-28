@@ -2,6 +2,7 @@
 package document
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"regexp"
@@ -164,9 +165,15 @@ func (m Metadata) Validate() error {
 }
 
 // Validate checks source order, node shapes and the limits shared by all writers.
-func (d *Document) Validate() error { return d.validate(nil) }
+func (d *Document) Validate() error { return d.ValidateContext(context.Background()) }
 
-func (d *Document) validate(recoverNodes *[]locatedInline) error {
+// ValidateContext also observes cancellation during the bounded IR traversal.
+func (d *Document) ValidateContext(ctx context.Context) error { return d.validate(ctx, nil) }
+
+func (d *Document) validate(ctx context.Context, recoverNodes *[]locatedInline) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if d == nil || (d.SchemaVersion != SchemaVersion && d.SchemaVersion != "0.4" && d.SchemaVersion != "0.3" && d.SchemaVersion != "0.2" && d.SchemaVersion != "0.1") || d.Blocks == nil {
 		return fmt.Errorf("%w: document header", ErrInvalid)
 	}
@@ -187,7 +194,7 @@ func (d *Document) validate(recoverNodes *[]locatedInline) error {
 	if err := d.Metadata.Validate(); err != nil {
 		return err
 	}
-	budget := inlineValidation{nodes: MaxNodes, bytes: MaxBytes, marks: MaxNodes, legacy: legacy, m2: m2, m3: m3, m4: m4, ids: ids}
+	budget := inlineValidation{ctx: ctx, nodes: MaxNodes, bytes: MaxBytes, marks: MaxNodes, legacy: legacy, m2: m2, m3: m3, m4: m4, ids: ids}
 	if d.Source != "" && (!m4 || ValidateResourcePath(d.Source) != nil || !budget.text(d.Source)) {
 		return fmt.Errorf("%w: document source", ErrInvalid)
 	}

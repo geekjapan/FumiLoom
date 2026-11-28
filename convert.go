@@ -14,6 +14,7 @@ import (
 	"github.com/geekjapan/FumiLoom/document"
 	"github.com/geekjapan/FumiLoom/format"
 	"github.com/geekjapan/FumiLoom/gaiji"
+	"github.com/geekjapan/FumiLoom/internal/contextio"
 	"github.com/geekjapan/FumiLoom/reader"
 	"github.com/geekjapan/FumiLoom/resource"
 	"github.com/geekjapan/FumiLoom/writer"
@@ -111,6 +112,14 @@ func (opts Options) ValidateFormats() error {
 // Convert borrows the streams. The caller controls their lifetime and commits
 // file output only after success. A failed stream write can leave a prefix.
 func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]document.Diagnostic, error) {
+	ds, err := convert(ctx, r, w, opts)
+	if code := contextio.ErrorCode(err); code != "" {
+		ds = append(ds, document.Diagnostic{Severity: "error", Code: code, Message: err.Error()})
+	}
+	return ds, err
+}
+
+func convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]document.Diagnostic, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -205,7 +214,7 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 		}
 		return ds, err
 	}
-	recovered, err := d.PreserveSplitGaiji()
+	recovered, err := d.PreserveSplitGaijiContext(ctx)
 	addDiagnostics(recovered)
 	if err != nil {
 		return reportValidation(err)
@@ -222,7 +231,7 @@ func Convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 		if err != nil {
 			return ds, err
 		}
-		if err := d.Validate(); err != nil {
+		if err := d.ValidateContext(ctx); err != nil {
 			return reportValidation(err)
 		}
 	}

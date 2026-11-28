@@ -5,6 +5,7 @@ import (
 	"compress/zlib"
 	"context"
 	"encoding/binary"
+	"github.com/geekjapan/FumiLoom/internal/contextio"
 	"image/jpeg"
 	"io"
 )
@@ -38,7 +39,7 @@ func pngContainer(ctx context.Context, data []byte, width, height int) error {
 				return err
 			}
 			maxRaw := int64(8*width*height + 7*height)
-			n, err := io.Copy(io.Discard, io.LimitReader(contextReader{ctx, z}, maxRaw+1))
+			n, err := io.Copy(io.Discard, io.LimitReader(contextio.Reader(ctx, z), maxRaw+1))
 			closeErr := z.Close()
 			if err != nil {
 				return err
@@ -130,7 +131,7 @@ func jpegScan(ctx context.Context, data []byte, start int) error {
 				cut--
 			}
 			short := io.MultiReader(bytes.NewReader(data[:cut]), bytes.NewReader(data[pos:]))
-			if _, err := jpeg.Decode(contextReader{ctx, short}); err == nil {
+			if _, err := jpeg.Decode(contextio.Reader(ctx, short)); err == nil {
 				return ErrContent
 			}
 			return ctx.Err()

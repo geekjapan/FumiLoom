@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"github.com/geekjapan/FumiLoom/internal/contextio"
 	"io"
 	"strings"
 	"unicode"
@@ -36,7 +37,7 @@ func Load(ctx context.Context, r io.Reader) (*Mapping, error) {
 	if r == nil {
 		return nil, fmt.Errorf("%w: missing gaiji map", ErrInvalidMap)
 	}
-	limited := &io.LimitedReader{R: r, N: maxBytes + 1}
+	limited := &io.LimitedReader{R: contextio.Reader(ctx, r), N: maxBytes + 1}
 	hash := sha256.New()
 	s := bufio.NewScanner(io.TeeReader(limited, hash))
 	s.Buffer(make([]byte, 1024), 4096)

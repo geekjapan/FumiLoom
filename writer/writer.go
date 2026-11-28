@@ -22,7 +22,7 @@ func Write(ctx context.Context, w io.Writer, format string, d *document.Document
 	if w == nil || d == nil {
 		return errors.New("writer requires a document and destination")
 	}
-	if err := d.Validate(); err != nil {
+	if err := d.ValidateContext(ctx); err != nil {
 		return err
 	}
 	dst := output{ctx, w}
@@ -74,6 +74,9 @@ func (o output) Write(p []byte) (int, error) {
 	n, err := o.w.Write(p)
 	if err == nil && n != len(p) {
 		err = io.ErrShortWrite
+	}
+	if err == nil {
+		err = o.ctx.Err()
 	}
 	return n, err
 }
