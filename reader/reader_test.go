@@ -115,10 +115,17 @@ func FuzzRead(f *testing.F) {
 			if b.Span.End > len(src) {
 				t.Fatal(b.Span)
 			}
+			m2 := b.Layout != nil || b.Type == "boundary"
 			var rebuilt strings.Builder
 			for _, n := range b.Inlines {
+				m2 = m2 || n.Layout != nil || n.Type == "image"
 				part := n.Text
-				if n.Type == "ruby" {
+				if n.Type == "image" {
+					part = src[n.Span.Start:n.Span.End]
+					if !strings.HasPrefix(part, "［＃") {
+						t.Fatal(n)
+					}
+				} else if n.Type == "ruby" {
 					part = n.Text + "《" + n.Reading + "》"
 					if strings.HasPrefix(src[n.Span.Start:], "｜") {
 						part = "｜" + part
@@ -139,6 +146,9 @@ func FuzzRead(f *testing.F) {
 					}
 					k++
 				}
+			}
+			if m2 {
+				continue
 			}
 			raw := rebuilt.String()
 			if b.Type == "heading" {

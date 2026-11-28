@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	SchemaVersion = "0.2"
+	SchemaVersion = "0.3"
 	MaxBytes      = 8 << 20
 	MaxNodes      = 100_000
 )
@@ -32,23 +32,55 @@ type Metadata struct {
 }
 
 type Document struct {
-	SchemaVersion string   `json:"schemaVersion"`
-	Metadata      Metadata `json:"metadata"`
-	Blocks        []Block  `json:"blocks"`
+	SchemaVersion string     `json:"schemaVersion"`
+	Metadata      Metadata   `json:"metadata"`
+	WritingMode   string     `json:"writingMode,omitempty"`
+	Resources     []Resource `json:"resources,omitempty"`
+	Blocks        []Block    `json:"blocks"`
 }
 
 type Block struct {
-	Type    string   `json:"type"`
-	Level   int      `json:"level,omitempty"`
-	Inlines []Inline `json:"inlines"`
-	Span    Span     `json:"span"`
+	Type      string       `json:"type"`
+	Layout    *BlockLayout `json:"layout,omitempty"`
+	BreakKind string       `json:"breakKind,omitempty"`
+	Level     int          `json:"level,omitempty"`
+	Inlines   []Inline     `json:"inlines"`
+	Span      Span         `json:"span"`
 }
 
 type Inline struct {
-	Type    string `json:"type"`
-	Text    string `json:"text"`
-	Reading string `json:"reading,omitempty"`
-	Span    Span   `json:"span"`
+	Type       string        `json:"type"`
+	Text       string        `json:"text"`
+	Layout     *InlineLayout `json:"layout,omitempty"`
+	Width      int           `json:"width,omitempty"`
+	Height     int           `json:"height,omitempty"`
+	ResourceID string        `json:"resourceId,omitempty"`
+	Reading    string        `json:"reading,omitempty"`
+	Span       Span          `json:"span"`
+}
+
+type BlockLayout struct {
+	WritingMode string `json:"writingMode,omitempty"`
+	Indent      int    `json:"indent,omitempty"`
+	Raise       int    `json:"raise,omitempty"`
+	Align       string `json:"align,omitempty"`
+}
+
+type InlineLayout struct {
+	WritingMode string `json:"writingMode,omitempty"`
+	Combine     bool   `json:"combine,omitempty"`
+	Emphasis    string `json:"emphasis,omitempty"`
+	Bold        bool   `json:"bold,omitempty"`
+}
+
+type Resource struct {
+	ID        string `json:"id"`
+	Path      string `json:"path"`
+	MediaType string `json:"mediaType,omitempty"`
+	SHA256    string `json:"sha256,omitempty"`
+	Width     int    `json:"width,omitempty"`
+	Height    int    `json:"height,omitempty"`
+	Data      []byte `json:"-"`
 }
 
 type Diagnostic struct {
@@ -112,10 +144,18 @@ func (m Metadata) Validate() error {
 
 // Validate checks source order, node shapes and the limits shared by all writers.
 func (d *Document) Validate() error {
-	if d == nil || (d.SchemaVersion != SchemaVersion && d.SchemaVersion != "0.1") || d.Blocks == nil {
+	if d == nil || (d.SchemaVersion != SchemaVersion && d.SchemaVersion != "0.2" && d.SchemaVersion != "0.1") || d.Blocks == nil {
 		return fmt.Errorf("%w: document header", ErrInvalid)
 	}
 	legacy := d.SchemaVersion == "0.1"
+	m2 := d.SchemaVersion == SchemaVersion
+	if (!m2 && (d.WritingMode != "" || d.Resources != nil)) || !validWritingMode(d.WritingMode) {
+		return fmt.Errorf("%w: document layout or resources", ErrInvalid)
+	}
+	ids, err := validateResources(d.Resources)
+	if err != nil {
+		return err
+	}
 	if legacy && (len(d.Metadata.Authors) != 0 || d.Metadata.Identifier != "") {
 		return fmt.Errorf("%w: metadata needs schema 0.2", ErrInvalid)
 	}
@@ -130,7 +170,7 @@ func (d *Document) Validate() error {
 		if (legacy && b.Level != 0) || b.Level < 0 || b.Level > 3 || (b.Type != "heading" && b.Level != 0) {
 			return fmt.Errorf("%w: heading level", ErrInvalid)
 		}
-		if (b.Type != "paragraph" && b.Type != "heading") || b.Inlines == nil || (b.Type == "heading" && len(b.Inlines) == 0) || b.Span.Start < prev || b.Span.End < b.Span.Start || b.Span.End > MaxBytes {
+		if !b.validShape(m2) || b.Inlines == nil || b.Span.Start < prev || b.Span.End < b.Span.Start || b.Span.End > MaxBytes {
 			return fmt.Errorf("%w: block %d", ErrInvalid, i)
 		}
 		if len(b.Inlines) > MaxNodes-nodes {
@@ -139,7 +179,7 @@ func (d *Document) Validate() error {
 		nodes += len(b.Inlines)
 		prev = b.Span.Start
 		for j, n := range b.Inlines {
-			if n.Span.Start < prev || n.Span.End <= n.Span.Start || n.Span.End > b.Span.End || n.Text == "" || len(n.Text) > MaxBytes-textBytes {
+			if n.Span.Start < prev || n.Span.End <= n.Span.Start || n.Span.End > b.Span.End || (n.Text == "" && n.Type != "image") || len(n.Text) > MaxBytes-textBytes {
 				return fmt.Errorf("%w: inline %d/%d", ErrInvalid, i, j)
 			}
 			textBytes += len(n.Text)
@@ -147,7 +187,17 @@ func (d *Document) Validate() error {
 				return fmt.Errorf("%w: inline content %d/%d", ErrInvalid, i, j)
 			}
 			textBytes += len(n.Reading)
+			if l := n.Layout; l != nil && (!m2 || !validWritingMode(l.WritingMode) || (l.Emphasis != "" && l.Emphasis != "dot")) {
+				return fmt.Errorf("%w: inline layout", ErrInvalid)
+			}
+			if n.Type != "image" && (n.ResourceID != "" || n.Width != 0 || n.Height != 0) {
+				return fmt.Errorf("%w: unexpected image fields", ErrInvalid)
+			}
 			switch n.Type {
+			case "image":
+				if !m2 || len(n.ResourceID) != 68 || !ids[n.ResourceID] || n.Reading != "" || ((n.Width != 0 || n.Height != 0) && !validDimensions(n.Width, n.Height)) {
+					return fmt.Errorf("%w: invalid image reference", ErrInvalid)
+				}
 			case "text", "unknown":
 				if n.Reading != "" {
 					return fmt.Errorf("%w: unexpected reading", ErrInvalid)
@@ -168,4 +218,32 @@ func (d *Document) Validate() error {
 		prev = b.Span.End
 	}
 	return nil
+}
+
+func validWritingMode(mode string) bool {
+	return mode == "" || mode == "horizontal" || mode == "vertical"
+}
+
+func (b Block) validShape(m2 bool) bool {
+	if b.Type == "boundary" {
+		return m2 && b.Span.End > b.Span.Start && b.Layout == nil && len(b.Inlines) == 0 &&
+			(b.BreakKind == "page" || b.BreakKind == "recto" || b.BreakKind == "column")
+	}
+	if b.BreakKind != "" {
+		return false
+	}
+	if l := b.Layout; l != nil && (!m2 || !validWritingMode(l.WritingMode) || l.Indent < 0 || l.Indent > 99 ||
+		l.Raise < 0 || l.Raise > 99 || (l.Align != "" && l.Align != "end")) {
+		return false
+	}
+	switch b.Type {
+	case "paragraph":
+		return true
+	case "heading":
+		return len(b.Inlines) > 0
+	case "image":
+		return m2 && len(b.Inlines) == 1 && b.Inlines[0].Type == "image"
+	default:
+		return false
+	}
 }

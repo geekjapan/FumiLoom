@@ -38,6 +38,15 @@ func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*do
 	if err != nil {
 		return nil, p.warnings, err
 	}
+	var plan publishingPlan
+	var layout document.BlockLayout
+	resourceIndex := map[string]int{}
+	if format == "aozora" {
+		plan, err = p.planPublishing(ctx, max(at, literalEnd))
+		if err != nil {
+			return nil, p.warnings, err
+		}
+	}
 	for at < len(src.Text) {
 		if err := ctx.Err(); err != nil {
 			return nil, p.warnings, err
@@ -49,6 +58,25 @@ func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*do
 		line := src.Text[at:end]
 		b := document.Block{Type: "paragraph", Span: p.span(at, end), Inlines: []document.Inline{}}
 		if format == "aozora" && at >= literalEnd {
+			if change, ok := plan.scopes[at]; ok {
+				change.apply(&layout)
+				at = next
+				continue
+			}
+			if kind := plan.breaks[at]; kind != "" {
+				b.Type, b.BreakKind = "boundary", kind
+				d.Blocks = append(d.Blocks, b)
+				at = next
+				continue
+			}
+			effective := layout
+			change, prefix := lineLayout(line)
+			if prefix != 0 {
+				change.apply(&effective)
+			}
+			if effective != (document.BlockLayout{}) {
+				b.Layout = &effective
+			}
 			level := multiOpenLevel(line)
 			closeAt, closeEnd, afterClose := 0, 0, 0
 			if level != 0 {
@@ -73,7 +101,10 @@ func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*do
 					bodyAt = bodyNext
 				}
 				next = afterClose
-			} else if err = p.parseBlockLine(ctx, &b, line, at); err != nil {
+			} else if err = p.parseBlockLine(ctx, &b, line[prefix:], at+prefix); err != nil {
+				return nil, p.warnings, err
+			}
+			if err = p.parsePublishingInline(ctx, d, &b, resourceIndex); err != nil {
 				return nil, p.warnings, err
 			}
 		} else if line != "" {
@@ -140,7 +171,7 @@ func multiClose(ctx context.Context, s string, at, level int) (start, end, next 
 		if line == closeMarker && hasText {
 			return at, end, next, nil
 		}
-		if containsHeadingMarker(line) {
+		if scopeChange(line).kind != "" || breakKind(line) != "" || containsHeadingMarker(line) {
 			break
 		}
 		hasText = hasText || line != ""
