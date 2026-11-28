@@ -1,0 +1,438 @@
+base=9784067ded3248d5b8bff41f254c8e15f956096e host=macOS-27.2.1-arm64-arm-64bit-Mach-O GOMAXPROCS=4 trials=5 CPUs=14 load=(69.291015625, 40.939453125, 23.07177734375) go=go version go1.26.11 darwin/arm64
+case	input_B	output_B	wall_ms median [min,max]	CPU_ms median [min,max]	peak_RSS_MiB median [min,max]	MB/s	SHA256
+M4 Decoder/cp932
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Decoder/cp932-4         	   16120	     74216 ns/op	 110.38 MB/s	  243227 B/op	      22 allocs/op
+PASS
+File: M4.test
+Type: cpu
+Time: 2026-11-29 00:31:23 JST
+Duration: 1.30s, Total samples = 1650ms (126.64%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 330ms, 20.00% of 1650ms total
+      flat  flat%   sum%        cum   cum%
+     280ms 16.97% 16.97%      330ms 20.00%  github.com/geekjapan/FumiLoom/internal/decode.Read
+      50ms  3.03% 20.00%       50ms  3.03%  github.com/geekjapan/FumiLoom/internal/decode.legacyRune
+
+M4 Parser/references
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Parser/references-4         	     615	   1886516 ns/op	  32.57 MB/s	 4898784 B/op	   10355 allocs/op
+PASS
+File: M4.test
+Type: cpu
+Time: 2026-11-29 00:31:24 JST
+Duration: 1.30s, Total samples = 1.51s (115.80%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 0.23s, 15.23% of 1.51s total
+Showing top 8 nodes out of 22
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      0.32s 21.19%  github.com/geekjapan/FumiLoom/reader.Read
+     0.01s  0.66%  0.66%      0.32s 21.19%  github.com/geekjapan/FumiLoom/reader.ReadEncoded
+         0     0%  0.66%      0.14s  9.27%  github.com/geekjapan/FumiLoom/reader.(*parser).parsePublishingInline
+     0.03s  1.99%  2.65%      0.14s  9.27%  github.com/geekjapan/FumiLoom/reader.(*parser).publishInlines
+         0     0%  2.65%      0.10s  6.62%  github.com/geekjapan/FumiLoom/reader.(*parser).parseBlockLine
+     0.10s  6.62%  9.27%      0.10s  6.62%  github.com/geekjapan/FumiLoom/reader.(*parser).parseLine
+     0.05s  3.31% 12.58%      0.05s  3.31%  github.com/geekjapan/FumiLoom/reader.reference
+     0.04s  2.65% 15.23%      0.04s  2.65%  github.com/geekjapan/FumiLoom/internal/decode.Read
+
+M4 Unicode/clusters
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Unicode/clusters-4         	   32520	     40460 ns/op	 202.47 MB/s	       0 B/op	       0 allocs/op
+PASS
+File: M4.test
+Type: cpu
+Time: 2026-11-29 00:31:25 JST
+Duration: 1.51s, Total samples = 1080ms (71.50%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 920ms, 85.19% of 1080ms total
+      flat  flat%   sum%        cum   cum%
+     430ms 39.81% 39.81%      640ms 59.26%  github.com/geekjapan/FumiLoom/internal/grapheme.property
+     210ms 19.44% 59.26%      210ms 19.44%  github.com/geekjapan/FumiLoom/internal/grapheme.property.func1 (inline)
+     190ms 17.59% 76.85%      190ms 17.59%  github.com/geekjapan/FumiLoom/internal/grapheme.context.joins
+      90ms  8.33% 85.19%       90ms  8.33%  github.com/geekjapan/FumiLoom/internal/grapheme.(*context).advance
+
+M4 GaijiResolver
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/GaijiResolver-4         	    5413	    235847 ns/op	  93.35 MB/s	   47164 B/op	    3072 allocs/op
+PASS
+File: M4.test
+Type: cpu
+Time: 2026-11-29 00:31:27 JST
+Duration: 1.41s, Total samples = 1.14s (80.58%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 0.03s, 2.63% of 1.14s total
+Showing top 8 nodes out of 21
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      0.48s 42.11%  github.com/geekjapan/FumiLoom/gaiji.Resolve
+         0     0%     0%      0.30s 26.32%  github.com/geekjapan/FumiLoom/document.(*Document).Validate (inline)
+         0     0%     0%      0.30s 26.32%  github.com/geekjapan/FumiLoom/document.(*Document).validate
+     0.01s  0.88%  0.88%      0.30s 26.32%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).blocks
+     0.01s  0.88%  1.75%      0.19s 16.67%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).check
+     0.01s  0.88%  2.63%      0.18s 15.79%  github.com/geekjapan/FumiLoom/gaiji.Resolve-range1
+         0     0%  2.63%      0.18s 15.79%  github.com/geekjapan/FumiLoom/gaiji.Resolve.Resolve.WalkBlocks.func2.func3
+         0     0%  2.63%      0.18s 15.79%  github.com/geekjapan/FumiLoom/gaiji.Resolve.WalkBlocks.func2 (inline)
+
+M4 IRValidator
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/IRValidator-4         	    8061	    163177 ns/op	 134.92 MB/s	   28730 B/op	    2049 allocs/op
+PASS
+File: M4.test
+Type: cpu
+Time: 2026-11-29 00:31:29 JST
+Duration: 1.51s, Total samples = 1110ms (73.40%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 680ms, 61.26% of 1110ms total
+Showing top 8 nodes out of 17
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      890ms 80.18%  github.com/geekjapan/FumiLoom/document.(*Document).Validate
+         0     0%     0%      890ms 80.18%  github.com/geekjapan/FumiLoom/document.(*Document).validate
+      30ms  2.70%  2.70%      880ms 79.28%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).blocks
+      20ms  1.80%  4.50%      470ms 42.34%  github.com/geekjapan/FumiLoom/document.gaijiBoundaries
+      30ms  2.70%  7.21%      380ms 34.23%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).check
+     330ms 29.73% 36.94%      330ms 29.73%  github.com/geekjapan/FumiLoom/document.gaijiBoundaries.func1
+      20ms  1.80% 38.74%      310ms 27.93%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).text (inline)
+     250ms 22.52% 61.26%      290ms 26.13%  github.com/geekjapan/FumiLoom/document.validText
+
+M4 ResourceResolver
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/ResourceResolver-4         	   10000	    140756 ns/op	   2.71 MB/s	  115429 B/op	      51 allocs/op
+PASS
+File: M4.test
+Type: cpu
+Time: 2026-11-29 00:31:30 JST
+Duration: 1.52s, Total samples = 1.30s (85.56%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 0.96s, 73.85% of 1.30s total
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      0.96s 73.85%  github.com/geekjapan/FumiLoom/resource.Resolve
+     0.01s  0.77%  0.77%      0.93s 71.54%  github.com/geekjapan/FumiLoom/resource.read
+         0     0%  0.77%      0.90s 69.23%  github.com/geekjapan/FumiLoom/resource.(*Root).Open
+     0.90s 69.23% 70.00%      0.90s 69.23%  github.com/geekjapan/FumiLoom/resource.(*Root).OpenFile
+     0.03s  2.31% 72.31%      0.03s  2.31%  github.com/geekjapan/FumiLoom/resource.inspect
+     0.02s  1.54% 73.85%      0.02s  1.54%  github.com/geekjapan/FumiLoom/resource.contextReader.Read
+
+M4 ArchiveReader
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/ArchiveReader-4         	   66382	     26418 ns/op	 547.57 MB/s	   80393 B/op	      57 allocs/op
+PASS
+File: M4.test
+Type: cpu
+Time: 2026-11-29 00:31:32 JST
+Duration: 1.90s, Total samples = 1.90s (99.80%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 0.26s, 13.68% of 1.90s total
+      flat  flat%   sum%        cum   cum%
+     0.23s 12.11% 12.11%      0.26s 13.68%  github.com/geekjapan/FumiLoom/archiveinput.Read
+         0     0% 12.11%      0.02s  1.05%  github.com/geekjapan/FumiLoom/archiveinput.checkName
+         0     0% 12.11%      0.02s  1.05%  github.com/geekjapan/FumiLoom/document.ValidateResourcePath
+     0.01s  0.53% 12.63%      0.01s  0.53%  github.com/geekjapan/FumiLoom/archiveinput.contextReader.Read
+     0.01s  0.53% 13.16%      0.01s  0.53%  github.com/geekjapan/FumiLoom/document.ValidateResourcePath-range1
+         0     0% 13.16%      0.01s  0.53%  github.com/geekjapan/FumiLoom/document.ValidateResourcePath.SplitSeq.splitSeq.func1 (inline)
+     0.01s  0.53% 13.68%      0.01s  0.53%  github.com/geekjapan/FumiLoom/document.validText
+
+M4 TransformPipeline/enabled-true
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/TransformPipeline/enabled-true-4         	    3127	    381311 ns/op	  37.60 MB/s	  335737 B/op	     537 allocs/op
+PASS
+File: M4.test
+Type: cpu
+Time: 2026-11-29 00:31:34 JST
+Duration: 1.31s, Total samples = 1.22s (93.28%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 0.23s, 18.85% of 1.22s total
+Showing top 8 nodes out of 20
+      flat  flat%   sum%        cum   cum%
+     0.07s  5.74%  5.74%      0.20s 16.39%  github.com/geekjapan/FumiLoom/reader.ReadEncoded
+         0     0%  5.74%      0.19s 15.57%  github.com/geekjapan/FumiLoom/document.(*Document).validate
+     0.01s  0.82%  6.56%      0.18s 14.75%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).blocks
+     0.05s  4.10% 10.66%      0.17s 13.93%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).check
+         0     0% 10.66%      0.13s 10.66%  github.com/geekjapan/FumiLoom/document.(*Document).Validate (inline)
+         0     0% 10.66%      0.11s  9.02%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).text (inline)
+     0.10s  8.20% 18.85%      0.11s  9.02%  github.com/geekjapan/FumiLoom/document.validText
+         0     0% 18.85%      0.06s  4.92%  github.com/geekjapan/FumiLoom/document.(*Document).PreserveSplitGaiji
+
+M4 Writer/epub
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Writer/epub-4         	    2804	    467694 ns/op	  47.07 MB/s	  193705 B/op	    7297 allocs/op
+PASS
+File: M4.test
+Type: cpu
+Time: 2026-11-29 00:31:36 JST
+Duration: 1.41s, Total samples = 1.22s (86.47%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 0.17s, 13.93% of 1.22s total
+Showing top 8 nodes out of 23
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      0.50s 40.98%  github.com/geekjapan/FumiLoom/writer.Write
+         0     0%     0%      0.27s 22.13%  github.com/geekjapan/FumiLoom/document.(*Document).Validate (inline)
+         0     0%     0%      0.27s 22.13%  github.com/geekjapan/FumiLoom/document.(*Document).validate
+     0.02s  1.64%  1.64%      0.27s 22.13%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).blocks
+     0.01s  0.82%  2.46%      0.23s 18.85%  github.com/geekjapan/FumiLoom/writer.writeEPUB
+         0     0%  2.46%      0.22s 18.03%  github.com/geekjapan/FumiLoom/writer.renderPages
+     0.07s  5.74%  8.20%      0.21s 17.21%  github.com/geekjapan/FumiLoom/writer.(*pageRenderer).block
+     0.07s  5.74% 13.93%      0.14s 11.48%  github.com/geekjapan/FumiLoom/writer.(*pageRenderer).inlines
+
+M5 Decoder/cp932
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Decoder/cp932-4         	   10000	    174780 ns/op	  46.87 MB/s	  243261 B/op	      23 allocs/op
+PASS
+File: M5.test
+Type: cpu
+Time: 2026-11-29 00:31:37 JST
+Duration: 1.91s, Total samples = 1370ms (71.84%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 450ms, 32.85% of 1370ms total
+      flat  flat%   sum%        cum   cum%
+     390ms 28.47% 28.47%      450ms 32.85%  github.com/geekjapan/FumiLoom/internal/decode.Read
+      60ms  4.38% 32.85%       60ms  4.38%  github.com/geekjapan/FumiLoom/internal/decode.legacyRune
+
+M5 Parser/references
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Parser/references-4         	     324	   3305798 ns/op	  18.59 MB/s	 4128840 B/op	    4212 allocs/op
+PASS
+File: M5.test
+Type: cpu
+Time: 2026-11-29 00:31:40 JST
+Duration: 1.21s, Total samples = 1000ms (82.68%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 170ms, 17.00% of 1000ms total
+Showing top 8 nodes out of 25
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      300ms 30.00%  github.com/geekjapan/FumiLoom/reader.Read
+         0     0%     0%      300ms 30.00%  github.com/geekjapan/FumiLoom/reader.ReadEncoded
+         0     0%     0%      180ms 18.00%  github.com/geekjapan/FumiLoom/reader.(*parser).parsePublishingInline
+      50ms  5.00%  5.00%      170ms 17.00%  github.com/geekjapan/FumiLoom/reader.(*parser).publishInlines
+         0     0%  5.00%       80ms  8.00%  github.com/geekjapan/FumiLoom/reader.(*parser).parseBlockLine
+      70ms  7.00% 12.00%       80ms  8.00%  github.com/geekjapan/FumiLoom/reader.(*parser).parseLine
+      30ms  3.00% 15.00%       50ms  5.00%  github.com/geekjapan/FumiLoom/reader.splitClusterMarkers
+      20ms  2.00% 17.00%       40ms  4.00%  github.com/geekjapan/FumiLoom/reader.(*parser).applyReference
+
+M5 Unicode/clusters
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Unicode/clusters-4         	   17988	     60066 ns/op	 136.38 MB/s	       0 B/op	       0 allocs/op
+PASS
+File: M5.test
+Type: cpu
+Time: 2026-11-29 00:31:41 JST
+Duration: 1.22s, Total samples = 660ms (54.07%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 530ms, 80.30% of 660ms total
+      flat  flat%   sum%        cum   cum%
+     260ms 39.39% 39.39%      370ms 56.06%  github.com/geekjapan/FumiLoom/internal/grapheme.property
+     110ms 16.67% 56.06%      110ms 16.67%  github.com/geekjapan/FumiLoom/internal/grapheme.property.func1 (inline)
+      90ms 13.64% 69.70%       90ms 13.64%  github.com/geekjapan/FumiLoom/internal/grapheme.(*context).advance
+      70ms 10.61% 80.30%       70ms 10.61%  github.com/geekjapan/FumiLoom/internal/grapheme.context.joins
+
+M5 GaijiResolver
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/GaijiResolver-4         	    5430	    246078 ns/op	  89.47 MB/s	   47165 B/op	    3072 allocs/op
+PASS
+File: M5.test
+Type: cpu
+Time: 2026-11-29 00:31:42 JST
+Duration: 1.51s, Total samples = 1210ms (80.10%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 190ms, 15.70% of 1210ms total
+Showing top 8 nodes out of 23
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      600ms 49.59%  github.com/geekjapan/FumiLoom/gaiji.Resolve
+         0     0%     0%      420ms 34.71%  github.com/geekjapan/FumiLoom/document.(*Document).ValidateContext (inline)
+         0     0%     0%      420ms 34.71%  github.com/geekjapan/FumiLoom/document.(*Document).validate
+         0     0%     0%      420ms 34.71%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).blocks
+      40ms  3.31%  3.31%      260ms 21.49%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).check
+      20ms  1.65%  4.96%      210ms 17.36%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).validShape
+         0     0%  4.96%      200ms 16.53%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).text (inline)
+     130ms 10.74% 15.70%      200ms 16.53%  github.com/geekjapan/FumiLoom/document.validText
+
+M5 IRValidator
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/IRValidator-4         	    9021	    204847 ns/op	 107.48 MB/s	   28731 B/op	    2049 allocs/op
+PASS
+File: M5.test
+Type: cpu
+Time: 2026-11-29 00:31:44 JST
+Duration: 2.02s, Total samples = 1.27s (62.99%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 0.11s, 8.66% of 1.27s total
+Showing top 8 nodes out of 17
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      0.54s 42.52%  github.com/geekjapan/FumiLoom/document.(*Document).Validate
+         0     0%     0%      0.54s 42.52%  github.com/geekjapan/FumiLoom/document.(*Document).ValidateContext (inline)
+         0     0%     0%      0.54s 42.52%  github.com/geekjapan/FumiLoom/document.(*Document).validate
+     0.03s  2.36%  2.36%      0.54s 42.52%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).blocks
+         0     0%  2.36%      0.28s 22.05%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).check
+     0.07s  5.51%  7.87%      0.25s 19.69%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).validShape
+     0.01s  0.79%  8.66%      0.22s 17.32%  github.com/geekjapan/FumiLoom/document.gaijiBoundaries
+         0     0%  8.66%      0.21s 16.54%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).text (inline)
+
+M5 ResourceResolver
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/ResourceResolver-4         	   10000	    148445 ns/op	   2.57 MB/s	  115383 B/op	      51 allocs/op
+PASS
+File: M5.test
+Type: cpu
+Time: 2026-11-29 00:31:46 JST
+Duration: 1.61s, Total samples = 1330ms (82.68%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 920ms, 69.17% of 1330ms total
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      920ms 69.17%  github.com/geekjapan/FumiLoom/resource.Resolve
+      30ms  2.26%  2.26%      800ms 60.15%  github.com/geekjapan/FumiLoom/resource.read
+         0     0%  2.26%      740ms 55.64%  github.com/geekjapan/FumiLoom/resource.(*Root).Open
+     740ms 55.64% 57.89%      740ms 55.64%  github.com/geekjapan/FumiLoom/resource.(*Root).OpenFile
+     100ms  7.52% 65.41%      120ms  9.02%  github.com/geekjapan/FumiLoom/resource.inspect
+      30ms  2.26% 67.67%       30ms  2.26%  github.com/geekjapan/FumiLoom/internal/contextio.reader.Read
+      20ms  1.50% 69.17%       20ms  1.50%  github.com/geekjapan/FumiLoom/resource.pngContainer
+
+M5 ArchiveReader
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/ArchiveReader-4         	   45561	     30942 ns/op	 467.52 MB/s	   80393 B/op	      57 allocs/op
+PASS
+File: M5.test
+Type: cpu
+Time: 2026-11-29 00:31:48 JST
+Duration: 1.61s, Total samples = 1.50s (93.45%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 0.36s, 24.00% of 1.50s total
+      flat  flat%   sum%        cum   cum%
+     0.30s 20.00% 20.00%      0.36s 24.00%  github.com/geekjapan/FumiLoom/archiveinput.Read
+     0.03s  2.00% 22.00%      0.03s  2.00%  github.com/geekjapan/FumiLoom/internal/contextio.reader.Read
+         0     0% 22.00%      0.01s  0.67%  github.com/geekjapan/FumiLoom/archiveinput.checkName
+     0.01s  0.67% 22.67%      0.01s  0.67%  github.com/geekjapan/FumiLoom/archiveinput.directory
+         0     0% 22.67%      0.01s  0.67%  github.com/geekjapan/FumiLoom/document.ValidateResourcePath
+     0.01s  0.67% 23.33%      0.01s  0.67%  github.com/geekjapan/FumiLoom/document.ValidateResourcePath-range1
+         0     0% 23.33%      0.01s  0.67%  github.com/geekjapan/FumiLoom/document.ValidateResourcePath.SplitSeq.splitSeq.func1 (inline)
+     0.01s  0.67% 24.00%      0.01s  0.67%  github.com/geekjapan/FumiLoom/internal/contextio.Reader (inline)
+
+M5 TransformPipeline/enabled-true
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/TransformPipeline/enabled-true-4         	    3496	    460957 ns/op	  31.10 MB/s	  335768 B/op	     538 allocs/op
+PASS
+File: M5.test
+Type: cpu
+Time: 2026-11-29 00:31:50 JST
+Duration: 1.71s, Total samples = 1.51s (88.28%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 0.41s, 27.15% of 1.51s total
+Showing top 8 nodes out of 21
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      0.36s 23.84%  github.com/geekjapan/FumiLoom/document.(*Document).validate
+     0.05s  3.31%  3.31%      0.36s 23.84%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).blocks
+     0.04s  2.65%  5.96%      0.30s 19.87%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).check
+     0.12s  7.95% 13.91%      0.27s 17.88%  github.com/geekjapan/FumiLoom/reader.ReadEncoded
+         0     0% 13.91%      0.26s 17.22%  github.com/geekjapan/FumiLoom/document.(*Document).ValidateContext (inline)
+     0.01s  0.66% 14.57%      0.22s 14.57%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).text (inline)
+     0.19s 12.58% 27.15%      0.21s 13.91%  github.com/geekjapan/FumiLoom/document.validText
+         0     0% 27.15%      0.10s  6.62%  github.com/geekjapan/FumiLoom/document.(*Document).PreserveSplitGaijiContext
+
+M5 Writer/epub
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Writer/epub-4         	    3530	    523703 ns/op	  42.04 MB/s	  193705 B/op	    7297 allocs/op
+PASS
+File: M5.test
+Type: cpu
+Time: 2026-11-29 00:31:51 JST
+Duration: 2.01s, Total samples = 1.60s (79.58%)
+Active filters:
+   hide=BenchmarkProductionStages
+   show=github.com/geekjapan/FumiLoom/
+Showing nodes accounting for 0.25s, 15.62% of 1.60s total
+Showing top 8 nodes out of 20
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%      0.58s 36.25%  github.com/geekjapan/FumiLoom/writer.Write
+     0.05s  3.12%  3.12%      0.34s 21.25%  github.com/geekjapan/FumiLoom/writer.writeEPUB
+     0.09s  5.62%  8.75%      0.29s 18.12%  github.com/geekjapan/FumiLoom/writer.(*pageRenderer).block
+         0     0%  8.75%      0.29s 18.12%  github.com/geekjapan/FumiLoom/writer.renderPages
+         0     0%  8.75%      0.24s 15.00%  github.com/geekjapan/FumiLoom/document.(*Document).ValidateContext (inline)
+         0     0%  8.75%      0.24s 15.00%  github.com/geekjapan/FumiLoom/document.(*Document).validate
+     0.01s  0.62%  9.38%      0.24s 15.00%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).blocks
+     0.10s  6.25% 15.62%      0.20s 12.50%  github.com/geekjapan/FumiLoom/writer.(*pageRenderer).inlines
+

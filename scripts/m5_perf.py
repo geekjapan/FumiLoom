@@ -152,10 +152,34 @@ def stages(old, folder, trials):
             raise ValueError("dense-reference allocation target missed")
 
 
+def profiles(old, folder):
+    stages = ("Decoder/cp932", "Parser/references", "Unicode/clusters", "GaijiResolver",
+              "IRValidator", "ResourceResolver", "ArchiveReader", "TransformPipeline/enabled-true", "Writer/epub")
+    shutil.copyfile(ROOT/"performance_test.go", old/"performance_test.go")
+    for name, source in (("M4", old), ("M5", ROOT)):
+        test = folder/(name+".test")
+        subprocess.run(["go", "test", "-c", "-o", test, "."], cwd=source, env=ENV, check=True)
+        for stage in stages:
+            cpu = folder/"cpu.pprof"
+            run = subprocess.check_output([test, "-test.run=^$", "-test.bench=BenchmarkProductionStages/"+stage,
+                                           "-test.benchtime=1s", f"-test.cpuprofile={cpu}"],
+                                          cwd=source, env=ENV, text=True)
+            if "BenchmarkProductionStages/"+stage+"-" not in run:
+                raise ValueError(f"missing CPU sample for {stage}")
+            print(f"{name} {stage}", run.strip(), sep="\n", flush=True)
+            # Include children in each frame's attribution; exclude the benchmark harness from the table.
+            print(subprocess.check_output(["go", "tool", "pprof", "-top", "-cum", "-nodecount=8",
+                                           "-show=github.com/geekjapan/FumiLoom/",
+                                           "-hide=BenchmarkProductionStages", test, cpu],
+                                          env=ENV, cwd=source, text=True), flush=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--trials", type=int, default=5)
-    p.add_argument("--stages", action="store_true", help="measure Go API stages, allocations and pprof")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--profiles", action="store_true", help="CPU sample one workload for each of nine stages")
+    mode.add_argument("--stages", action="store_true", help="measure Go API stages, allocations and pprof")
     args = p.parse_args()
     if args.trials < 1 or sys.platform not in ("linux", "darwin"):
         p.error("positive trial count on macOS or Linux required for wait4 RSS")
@@ -171,6 +195,9 @@ def main():
             archive.seek(0)
             with tarfile.open(fileobj=archive) as tar:
                 tar.extractall(old, filter="data")
+        if args.profiles:
+            profiles(old, folder)
+            return
         if args.stages:
             stages(old, folder, args.trials)
             return
