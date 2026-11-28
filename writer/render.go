@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/xml"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/geekjapan/FumiLoom/document"
@@ -302,21 +301,43 @@ func (p *pageRenderer) image(in document.Inline) error {
 	return nil
 }
 
-func containsBreak(in document.Inline) bool {
-	return in.Type == "break" || slices.ContainsFunc(in.Children, containsBreak)
+func warichuBreaks(nodes []document.Inline, combined bool) (effective, trapped bool) {
+	for _, in := range nodes {
+		if in.Type == "break" {
+			if combined {
+				return effective, true
+			}
+			effective = true
+		}
+		if len(in.Children) > 0 {
+			inBox := combined || (in.Type == "group" && in.Layout != nil && in.Layout.Combine)
+			childBreak, childTrapped := warichuBreaks(in.Children, inBox)
+			effective = effective || childBreak
+			if childTrapped {
+				return effective, true
+			}
+		}
+	}
+	return effective, false
 }
 
 // Diagnostics reports format-specific approximations in a validated document in original input byte coordinates.
 func Diagnostics(format string, d *document.Document) []document.Diagnostic {
-	if d == nil || (format != "html" && format != "epub") {
+	if (format != "html" && format != "epub") || d.Validate() != nil {
 		return nil
 	}
 	var diagnostics []document.Diagnostic
 	var inlineDiagnostics func([]document.Inline)
 	inlineDiagnostics = func(nodes []document.Inline) {
 		for _, in := range nodes {
-			if in.Type == "warichu" && !slices.ContainsFunc(in.Children, containsBreak) {
-				diagnostics = append(diagnostics, document.Diagnostic{Code: "FL-W-OUTPUT-WARICHU", Severity: "warning", Message: "automatic warichu represented as small inline text", Span: in.Span})
+			if in.Type == "warichu" {
+				explicit, trapped := warichuBreaks(in.Children, false)
+				switch {
+				case trapped:
+					diagnostics = append(diagnostics, document.Diagnostic{Code: "FL-W-OUTPUT-WARICHU-COMBINE", Severity: "warning", Message: "warichu division inside a combined glyph box cannot split the note", Span: in.Span})
+				case !explicit:
+					diagnostics = append(diagnostics, document.Diagnostic{Code: "FL-W-OUTPUT-WARICHU", Severity: "warning", Message: "automatic warichu represented as small inline text", Span: in.Span})
+				}
 			}
 			inlineDiagnostics(in.Children)
 		}

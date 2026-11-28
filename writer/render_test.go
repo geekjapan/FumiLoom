@@ -170,3 +170,41 @@ func TestAdvancedInlines(t *testing.T) {
 		t.Fatal(ds)
 	}
 }
+
+func TestWarichuBreakInsideCombinedGroup(t *testing.T) {
+	d := advancedSample()
+	note := &d.Blocks[1].Inlines[1]
+	d.Blocks[1].Inlines = d.Blocks[1].Inlines[:2]
+	note.Children = []document.Inline{{
+		Type: "group", Layout: &document.InlineLayout{Combine: true},
+		Span: note.Span, Children: note.Children,
+	}}
+	for _, ordinaryBreak := range []bool{false, true} {
+		if ordinaryBreak {
+			mark := document.Span{Start: note.Span.End, End: note.Span.End + 1}
+			note.Children = append(note.Children, document.Inline{Type: "break", Text: "\n", Span: mark})
+			note.Span.End = mark.End
+		}
+		if err := d.Validate(); err != nil {
+			t.Fatal(err)
+		}
+		for _, format := range []string{"html", "epub"} {
+			ds := writer.Diagnostics(format, d)
+			if len(ds) != 1 || ds[0].Code != "FL-W-OUTPUT-WARICHU-COMBINE" || ds[0].Span != note.Span {
+				t.Errorf("%s ordinary break %t: %v", format, ordinaryBreak, ds)
+			}
+		}
+		if ds := writer.Diagnostics("json", d); len(ds) != 0 {
+			t.Fatal(ds)
+		}
+	}
+}
+
+func TestDiagnosticsRejectCyclicIR(t *testing.T) {
+	d := advancedSample()
+	group := &d.Blocks[1].Inlines[0]
+	group.Children = d.Blocks[1].Inlines[:1]
+	if ds := writer.Diagnostics("html", d); len(ds) != 0 {
+		t.Fatal(ds)
+	}
+}
