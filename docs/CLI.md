@@ -1,43 +1,49 @@
-# CLI specification (proposed)
+# FumiLoom CLI
 
-CLI は Go ライブラリを薄く包み、独自の変換ロジックを持たない。以下は M0-07 の開始案。
+M0 の CLI は UTF-8 の入力ファイルを読み、Go ライブラリの共通変換経路を呼び出す。入力形式と変換先は明示する。
 
 ```sh
 fumiloom convert novel.txt --from aozora --to epub -o novel.epub
 fumiloom convert novel.txt --from aozora --to html -o novel.html
 fumiloom convert novel.txt --from plaintext --to json -o novel.json
 fumiloom inspect novel.txt --from aozora --format json
-fumiloom validate novel.txt --from aozora
-fumiloom convert novel.txt --from aozora --to epub --strict -o novel.epub
+fumiloom validate novel.txt --from aozora --strict --diagnostics-format json
 ```
 
-## Commands
+## コマンド
 
-| Command | Behavior |
+| コマンド | 結果 |
 | --- | --- |
-| convert | decode, parse, transform, validate, write |
-| inspect | IR と解析情報を JSON で出力する（初期は stdout） |
-| validate | 入力構文と IR の検証、診断のみ。成果物を生成しない |
-| version / help | ツール版・利用方法 |
+| convert | `--to` と `-o`（または `--output`）で指定した形式・ファイルに書き込む。 |
+| inspect | IR JSON を標準出力に書き込む。`--format json` は省略できる。 |
+| validate | 入力と IR を検証し、診断を標準エラー出力に書き込む。 |
+| version | Go のビルド情報に基づく版を表示する。版情報がない場合は `(devel)`。 |
+| help | 使用方法を表示する。 |
 
-## Options
+入力ファイルはコマンドの直後またはオプションの後に 1 つ指定する。`-` で始まるファイル名は全オプションの後に `-- -filename` と指定する。
 
-- --from: plaintext / aozora（初期）。形式推定は後続課題。
-- --to: epub / html / json（初期）。出力形式の推定規則は M0-07 で確定。
-- -o / --output: 出力パス。convert は初期は明示的な出力先を要求する。
-- --encoding: utf-8 / shift_jis 等。CP932 と区別し、正確な選択肢はデコーダ設計で確定。
-- --strict: 回復可能な Warning も失敗扱い。
-- --force: 明示的な上書き許可。未指定時は既存出力を保護する。
-- --diagnostics-format: text/json（候補）。機械可読診断は stderr、成果物と混ぜない。
-- 将来: メタデータ、組版設定、リソース root、バッチ入力等。
+## オプション
 
-## Exit status (initial proposal)
-
-| Code | Meaning |
+| オプション | 値と動作 |
 | --- | --- |
-| 0 | 成功（通常モードでは Warning を含み得る） |
-| 1 | 実行・変換エラー（I/O、内部エラー等） |
-| 2 | CLI 引数・設定エラー |
-| 3 | 入力/IR/出力能力の検証失敗、strict 警告、入力安全制約違反 |
+| `--from` | `plaintext` または `aozora`。convert、inspect、validate で必須。 |
+| `--to` | convert 専用。`epub`、`html`、`json`。 |
+| `--encoding` | `utf-8`（既定）。Shift_JIS / CP932 は M1 の検討対象。 |
+| `--strict` | 警告を検証失敗として扱う。 |
+| `--diagnostics-format` | `text`（既定）または `json`。文書の診断は標準エラー出力に 1 件 1 行で書く。JSON の各行は診断オブジェクト。原文位置を特定できない検証エラーでは `span` を省略する。引数や I/O のエラーはテキスト。 |
+| `--force` | convert 専用。既存の通常ファイルの置き換えを許可する。 |
 
-実装前に曖昧な分類を確定する。エラー時に成功成果物を確定しない。診断にはコード、重大度、ソース位置、必要に応じ出力形式を含む。終了コードと診断は CLI テストで固定する。
+## ファイル保護
+
+convert は出力先と同じディレクトリに一時ファイルを作る。変換、一時ファイルのクローズ、キャンセル確認がすべて成功してから出力を確定する。通常はハードリンクで確定するため、変換中に別プロセスが同名ファイルを作った場合も既存の内容を保つ。ハードリンクを作れないファイルシステムでは終了コード 1 を返す。`--force` は rename によって置き換える。入力と同一のファイル（ハードリンクを含む）、出力先のシンボリックリンク、ディレクトリへの上書きは拒否する。
+
+## 終了コード
+
+| コード | 意味 |
+| --- | --- |
+| 0 | 成功。通常モードでは警告を含む場合がある。 |
+| 1 | 入出力エラー、出力先の競合、キャンセルなどの実行失敗。 |
+| 2 | CLI 引数・設定エラー。 |
+| 3 | 入力または IR の検証失敗、安全制限違反、strict モードの警告。 |
+
+テキスト診断の `[start,end)` は元の UTF-8 入力内のバイト範囲を表す。開始位置を含み、終了位置は含まない。

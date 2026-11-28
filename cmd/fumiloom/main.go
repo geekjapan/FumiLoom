@@ -1,0 +1,193 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"runtime/debug"
+	"strings"
+
+	"github.com/geekjapan/FumiLoom"
+	"github.com/geekjapan/FumiLoom/document"
+)
+
+const usage = `Usage:
+  fumiloom convert INPUT --from {plaintext|aozora} --to {epub|html|json} -o OUTPUT [--force]
+  fumiloom inspect INPUT --from {plaintext|aozora} [--format json]
+  fumiloom validate INPUT --from {plaintext|aozora}
+  fumiloom version
+  fumiloom help
+Common options: --strict, --encoding utf-8, --diagnostics-format {text|json}
+`
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	code := run(ctx, os.Args[1:], os.Stdout, os.Stderr)
+	stop()
+	os.Exit(code)
+}
+
+func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprint(stderr, usage)
+		return 2
+	}
+	command := args[0]
+	args = args[1:]
+	switch command {
+	case "version", "help", "--help", "-h":
+		if len(args) != 0 {
+			fmt.Fprint(stderr, usage)
+			return 2
+		}
+		var err error
+		if command == "version" {
+			version := "(devel)"
+			if build, ok := debug.ReadBuildInfo(); ok && build.Main.Version != "" {
+				version = build.Main.Version
+			}
+			_, err = fmt.Fprintln(stdout, "fumiloom", version)
+		} else {
+			_, err = fmt.Fprint(stdout, usage)
+		}
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		return 0
+	case "convert", "inspect", "validate":
+	default:
+		fmt.Fprint(stderr, usage)
+		return 2
+	}
+
+	flags := flag.NewFlagSet(command, flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	flags.Usage = func() { fmt.Fprint(stderr, usage) }
+	var opts fumiloom.Options
+	flags.StringVar(&opts.From, "from", "", "input format")
+	flags.BoolVar(&opts.Strict, "strict", false, "fail on warnings")
+	encoding := flags.String("encoding", "utf-8", "input encoding")
+	diagnosticsFormat := flags.String("diagnostics-format", "text", "diagnostics format")
+	var output string
+	var force bool
+	switch command {
+	case "convert":
+		flags.StringVar(&opts.To, "to", "", "output format")
+		flags.StringVar(&output, "o", "", "output file")
+		flags.StringVar(&output, "output", "", "output file")
+		flags.BoolVar(&force, "force", false, "replace existing output")
+	case "inspect":
+		flags.StringVar(&opts.To, "format", "json", "inspection format")
+	}
+
+	var inputs []string
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		inputs, args = []string{args[0]}, args[1:]
+	}
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 2
+	}
+	inputs = append(inputs, flags.Args()...)
+	if len(inputs) != 1 || inputs[0] == "" || (opts.From != "plaintext" && opts.From != "aozora") ||
+		*encoding != "utf-8" || (*diagnosticsFormat != "text" && *diagnosticsFormat != "json") ||
+		(command == "inspect" && opts.To != "json") ||
+		(command == "convert" && (output == "" || (opts.To != "epub" && opts.To != "html" && opts.To != "json"))) {
+		fmt.Fprint(stderr, usage)
+		return 2
+	}
+
+	input, err := os.Open(inputs[0])
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	defer input.Close()
+	stopRead := context.AfterFunc(ctx, func() { input.Close() })
+	defer stopRead()
+	convert := func(w io.Writer) error {
+		diagnostics, err := fumiloom.Convert(ctx, input, w, opts)
+		if errors.Is(err, document.ErrInvalid) && len(diagnostics) == 0 {
+			if *diagnosticsFormat == "json" {
+				if writeErr := json.NewEncoder(stderr).Encode(map[string]string{"code": "invalid-document", "severity": "error", "message": err.Error()}); writeErr != nil {
+					return writeErr
+				}
+			} else if _, writeErr := fmt.Fprintln(stderr, err); writeErr != nil {
+				return writeErr
+			}
+		}
+		for _, d := range diagnostics {
+			var writeErr error
+			if *diagnosticsFormat == "json" {
+				writeErr = json.NewEncoder(stderr).Encode(d)
+			} else {
+				_, writeErr = fmt.Fprintf(stderr, "%s %s [%d,%d) %q\n", d.Severity, d.Code, d.Span.Start, d.Span.End, d.Message)
+			}
+			if writeErr != nil {
+				return writeErr
+			}
+		}
+		return err
+	}
+
+	if command == "convert" {
+		err = writeOutput(ctx, input, output, force, convert)
+	} else {
+		err = convert(stdout)
+	}
+	if errors.Is(err, document.ErrInvalid) {
+		return 3
+	}
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	return 0
+}
+
+func writeOutput(ctx context.Context, input *os.File, path string, force bool, write func(io.Writer) error) error {
+	in, err := input.Stat()
+	if err != nil {
+		return err
+	}
+	out, err := os.Lstat(path)
+	switch {
+	case err == nil && os.SameFile(in, out):
+		return fmt.Errorf("output %q refers to the input file", path)
+	case err == nil && (!force || !out.Mode().IsRegular()):
+		return fmt.Errorf("output %q already exists (use --force to replace a regular file)", path)
+	case err != nil && !errors.Is(err, os.ErrNotExist):
+		return err
+	}
+
+	temp, err := os.CreateTemp(filepath.Dir(path), ".fumiloom-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temp.Name())
+	err = write(temp)
+	closeErr := temp.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if force {
+		return os.Rename(temp.Name(), path)
+	}
+	// A link creates the destination only if its name is still unused.
+	return os.Link(temp.Name(), path)
+}
