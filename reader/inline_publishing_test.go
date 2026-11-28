@@ -205,13 +205,13 @@ func TestGraphemeSafeAnnotations(t *testing.T) {
 }
 
 func TestWarichuScopeAndCrossing(t *testing.T) {
-	const source = "［＃縦中横］甲［＃割り注］前［＃改行］後［＃割り注終わり］［＃縦中横終わり］"
+	const source = "甲［＃割り注］前［＃改行］［＃縦中横］後［＃縦中横終わり］［＃割り注終わり］"
 	d, ds, err := Read(t.Context(), strings.NewReader(source), "aozora")
 	if err != nil || len(ds) > 0 {
 		t.Fatal(ds, err)
 	}
-	w := d.Blocks[0].Inlines[0].Children[1]
-	if w.Type != "warichu" || len(w.Children) != 3 || w.Children[1].Type != "break" || source[w.Children[1].Span.Start:w.Children[1].Span.End] != "［＃改行］" || len(w.Marks) != 2 {
+	w := d.Blocks[0].Inlines[1]
+	if w.Type != "warichu" || len(w.Children) != 3 || w.Children[1].Type != "break" || source[w.Children[1].Span.Start:w.Children[1].Span.End] != "［＃改行］" || len(w.Marks) != 4 {
 		t.Fatal(w)
 	}
 	const invalid = "［＃割り注］［＃太字］前［＃割り注終わり］後［＃太字終わり］"
@@ -250,8 +250,30 @@ func TestQuotedHeadingWithStyledRuby(t *testing.T) {
 	if err != nil || len(ds) > 0 || len(d.Blocks) != 1 {
 		t.Fatal(ds, err)
 	}
+	toc := document.PlanNavigation(d).TOC
+	if len(toc) != 1 || toc[0].Label != "峰港" {
+		t.Fatal(toc)
+	}
 	b := d.Blocks[0]
 	if b.Type != "heading" || b.Level != 1 || len(b.Inlines) != 1 || b.Inlines[0].PlainText() != "峰港" || b.Inlines[0].Reading != "ほし" || !b.Inlines[0].Children[0].Layout.Bold {
 		t.Fatal(b)
+	}
+}
+
+func TestWarichuBreakInsideCombinedText(t *testing.T) {
+	const input = "札［＃割り注］前［＃縦中横］上［＃改行］下［＃縦中横終わり］後［＃割り注終わり］札"
+	d, ds, err := Read(t.Context(), strings.NewReader(input), "aozora")
+	if err != nil || len(ds) != 2 {
+		t.Fatal(ds, err)
+	}
+	w := d.Blocks[0].Inlines[1]
+	if w.Type != "warichu" || len(w.Children) != 7 || w.Children[3].Type != "break" {
+		t.Fatal(w)
+	}
+	for i, index := range []int{1, 5} {
+		note := w.Children[index]
+		if note.Type != "unknown" || !strings.Contains(note.Text, "縦中横") || note.Text != input[note.Span.Start:note.Span.End] || ds[i].Code != "invalid-publishing-annotation" || ds[i].Span != note.Span {
+			t.Fatal(note, ds)
+		}
 	}
 }

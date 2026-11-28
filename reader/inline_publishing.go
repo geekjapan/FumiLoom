@@ -145,6 +145,30 @@ func pairedStyles(nodes []document.Inline, split map[int]bool) map[int]inlineSty
 			groupOK = true
 		}
 	}
+	// A combined box cannot cross the explicit line division of a warichu.
+	combineOpen := -1
+	insideWarichu, broken := false, false
+	for i, n := range nodes {
+		switch valid[i] {
+		case warichu:
+			insideWarichu = !insideWarichu
+		case combine:
+			if combineOpen < 0 {
+				combineOpen, broken = i, false
+			} else {
+				if broken {
+					delete(valid, combineOpen)
+					delete(valid, i)
+				}
+				combineOpen = -1
+			}
+		default:
+			if insideWarichu && combineOpen >= 0 && annotation(n) == "改行" {
+				broken = true
+			}
+		}
+	}
+
 	return valid
 }
 
