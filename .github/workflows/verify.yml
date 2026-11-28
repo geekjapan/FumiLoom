@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
         with:
           go-version: '1.26.11'
@@ -31,3 +32,26 @@ jobs:
         env:
           EPUBCHECK_JAR: ${{ runner.temp }}/epubcheck-5.3.0/epubcheck.jar
         run: python3 scripts/m1_verify.py
+      - name: Verify M2 book conversions
+        env:
+          EPUBCHECK_JAR: ${{ runner.temp }}/epubcheck-5.3.0/epubcheck.jar
+        run: python3 scripts/m2_verify.py
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Run Go tests including resource boundaries
+        run: go test -v ./...
+      - name: Build CLI
+        run: go build -o fumiloom.exe ./cmd/fumiloom
+      - name: Convert illustrated M2 book
+        run: .\fumiloom.exe convert testdata/m2/book.txt --from aozora --writing-mode vertical --resource-root testdata/m2 --to epub -o book.epub

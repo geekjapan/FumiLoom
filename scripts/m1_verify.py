@@ -80,15 +80,19 @@ def book(codec):
     return bytes(data), blocks
 
 
-def check_markup(raw, expected):
+def check_markup(raw, expected, chapter=False):
     root = ET.fromstring(raw)
     same(root.get("lang"), META["language"], "HTML language")
-    same(root.findtext("{*}head/{*}title"), META["title"], "HTML title")
-    meta = root.findall("{*}head/{*}meta")
-    for name, values in [("author", META["authors"]), ("dcterms.identifier", [META["identifier"]]),
-                         ("dcterms.modified", [META["modified"]])]:
-        same([m.get("content") for m in meta if m.get("name") == name], values, name)
+    if not chapter:
+        same(root.findtext("{*}head/{*}title"), META["title"], "HTML title")
+        meta = root.findall("{*}head/{*}meta")
+        for name, values in [("author", META["authors"]), ("dcterms.identifier", [META["identifier"]]),
+                             ("dcterms.modified", [META["modified"]])]:
+            same([m.get("content") for m in meta if m.get("name") == name], values, name)
     body = root.find("{*}body")
+    if not chapter:
+        nav, body = body
+        same((nav.tag.split("}")[-1], body.tag.split("}")[-1]), ("nav", "main"), "HTML structure")
     same((body.text or "").strip(), "", "text before blocks")
     same(len(body), len(expected), "body block count")
     for el, block in zip(body, expected):
@@ -126,9 +130,12 @@ def check_epub(file, expected):
         same(md.findtext(dc + f"identifier[@id='{ident}']"), META["identifier"], "OPF id")
         same(md.findtext("{*}meta[@property='dcterms:modified']"), META["modified"], "OPF modified")
         items = {e.attrib["id"]: e.attrib["href"] for e in pkg.findall("{*}manifest/{*}item")}
-        chapter, = pkg.findall("{*}spine/{*}itemref")
-        body = posixpath.join(posixpath.dirname(opf), items[chapter.attrib["idref"]])
-        check_markup(archive.read(body), expected)
+        chapters = pkg.findall("{*}spine/{*}itemref")
+        starts = [i for i, block in enumerate(expected) if block.get("level") == 1]
+        same(len(chapters), len(starts), "spine chapter count")
+        for chapter, start, end in zip(chapters, starts, starts[1:] + [len(expected)]):
+            body = posixpath.join(posixpath.dirname(opf), items[chapter.attrib["idref"]])
+            check_markup(archive.read(body), expected[start:end], chapter=True)
 
 
 def run_cli(args, code=0, warnings=()):
@@ -149,7 +156,7 @@ def verify(folder, binary, checker):
         options = [source, "--from", "aozora", "--encoding", encoding, "--diagnostics-format", "json"]
         run_cli([binary, "validate", *options, "--strict"])
         inspected = json.loads(run_cli([binary, "inspect", *options, "--strict"]))
-        same(inspected["schemaVersion"], "0.2", "IR version")
+        same(inspected["schemaVersion"], "0.3", "IR version")
         same(inspected["metadata"], META, "IR metadata")
         same(len(inspected["blocks"]), len(blocks), "IR block count")
         for actual, expected in zip(inspected["blocks"], blocks):

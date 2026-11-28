@@ -37,6 +37,11 @@ def check_markup(source, label):
     body = ET.fromstring(source).find("{*}body")
     if body is None:
         raise ValueError(f"{label} has no body")
+    if label == "HTML":
+        nav, main = body
+        if nav.tag.split("}")[-1] != "nav" or main.tag.split("}")[-1] != "main":
+            raise ValueError("HTML missing navigation or main")
+        body = main
     if (body.text or "").strip() or any((block.tail or "").strip() for block in body):
         raise ValueError(f"{label} unexpected text outside a block")
     blocks = []

@@ -21,12 +21,12 @@ python3 internal/decode/tables.py
 go vet ./...
 go test ./...
 go test -race ./...
-go test ./reader -list='^FuzzRead$' | grep -Fx FuzzRead
-go test ./reader -run='^$' -fuzz='^FuzzRead$' -fuzztime=5s
-go test ./reader -list='^FuzzReadEncoded$' | grep -Fx FuzzReadEncoded
-go test ./reader -run='^$' -fuzz='^FuzzReadEncoded$' -fuzztime=5s
-go test ./internal/decode -list='^FuzzDecode$' | grep -Fx FuzzDecode
-go test ./internal/decode -run='^$' -fuzz='^FuzzDecode$' -fuzztime=5s
+for target in reader/FuzzRead reader/FuzzReadEncoded internal/decode/FuzzDecode reader/FuzzPublishingRead document/FuzzDocument resource/FuzzResource; do
+  package="./${target%/*}"
+  name="${target##*/}"
+  go test "$package" -list="^${name}$" | grep -Fx "$name"
+  go test "$package" -run='^$' -fuzz="^${name}$" -fuzztime=5s
+done
 go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
 go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
