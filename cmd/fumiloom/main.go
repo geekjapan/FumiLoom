@@ -223,9 +223,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		images.opened = append(images.opened, info)
 		opts.GaijiMap, err = gaiji.Load(ctx, file)
 		if err != nil {
-			if errors.Is(err, gaiji.ErrInvalidMap) {
+			if code := mapExitCode(err); code == 2 {
 				fmt.Fprintln(stderr, err)
-				return 2
+				return code
 			}
 			return operationError(err)
 		}
