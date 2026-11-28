@@ -55,3 +55,7 @@ Issue の受入条件を満たし、関連文書・テスト・来歴を更新�
 ## M3 regression gates
 
 高度注記の変更時は M0〜M2 に加えて `python3 scripts/m3_verify.py` を実行する。公式 Unicode データの改版は個別に出典・権利・ハッシュを確認し、境界試験と再生成を検証する。複合ノードの文字、原注記位置、外字の解決来歴を独立期待値で照合し、配置変更は実表示で確かめる。
+
+## M4 regression gates
+
+Reader・Writer の追加や変更時は形式登録・能力行列・CLI と Go API の整合を確認し、M0〜M3 のゲートに加えて `python3 scripts/m4_verify.py` を実行する。JSON の保存原位置と転送時のバイト位置を混同しない。アーカイブをホストへ一括展開しない。変換経路のネットワーク境界は macOS または Linux で `python3 scripts/m4_offline.py` を実行して確認する。

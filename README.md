@@ -24,6 +24,16 @@ go build -o fumiloom ./cmd/fumiloom
 
 M3 は外字・IVS、装飾を含むルビ、割り注、訓点、複数ノードの縦中横を扱います。未解決の外字には原注記と位置付き診断を残します。[対応記法](docs/ADVANCED_ANNOTATIONS.md)・[外字マップ](docs/GAIJI.md)
 
+## 対応形式
+
+入力は青空文庫、プレーンテキスト、Markdown、HTML、XHTML、IR JSON、ZIP 原稿、CBZ 画像書籍。出力は EPUB、HTML、IR JSON、Markdown、TXT です。各形式の保持範囲と代替表現は [能力行列](docs/FORMATS.md) に記載しています。
+
+```sh
+fumiloom formats
+fumiloom convert notes.md --from markdown --to epub -o notes.epub
+fumiloom convert archive.zip --from zip --entry notes.md --entry-format markdown --encoding utf-8 --to html -o notes.html
+```
+
 ## Design
 
 - Format-agnostic canonical document IR
@@ -64,6 +74,7 @@ fumiloom convert novel.txt --from aozora --to epub --strict -o novel.epub
 | [Document IR](docs/DOCUMENT_IR.md) | 中間表現の初期設計 |
 | [CLI](docs/CLI.md) | CLI 契約 |
 | [Roadmap](docs/ROADMAP.md) | M0–M6 |
+| [M4 Backlog](docs/M4_BACKLOG.md) | 形式間変換の受入条件と [検証証跡](docs/verification/M4.md) |
 | [M3 Backlog](docs/M3_BACKLOG.md) | 高度注記の受入条件と [検証記録](docs/verification/M3.md) |
 | [M2 Backlog](docs/M2_BACKLOG.md) | 日本語出版の受入条件と [検証記録](docs/verification/M2.md) |
 | [M1 Backlog](docs/M1_BACKLOG.md) | 書籍制作の受入条件 |

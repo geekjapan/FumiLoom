@@ -42,3 +42,11 @@ Unicode 17.0 の書記素境界に必要な UCD、emoji-data、公式適合性�
 複合枠と訓点の配置には W3C CSS Grid Layout Level 1 と CSS Viewport Module Level 1 の zoom の機能記述を用いた。後者は編集草案であり、読書システムによって対応範囲が異なる。[参照箇所と実装範囲](ADVANCED_OUTPUT.md)
 
 ルビの分類と組版上の差は W3C Group Note「Requirements for Japanese Text Layout」の §3.3 を参照した。W3C 文書利用条件に従い、図・作例は収録しない。[JLReq](https://www.w3.org/TR/jlreq/)
+
+## M4 の参照仕様と試験素材
+
+Markdown の構文は John MacFarlane による CommonMark 0.31.2（2024-01-28、CC BY-SA 4.0）の機能記述を参照し、対応プロファイル・実装・原稿・期待値を独立に作成した。公式の全文・適合試験の複製は配布していない。[CommonMark](https://spec.commonmark.org/0.31.2/)
+
+安全な HTML プロファイルには WHATWG Living Standard の parsing、XHTML には W3C XML 1.0 第5版、JSON には IETF RFC 8259（2017）、ZIP のレコード形式には PKWARE APPNOTE を参照した。各発行元の規格文書として参照し、規格本文・実装・テストを取り込んでいない。製品は Go 標準ライブラリを使い、新規の外部 Go module は追加していない。[HTML](https://html.spec.whatwg.org/multipage/parsing.html)・[XML](https://www.w3.org/TR/xml/)・[RFC 8259](https://www.rfc-editor.org/rfc/rfc8259)・[ZIP APPNOTE](https://pkware.cachefly.net/webdocs/casestudies/APPNOTE.TXT)
+
+M4 の原稿・パッケージ・比較用期待値・画面検証は本プロジェクトで AI 支援により作成した MIT の試験素材。図版には M2 で作成した権利確認済みの素材を利用する。既存 Unicode データの個別許諾は継続する。
