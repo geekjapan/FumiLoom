@@ -40,3 +40,5 @@ Unicode 17.0 の書記素境界に必要な UCD、emoji-data、公式適合性�
 外字の指定形式と JIS 共通範囲は [外字解決](GAIJI.md)、割り注・訓点等の公開仕様は [対応注記](ADVANCED_ANNOTATIONS.md) に明記する。M3 の原稿、マップの試験用対応、期待値、スタイルはこの開発で AI 支援により作成した。字形の実測には検証機のフォントを使用した。配布物にフォントを含めない。
 
 複合枠と訓点の配置には W3C CSS Grid Layout Level 1 と CSS Viewport Module Level 1 の zoom の機能記述を用いた。後者は編集草案であり、読書システムによって対応範囲が異なる。[参照箇所と実装範囲](ADVANCED_OUTPUT.md)
+
+ルビの分類と組版上の差は W3C Group Note「Requirements for Japanese Text Layout」の §3.3 を参照した。W3C 文書利用条件に従い、図・作例は収録しない。[JLReq](https://www.w3.org/TR/jlreq/)
