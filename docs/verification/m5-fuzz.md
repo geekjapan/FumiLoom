@@ -1,6 +1,6 @@
 # M5 の fuzz と故障注入
 
-短時間試験は `scripts/verify.sh` が `scripts/fuzz.sh short` を呼び出す。各ターゲット名が実在することを確認し、5秒ずつ実行する。リリース候補の評価では `GOMAXPROCS=2 scripts/fuzz.sh extended` を明示的に実行する。各対象の探索は60秒、ワーカー1、テストプロセスのタイムアウトは5分。Go が失敗入力を保存した際は、失敗を修正し小さな回帰試験で再確認する。
+短時間試験は `scripts/verify.sh` が `scripts/fuzz.sh short` を呼び出す。各ターゲット名が実在することを確認し、Go の回数指定で探索し、seed 照合終了から最終統計までの実測を対象ごとに最低6秒確保する。各ラウンドの失敗をそのまま返し、成功したラウンドだけを累計する。リリース候補の評価では `GOMAXPROCS=2 scripts/fuzz.sh extended` を明示的に実行する。各対象の探索は60秒、ワーカー1、テストプロセスのタイムアウトは5分。Go が失敗入力を保存した際は、失敗を修正し小さな回帰試験で再確認する。
 
 ## 故障注入の契約
 
@@ -20,6 +20,8 @@
 CBZ の初回探索は24.48秒で fixture 生成エラーを検出した。末尾がスラッシュのディレクトリエントリにデータを書いていたため、試験側でディレクトリの本文を空にした。Go が最小化した入力を保存し、同一入力の再試験と60秒の再探索に成功した。[回帰入力](../../archiveinput/testdata/fuzz/FuzzCBZ/bdcde056fcc2430f)
 
 中間コミット `e1582bc` の Ubuntu は Markdown の5秒試験で69,344件を実行後、6.02秒で `context deadline exceeded` を返した。失敗入力・panic・アサーション位置の報告はなかった。対象は期限のない context を使う。固定版 Go の fuzz coordinator が時間制限を設定する際の既報事象と整合するが、当該実行のスケジューリングは復元できない。中間 CI は失敗として記録し、後続コミットで60秒の独立した Markdown 探索を実施した。[失敗した CI](https://github.com/geekjapan/FumiLoom/actions/runs/46160197261)・[Go の upstream Issue](https://github.com/golang/go/issues/75804)
+
+同じ終了症状が `e4037e1` の PublishingRead でも281,035件の探索後に発生した。短時間ゲートは Go の時間制限による終了を使わず、実行回数で正常終了するラウンドを実測する方式に変更した。合否には子プロセスの終了状態、実行件数と最低探索時間をすべて要求する。[途中のログ](https://github.com/geekjapan/FumiLoom/actions/runs/46160914459)
 
 ## ローカル実行記録
 

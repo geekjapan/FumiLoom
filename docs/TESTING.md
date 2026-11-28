@@ -20,7 +20,7 @@ Bash、Go、Python 3.8 以降、Java、EPUBCheck 5.3.0 を用意する。EPUBChe
 | 警告と strict | FR-05、12 | 未知注記 `［＃光る］` を 3 形式で可視化し、標準エラーの `unknown-annotation` を確認。strict は終了コード 3 で失敗し EPUB を作成しない |
 | EPUB 適合性 | FR-07 | EPUBCheck 5.3.0 を CLI で作った EPUB に実行し、エラー・警告 0 件を要求 |
 | 再現性 | NFR-03 | 同じ原稿を別ディレクトリで各形式に 2 回変換し、`cmp` でバイト列全体を照合 |
-| 入力境界 | NFR-05、09 | 入力サイズ・ノード数の上限と超過を単体テスト。Go の `FuzzRead` を 5 秒実行し、正常に読めた IR と原文範囲を検査 |
+| 入力境界 | NFR-05、09 | 入力サイズ・ノード数の上限と超過を単体テスト。Go の `FuzzRead` を最低6秒探索し、正常に読めた IR と原文範囲を検査 |
 | コード品質・依存 | NFR-07、08 | gofmt、go vet、go test、race、Staticcheck v0.8.2、govulncheck v1.10.0 を実行。`go list -m all` の結果を承認済み依存と照合する |
 
 自作原稿と期待値は FumiLoom の M0 試験用に作成した。入力にはマークアップとして解釈すると壊れる文字列 `<青> & 白` も含めた。配布時はリポジトリの MIT License を適用する。仕様・検証器の来歴は [SOURCES.md](SOURCES.md) に記録する。
