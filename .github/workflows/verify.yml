@@ -1,4 +1,4 @@
-name: M0 verification
+name: FumiLoom verification
 
 on: [push, pull_request]
 
@@ -27,3 +27,7 @@ jobs:
         env:
           EPUBCHECK_JAR: ${{ runner.temp }}/epubcheck-5.3.0/epubcheck.jar
         run: scripts/verify.sh
+      - name: Verify M1 book conversions
+        env:
+          EPUBCHECK_JAR: ${{ runner.temp }}/epubcheck-5.3.0/epubcheck.jar
+        run: python3 scripts/m1_verify.py

@@ -26,7 +26,7 @@ for block in ir["blocks"]:
         else:
             raise ValueError(node)
     blocks.append((block["type"], content))
-if blocks != expected or ir["blocks"][-1]["inlines"][1]["type"] != "unknown":
+if blocks != expected or ir["blocks"][0].get("level") != 2 or ir["blocks"][-1]["inlines"][1]["type"] != "unknown":
     raise ValueError(f"JSON content: {blocks!r}")
 
 # Markup renders the unknown annotation and neighboring text as one text run.
@@ -41,7 +41,7 @@ def check_markup(source, label):
         raise ValueError(f"{label} unexpected text outside a block")
     blocks = []
     for block in body:
-        kind = {"h1": "heading", "p": "paragraph"}[block.tag.split("}")[-1]]
+        kind = {"h2": "heading", "p": "paragraph"}[block.tag.split("}")[-1]]
         content = [block.text] if block.text else []
         for ruby in block:
             if ruby.tag.split("}")[-1] != "ruby" or len(ruby) != 1:
