@@ -24,7 +24,18 @@ func Read(ctx context.Context, r io.Reader, format string) (*document.Document, 
 
 // ReadEncoded parses the specified encoding and reports spans in the original input.
 func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*document.Document, []document.Diagnostic, error) {
-	if format != "plaintext" && format != "aozora" {
+	switch format {
+	case "markdown":
+		return ReadMarkdown(ctx, r, encoding)
+	case "html", "xhtml":
+		return ReadMarkup(ctx, r, format, encoding)
+	case "json":
+		if encoding != "" && encoding != "utf-8" {
+			return nil, nil, fmt.Errorf("%w: JSON requires UTF-8", document.ErrInvalid)
+		}
+		return ReadJSON(ctx, r)
+	case "plaintext", "aozora":
+	default:
 		return nil, nil, fmt.Errorf("%w: unsupported input format", document.ErrInvalid)
 	}
 	src, ds, err := decode.Read(ctx, r, encoding)
@@ -116,7 +127,7 @@ func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*do
 			p.quotedHeading(&b)
 			for _, n := range b.Inlines {
 				if n.Gaiji != nil || len(n.Children) > 0 || len(n.Marks) > 0 {
-					d.SchemaVersion = document.SchemaVersion
+					d.SchemaVersion = "0.4"
 					break
 				}
 			}
@@ -140,7 +151,7 @@ func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*do
 	}
 	newWarnings := false
 	for v := range grapheme.Variations(src.Text) {
-		d.SchemaVersion = document.SchemaVersion
+		d.SchemaVersion = "0.4"
 		if v.Status == grapheme.Registered {
 			continue
 		}
