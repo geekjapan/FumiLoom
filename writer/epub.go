@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"hash/crc32"
+	"strings"
 
 	"github.com/geekjapan/FumiLoom/document"
 )
@@ -21,16 +22,24 @@ func writeEPUB(dst output, m document.Metadata, body []byte) error {
 	if modified == "" {
 		modified = "1980-01-01T00:00:00Z"
 	}
+	identifier := m.Identifier
+	if identifier == "" {
+		identifier = fmt.Sprintf("sha256:%x", sha256.Sum256(body))
+	}
+	var creators strings.Builder
+	for _, author := range m.Authors {
+		fmt.Fprintf(&creators, "<dc:creator>%s</dc:creator>", escaped(author))
+	}
 	pkg := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="book-id">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-<dc:identifier id="book-id">sha256:%x</dc:identifier><dc:title>%s</dc:title><dc:language>%s</dc:language>
+<dc:identifier id="book-id">%s</dc:identifier><dc:title>%s</dc:title><dc:language>%s</dc:language>%s
 <meta property="dcterms:modified">%s</meta>
 </metadata>
 <manifest><item id="body" href="content.xhtml" media-type="application/xhtml+xml"/>
 <item id="toc" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/></manifest>
 <spine><itemref idref="body"/></spine></package>
-`, sha256.Sum256(body), title, lang, modified)
+`, escaped(identifier), title, lang, creators.String(), modified)
 	nav := fmt.Sprintf(`<!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="%s" xml:lang="%s">
 <head><title>%s</title></head><body>

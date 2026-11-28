@@ -69,21 +69,33 @@ func render(ctx context.Context, d *document.Document) ([]byte, error) {
 	var b bytes.Buffer
 	lang := escaped(d.Metadata.Language)
 	fmt.Fprintf(&b, `<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="%s" xml:lang="%s"><head><meta charset="utf-8"/><title>%s</title></head><body>
-`, lang, lang, escaped(d.Metadata.Title))
+<html xmlns="http://www.w3.org/1999/xhtml" lang="%s" xml:lang="%s"><head><meta charset="utf-8"/><title>%s</title>`, lang, lang, escaped(d.Metadata.Title))
+	for _, author := range d.Metadata.Authors {
+		fmt.Fprintf(&b, `<meta name="author" content="%s"/>`, escaped(author))
+	}
+	if d.Metadata.Identifier != "" {
+		fmt.Fprintf(&b, `<meta name="dcterms.identifier" content="%s"/>`, escaped(d.Metadata.Identifier))
+	}
+	if d.Metadata.Modified != "" {
+		fmt.Fprintf(&b, `<meta name="dcterms.modified" content="%s"/>`, escaped(d.Metadata.Modified))
+	}
+	b.WriteString("</head><body>\n")
 	for _, block := range d.Blocks {
 		tag := "p"
 		if block.Type == "heading" {
-			tag = "h1"
+			tag = fmt.Sprintf("h%d", max(1, block.Level))
 		}
 		fmt.Fprintf(&b, "<%s>", tag)
 		for _, in := range block.Inlines {
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
-			if in.Type == "ruby" {
+			switch in.Type {
+			case "ruby":
 				fmt.Fprintf(&b, "<ruby>%s<rt>%s</rt></ruby>", escaped(in.Text), escaped(in.Reading))
-			} else {
+			case "break":
+				b.WriteString("<br/>")
+			default:
 				xml.EscapeText(&b, []byte(in.Text))
 			}
 		}

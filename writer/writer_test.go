@@ -23,7 +23,7 @@ import (
 func sample() *document.Document {
 	return &document.Document{
 		SchemaVersion: document.SchemaVersion,
-		Metadata:      document.Metadata{Title: "夜 & <光>", Language: "ja", Modified: "2024-02-29T23:59:59Z"},
+		Metadata:      document.Metadata{Title: "夜 & <光>", Authors: []string{"一 & two", "二"}, Identifier: "id:<光>", Language: "ja", Modified: "2024-02-29T23:59:59Z"},
 		Blocks: []document.Block{
 			{Type: "heading", Span: document.Span{Start: 0, End: 3}, Inlines: []document.Inline{
 				{Type: "text", Text: "章", Span: document.Span{Start: 0, End: 3}},
@@ -52,7 +52,7 @@ func TestFormatsPreserveDocument(t *testing.T) {
 		t.Fatalf("IR JSON changed document: %#v, err %v", got, err)
 	}
 	html := render(t, "html", d)
-	for _, want := range []string{"<title>夜 &amp; &lt;光&gt;</title>", "<h1>章</h1>", "<p><ruby>光<rt>ひかり</rt></ruby>&lt;script&gt;</p>"} {
+	for _, want := range []string{"<title>夜 &amp; &lt;光&gt;</title>", "<h1>章</h1>", `<meta name="author" content="一 &amp; two"/><meta name="author" content="二"/>`, `<meta name="dcterms.identifier" content="id:&lt;光&gt;"/>`, `<meta name="dcterms.modified" content="2024-02-29T23:59:59Z"/>`, "<p><ruby>光<rt>ひかり</rt></ruby>&lt;script&gt;</p>"} {
 		if !strings.Contains(string(html), want) {
 			t.Errorf("HTML missing %q", want)
 		}
@@ -64,6 +64,10 @@ func TestFormatsPreserveDocument(t *testing.T) {
 	z, err := zip.NewReader(bytes.NewReader(book), int64(len(book)))
 	if err != nil {
 		t.Fatal(err)
+	}
+	pkg, err := fs.ReadFile(z, "EPUB/book.opf")
+	if err != nil || !bytes.Contains(pkg, []byte(`<dc:identifier id="book-id">id:&lt;光&gt;</dc:identifier>`)) || !bytes.Contains(pkg, []byte("<dc:creator>一 &amp; two</dc:creator><dc:creator>二</dc:creator>")) {
+		t.Fatalf("EPUB bibliography: %s, %v", pkg, err)
 	}
 	for _, f := range z.File {
 		if got := f.Modified.Format("2006-01-02T15:04:05Z07:00"); got != "1980-01-01T00:00:00Z" {
@@ -165,5 +169,23 @@ func TestEPUBCheck(t *testing.T) {
 			}
 			t.Log(string(result))
 		})
+	}
+}
+
+func TestHeadingBreakAndLegacyDocument(t *testing.T) {
+	d := sample()
+	d.Blocks = d.Blocks[:1]
+	b := &d.Blocks[0]
+	b.Level = 2
+	b.Span.End = 7
+	b.Inlines = append(b.Inlines, document.Inline{Type: "break", Text: "\n", Span: document.Span{Start: 3, End: 4}}, document.Inline{Type: "text", Text: "日", Span: document.Span{Start: 4, End: 7}})
+	if !bytes.Contains(render(t, "html", d), []byte("<h2>章<br/>日</h2>")) {
+		t.Fatal("lost heading level or break")
+	}
+	d.SchemaVersion = "0.1"
+	d.Metadata.Authors, d.Metadata.Identifier = nil, ""
+	b.Level, b.Inlines = 0, b.Inlines[:1]
+	if !bytes.Contains(render(t, "html", d), []byte("<h1>章</h1>")) {
+		t.Fatal("legacy heading lost")
 	}
 }
