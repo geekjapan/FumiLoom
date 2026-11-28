@@ -1,0 +1,38 @@
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+utf-8 vertical: validated 571 blocks, 3 outputs and repeats, 12 chapters, 35 TOC links, 2 resources, positioned fallback warnings and strict protection
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+utf-8 horizontal: validated 571 blocks, 3 outputs and repeats, 12 chapters, 35 TOC links, 2 resources, positioned fallback warnings and strict protection
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+shift_jis vertical: validated 571 blocks, 3 outputs and repeats, 12 chapters, 35 TOC links, 2 resources, positioned fallback warnings and strict protection
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+shift_jis horizontal: validated 571 blocks, 3 outputs and repeats, 12 chapters, 35 TOC links, 2 resources, positioned fallback warnings and strict protection
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+cp932 vertical: validated 571 blocks, 3 outputs and repeats, 12 chapters, 35 TOC links, 2 resources, positioned fallback warnings and strict protection
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+cp932 horizontal: validated 571 blocks, 3 outputs and repeats, 12 chapters, 35 TOC links, 2 resources, positioned fallback warnings and strict protection
+8 resource errors rejected in lenient mode with source positions and output protection
+M1-text manuscript bytes=101338 image bytes=0 EPUB bytes=120770
+M2-text manuscript bytes=101338 image bytes=0 EPUB bytes=130500
+M2-plates manuscript bytes=101443 image bytes=1598 EPUB bytes=133154
+benchmark host=macOS-27.2.1-arm64-arm-64bit-Mach-O CPUs=14 load=(11.984375, 11.48974609375, 10.259765625)
+M1-text EPUB CLI n=5 wall ms median=14.26 range=[12.04,25.90] peak RSS MiB median=7.73 range=[7.66,7.83] verified outputs=5
+M2-text EPUB CLI n=5 wall ms median=12.91 range=[11.87,20.31] peak RSS MiB median=8.27 range=[8.11,8.50] verified outputs=5
+M2-plates EPUB CLI n=5 wall ms median=13.85 range=[12.60,37.39] peak RSS MiB median=8.75 range=[8.58,8.97] verified outputs=5
