@@ -16,13 +16,25 @@ func OpenRegular(ctx context.Context, root *os.Root, path string) (*os.File, err
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	stat, open := os.Stat, os.OpenFile
+	stat := os.Stat
 	if root != nil {
-		stat, open = root.Lstat, root.OpenFile
+		stat = root.Lstat
 	}
 	before, err := stat(path)
 	if err != nil {
 		return nil, err
+	}
+	return OpenSnapshot(ctx, root, path, before)
+}
+
+// OpenSnapshot enforces the identity selected during batch planning.
+func OpenSnapshot(ctx context.Context, root *os.Root, path string, before os.FileInfo) (*os.File, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	open := os.OpenFile
+	if root != nil {
+		open = root.OpenFile
 	}
 	if !before.Mode().IsRegular() {
 		return nil, fmt.Errorf("input %q must be a regular file", path)
@@ -54,6 +66,7 @@ func Write(ctx context.Context, dir *os.Root, name string, write func(io.Writer)
 		return err
 	}
 	defer dir.Remove(tmp)
+	defer f.Close()
 	err = write(f)
 	if closeErr := f.Close(); err != nil || closeErr != nil {
 		return errors.Join(err, closeErr)

@@ -22,7 +22,7 @@ import (
 const (
 	MaxBatchJobs        = 1024
 	maxDirectoryEntries = 65536
-	jobReservationMiB   = 128
+	jobReservationMiB   = 256
 	maxBatchDiagnostics = 128
 )
 
@@ -36,7 +36,7 @@ type BatchOptions struct {
 	InputDir         string // Direct regular files only. Mutually exclusive with explicit jobs.
 	DirectoryOptions Options
 	Workers          int // Zero selects 1, maximum 8.
-	BudgetMiB        int // Zero selects 256. Admission estimate, not an OS memory limit.
+	BudgetMiB        int // Zero selects 512. Admission estimate, not an OS memory limit.
 	FailFast         bool
 }
 
@@ -109,9 +109,9 @@ func Batch(ctx context.Context, jobs []BatchJob, cfg BatchOptions) ([]JobResult,
 		cfg.Workers = 1
 	}
 	if cfg.BudgetMiB == 0 {
-		cfg.BudgetMiB = 256
+		cfg.BudgetMiB = 512
 	}
-	if cfg.Workers < 1 || cfg.Workers > 8 || cfg.BudgetMiB < jobReservationMiB || cfg.BudgetMiB > 1024 || cfg.OutputDir == "" || len(jobs) > MaxBatchJobs {
+	if cfg.Workers < 1 || cfg.Workers > 8 || cfg.BudgetMiB < jobReservationMiB || cfg.BudgetMiB > 2048 || cfg.OutputDir == "" || len(jobs) > MaxBatchJobs {
 		return nil, fmt.Errorf("%w: invalid batch limits or output directory", ErrInvalidOptions)
 	}
 	if err := ctx.Err(); err != nil && cfg.InputDir != "" {
@@ -193,12 +193,19 @@ func Batch(ctx context.Context, jobs []BatchJob, cfg BatchOptions) ([]JobResult,
 	if err != nil {
 		return nil, err
 	}
-	for _, j := range jobs {
+	type snapshot struct {
+		info os.FileInfo
+		err  error
+	}
+	inputs := make([]snapshot, len(jobs))
+	for i, j := range jobs {
 		var parent os.FileInfo
 		if inputRoot != nil {
 			parent, err = inputRoot.Stat(".")
+			inputs[i].info, inputs[i].err = inputRoot.Lstat(j.Input)
 		} else {
 			parent, err = os.Stat(filepath.Dir(j.Input))
+			inputs[i].info, inputs[i].err = os.Stat(j.Input)
 		}
 		if err == nil && os.SameFile(outInfo, parent) && destinations[foldName(filepath.Base(j.Input))] {
 			return nil, fmt.Errorf("%w: output conflicts with an input", ErrInvalidOptions)
@@ -214,12 +221,18 @@ func Batch(ctx context.Context, jobs []BatchJob, cfg BatchOptions) ([]JobResult,
 		}
 		return nil
 	}); err != nil {
+		if ctx.Err() != nil {
+			return results, ctx.Err()
+		}
 		return nil, err
 	}
 
 	workers := min(cfg.Workers, cfg.BudgetMiB/jobReservationMiB, len(jobs))
 	err = runBatchJobs(ctx, results, workers, cfg.FailFast, func(ctx context.Context, i int) error {
-		f, err := fileio.OpenRegular(ctx, inputRoot, jobs[i].Input)
+		if inputs[i].err != nil {
+			return inputs[i].err
+		}
+		f, err := fileio.OpenSnapshot(ctx, inputRoot, jobs[i].Input, inputs[i].info)
 		if err != nil {
 			return err
 		}

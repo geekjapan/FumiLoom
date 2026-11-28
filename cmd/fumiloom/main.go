@@ -146,7 +146,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		flags.StringVar(&batch.OutputDir, "output-dir", "", "existing destination directory")
 		flags.StringVar(&batch.InputDir, "input-dir", "", "scan supported files in this directory")
 		flags.IntVar(&batch.Workers, "jobs", 1, "maximum workers (1–8)")
-		flags.IntVar(&batch.BudgetMiB, "budget-mib", 256, "aggregate admission budget in MiB")
+		flags.IntVar(&batch.BudgetMiB, "budget-mib", 512, "aggregate admission budget in MiB")
 		flags.BoolVar(&batch.FailFast, "fail-fast", false, "cancel on first job failure")
 	case "inspect":
 		flags.StringVar(&opts.To, "format", "json", "inspection format")
@@ -173,6 +173,10 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		defer cancel()
 	}
 	if command == "batch" {
+		if *diagnosticsFormat != "json" && *diagnosticsFormat != "text" {
+			fmt.Fprintln(stderr, "invalid diagnostics format")
+			return 2
+		}
 		return runBatch(ctx, stdout, stderr, inputs, opts, batch, resourceRoot, mapFile)
 	}
 	if err := opts.ValidateFormats(); err != nil {

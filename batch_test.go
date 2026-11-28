@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -77,7 +78,7 @@ func TestBatchCancellationAndBudget(t *testing.T) {
 	}}}
 	jobs := []BatchJob{batchFile(t, in, "a.txt", "one", opts), batchFile(t, in, "b.txt", "two", opts)}
 	go func() { <-entered; cancel() }()
-	r, err := Batch(ctx, jobs, BatchOptions{OutputDir: out, Workers: 8, BudgetMiB: 128})
+	r, err := Batch(ctx, jobs, BatchOptions{OutputDir: out, Workers: 8, BudgetMiB: 256})
 	if !errors.Is(err, context.Canceled) || calls.Load() != 1 || r[0].State != "canceled" || r[1].State != "unstarted" {
 		t.Fatalf("calls=%d %v %v", calls.Load(), r, err)
 	}
@@ -92,7 +93,7 @@ func TestBatchPreflightAndNonreplacement(t *testing.T) {
 	opts := Options{To: "html"}
 	a := batchFile(t, src, "A.txt", "one", opts)
 	b := batchFile(t, src, "a.md", "two", opts)
-	for _, jobs := range [][]BatchJob{{a, b}, {a, {Input: filepath.Join(out, "A.HTML"), Options: opts}}, {{Input: filepath.Join(src, "aUx.txt"), Options: opts}}} {
+	for _, jobs := range [][]BatchJob{{a, b}, {a, {Input: filepath.Join(out, "A.HTML"), Options: Options{To: "txt"}}}, {{Input: filepath.Join(src, "aUx.txt"), Options: opts}}} {
 		if _, err := Batch(t.Context(), jobs, BatchOptions{OutputDir: out}); !errors.Is(err, ErrInvalidOptions) {
 			t.Fatalf("accepted names: %v %v", jobs, err)
 		}
@@ -170,4 +171,27 @@ func FuzzBatchState(f *testing.F) {
 			t.Fatalf("err=%v calls=%d peak=%d done=%d", err, calls.Load(), peak.Load(), done)
 		}
 	})
+}
+
+func TestBatchSnapshotsInputBeforePublication(t *testing.T) {
+	src, out := t.TempDir(), t.TempDir()
+	a := batchFile(t, src, "a.md", "# 港", Options{To: "html"})
+	alias := filepath.Join(src, "later.html")
+	if err := os.Symlink(filepath.Join(out, "a.html"), alias); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	b := BatchJob{Input: alias, Options: Options{From: "html", To: "txt"}}
+	r, err := Batch(t.Context(), []BatchJob{a, b}, BatchOptions{OutputDir: out, Workers: 1})
+	if !errors.Is(err, ErrBatchJobs) || r[0].State != "completed" || r[1].State != "failed" || r[1].Output != "" {
+		t.Fatalf("%v %v", r, err)
+	}
+}
+
+func TestBatchDiagnosticsBound(t *testing.T) {
+	src, out := t.TempDir(), t.TempDir()
+	j := batchFile(t, src, "a.aozora", strings.Repeat("雪［＃未対応］\n", 150), Options{To: "html"})
+	r, err := Batch(t.Context(), []BatchJob{j}, BatchOptions{OutputDir: out})
+	if err != nil || r[0].DiagnosticCount != 150 || len(r[0].Diagnostics) != 128 {
+		t.Fatalf("report=%v err=%v", r, err)
+	}
 }

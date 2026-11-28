@@ -13,7 +13,7 @@ import (
 )
 
 func runBatch(ctx context.Context, stdout, stderr io.Writer, inputs []string, options fumiloom.Options, cfg fumiloom.BatchOptions, resourceDir, mapFile string) int {
-	if cfg.Workers < 1 || cfg.BudgetMiB < 1 || !gaiji.ValidPolicy(options.GaijiPolicy) {
+	if len(inputs) > fumiloom.MaxBatchJobs || cfg.Workers < 1 || cfg.BudgetMiB < 1 || !gaiji.ValidPolicy(options.GaijiPolicy) {
 		fmt.Fprintln(stderr, "invalid batch options")
 		return 2
 	}
