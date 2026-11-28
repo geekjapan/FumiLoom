@@ -27,7 +27,7 @@ Bash、Go、Python 3.8 以降、Java、EPUBCheck 5.3.0 を用意する。EPUBChe
 
 ## CI と結果の読み方
 
-[verify.yml](../.github/workflows/verify.yml) は push と pull request ごとに Ubuntu 24.04 と Windows Server 2025 で実行する。Actions をコミット SHA で固定し、トークン権限を `contents: read` に制限する。失敗時は該当ステップのログと対象コミットを確認する。ローカルでも M0、M1、M2、M3 の各スクリプトを実行する。脆弱性データベースの更新後は同じコミットでも結果が変わりうる。
+[verify.yml](../.github/workflows/verify.yml) は push と pull request ごとに Ubuntu 24.04 と Windows Server 2025 で実行する。Actions をコミット SHA で固定し、トークン権限を `contents: read` に制限する。失敗時は該当ステップのログと対象コミットを確認する。ローカルでも M0、M1、M2、M3、M4 の各スクリプトを実行する。脆弱性データベースの更新後は同じコミットでも結果が変わりうる。
 
 ## M1 書籍単位の受入試験
 
@@ -89,3 +89,23 @@ python3 scripts/m3_verify.py --artifacts /tmp/fumiloom-m3-books
 | 性能 | 固定 M2 コミット `2b350f18879d41e910d17e72a775838bf2963423` を一時領域でビルドし、M2 と現在の CLI で同じ UTF-8 の 12 章を変換。M3 注記を含む『峠の校字帳』も別条件で測定する。3 条件を交互に各 5 回計時し、原稿・対応表・画像・EPUB のバイト数、時間と最大 RSS の中央値・範囲、各 EPUB の再生成ハッシュを記録する |
 
 Ubuntu CI は上記全項目、Windows Server 2025 CI は `python scripts/m3_verify.py --books-only` で全 18 組・異常系・EPUBCheck を実行する。性能測定は macOS または Linux の `/usr/bin/time` が対象。測定結果は実行ホストや負荷に依存する。描画の実測は `scripts/m3_render.py` を使う。
+
+## M4 形式間の受入試験
+
+```sh
+python3 scripts/m4_verify.py
+python3 scripts/m4_offline.py
+```
+
+前者は 8 入力（plaintext、aozora、markdown、html、xhtml、json、zip、cbz）を 5 出力（JSON、HTML、EPUB、Markdown、TXT）へ変換する。自作の『波止場の写生帳』に見出し、強調、リンク、箇条書き、引用、コードを収録した。ZIP は原稿の隣の画像を参照する。CBZ は 10 ページ目を 2 ページ目より先に格納し、自然順と画像ハッシュを検査する。本試験の原稿と期待値にはプロジェクトの MIT License を適用し、画像には M2 の自作 PNG・JPEG を再利用する。[原稿](../testdata/m4/)・[検証スクリプト](../scripts/m4_verify.py)
+
+| 対象 | 合格条件 |
+| --- | --- |
+| 意味と来歴 | 見出しレベル、本文順、リスト項目、強調・リンク、引用、コードを手書きの期待値と比較する。Markdown・HTML・XHTML は UTF-8 に加え Shift_JIS と CP932 の CRLF 原稿でも検査する。IR のテキスト位置は原稿の実バイトで、ZIP の原稿位置はエントリ名と組み合わせて照合する。JSON は転送ファイルより先の原文位置も保持する |
+| 再生成と往復 | 全 40 組で出力を別名に再生成し全バイトを比較する。全入力で JSON の再読込時に IR 全体を比較し、画像がある場合はテスト原本と同じバイトを明示 root から供給する。Markdown、HTML、XHTML の構造化原稿を Markdown・HTML へ変換して再入力し、本文の意味を再度照合する |
+| 出力能力 | 形式ごとに損失コードの個数と順番を照合し、strict の成否と既存出力の保持を確認する。ルビ・縦中横・割り注・訓点・外字の Markdown と TXT 代替文字列、警告コードと原文バイト位置を検査する |
+| 書庫と資源 | CBZ のページ区切り、原エントリ名・範囲、ZIP/CBZ の画像記述子、HTML 内の埋込バイト、EPUB の spine と本文が指す実画像を、既知の SHA-256 と掲載順で照合する。HTML を再入力して埋込画像の同一性も検査する。破損したチェックサム、親ディレクトリを含む名前、大文字小文字の衝突、入力書庫自身への上書きを拒否する |
+| EPUB 適合性 | マトリクスの全 8 冊に EPUBCheck 5.3.0 を実行する。性能比較用の共通原稿についても M3・M4 の両 EPUB を検査する。全報告のメッセージ数が 0 であることを要求する |
+| 性能 | 固定 M3 コミット `367b67e2264a61b309d272f9712833ca2c0672b7` と M4 で同じ 12 章の UTF-8 青空形式原稿を EPUB に変換する。M4 の Markdown、HTML、ZIP、CBZ も実 CLI で計測し、入力・出力バイト数、経過時間・最大 RSS の中央値と範囲を表示する。各条件を交互に 5 回実行し、全計測出力のハッシュを検査済み EPUB と比較する |
+
+`--artifacts DIR` で新しいディレクトリに原稿・出力・EPUBCheck 報告を残せる。Ubuntu ジョブは性能比較とオフライン試験を含めて実行する。Windows ジョブは `--books-only` で 40 組、異常系、全 8 冊の EPUBCheck を実行する。Markdown・HTML・CBZ のブラウザー表示は `scripts/m4_render.py` で別途確認する。

@@ -23,7 +23,8 @@ go vet ./...
 go test ./...
 go test -race ./...
 for target in reader/FuzzRead reader/FuzzReadEncoded internal/decode/FuzzDecode reader/FuzzPublishingRead document/FuzzDocument resource/FuzzResource \
-  internal/grapheme/FuzzGrapheme internal/decode/FuzzClusterOffsets reader/FuzzAdvancedInline gaiji/FuzzGaiji; do
+  internal/grapheme/FuzzGrapheme internal/decode/FuzzClusterOffsets reader/FuzzAdvancedInline gaiji/FuzzGaiji \
+  reader/FuzzMarkdown reader/FuzzMarkup reader/FuzzReadIRJSON archiveinput/FuzzRead document/FuzzMultiformatIR; do
   package="./${target%/*}"
   name="${target##*/}"
   go test "$package" -list="^${name}$" | grep -Fx "$name"

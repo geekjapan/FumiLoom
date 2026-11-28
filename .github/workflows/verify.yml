@@ -8,7 +8,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -42,9 +42,16 @@ jobs:
           EPUBCHECK_JAR: ${{ runner.temp }}/epubcheck-5.3.0/epubcheck.jar
         run: python3 scripts/m3_verify.py
 
+      - name: Verify M4 input and output matrix and compare M3 performance
+        env:
+          EPUBCHECK_JAR: ${{ runner.temp }}/epubcheck-5.3.0/epubcheck.jar
+        run: python3 scripts/m4_verify.py
+      - name: Observe offline conversions
+        run: python3 scripts/m4_offline.py
+
   windows:
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -71,3 +78,7 @@ jobs:
         env:
           EPUBCHECK_JAR: ${{ runner.temp }}/epubcheck-5.3.0/epubcheck.jar
         run: python scripts/m3_verify.py --books-only
+      - name: Verify M4 input and output matrix
+        env:
+          EPUBCHECK_JAR: ${{ runner.temp }}/epubcheck-5.3.0/epubcheck.jar
+        run: python scripts/m4_verify.py --books-only
