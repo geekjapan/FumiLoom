@@ -27,7 +27,7 @@ Bash、Go、Python 3.8 以降、Java、EPUBCheck 5.3.0 を用意する。EPUBChe
 
 ## CI と結果の読み方
 
-[verify.yml](../.github/workflows/verify.yml) は push と pull request ごとに Ubuntu 24.04 で実行する。Actions をコミット SHA で固定し、トークン権限を `contents: read` に制限する。失敗時は該当ステップのログと対象コミットを確認する。ローカルでも M0、M1、M2 の各スクリプトを実行する。脆弱性データベースの更新後は同じコミットでも結果が変わりうる。
+[verify.yml](../.github/workflows/verify.yml) は push と pull request ごとに Ubuntu 24.04 と Windows Server 2025 で実行する。Actions をコミット SHA で固定し、トークン権限を `contents: read` に制限する。失敗時は該当ステップのログと対象コミットを確認する。ローカルでも M0、M1、M2、M3 の各スクリプトを実行する。脆弱性データベースの更新後は同じコミットでも結果が変わりうる。
 
 ## M1 書籍単位の受入試験
 
@@ -69,3 +69,23 @@ python3 scripts/m2_verify.py --artifacts /tmp/fumiloom-m2-books
 既定の性能測定はローカル Git オブジェクトから M1 ソースを一時ディレクトリに展開するため、M1 のコミットが必要。既に同一コミット・Go 1.26.11 でビルドした実行ファイルを使う場合は `--m1-binary PATH` で指定できる。HTML・EPUB の保持先には `utf-8-vertical.html`、`utf-8-horizontal.epub` などが並ぶ。
 
 GitHub Actions の Ubuntu ジョブは M0、M1 回帰と M2 の全 18 組を検査する。Windows Server 2025 の独立ジョブは `go test -v ./...` とネイティブ CLI ビルドを行い、自作画像 2 枚を含む縦書き EPUB を生成する。各 OS のスキップは verbose ログで確認する。ブラウザーや電子書籍リーダーの表示結果は別途記録する。
+
+## M3 注記付き書籍の受入試験
+
+```sh
+python3 scripts/m3_verify.py
+python3 scripts/m3_verify.py --artifacts /tmp/fumiloom-m3-books
+```
+
+自作書籍『峠の校字帳』は冒頭の短編 2 章と、10 の部屋で 24 刷ずつを照合する記録から成る。12 章・530 ブロックについて各符号化の CRLF 原稿を組み立てる。UTF-8 には「葛」＋ U+E0100 と「か」＋ U+3099 をそのまま置く。Shift_JIS と CP932 は同じ二つの列を自作の外字対応表から解決する。半角の「ｶ」＋「ﾞ」を親文字とするルビは全符号化で直接記述する。原稿、照合用の行、期待値、対応表はこの試験用に作成し、MIT License を適用する。画像外字には M2 で自作した灯の PNG を使う。[原稿](../testdata/m3/book.txt)・[各部屋の場面](../testdata/m3/rooms.tsv)・[対応表](../testdata/m3/gaiji.tsv)・[検証スクリプト](../scripts/m3_verify.py)
+
+| 対象 | 合格条件 |
+| --- | --- |
+| 全 18 組 | UTF-8・Shift_JIS・CP932、縦書き・横書き、JSON・HTML・EPUB を実 CLI で strict 変換。validate・inspect の診断は 0 件。同じ入力と設定で別名に生成した三形式の全バイトが一致する |
+| 意味と原位置 | IR の全ブロック、再帰的なインラインと注記区間を元原稿のバイト範囲で照合。一字ずつに指定した読みとグループ読み、太字・ルビの縦中横、明示改行の割り注、送り仮名・返り点、補助平面の外字、JIS 面区点、IVS、分解した濁音を確認する |
+| 表示用の構造と画像 | HTML と OPF spine が指す全章 XHTML で本文順を比較。ルビ親文字・読みの関係、ひとまとまりの縦中横、割り注内の改行・訓点の各要素を確認する。画像外字の代替テキスト、宣言先、埋込・同梱された PNG の SHA-256 が一致する |
+| 失敗時保護 | 未解決・曖昧・禁止値の外字、登録のない IVS・配置不正のセレクター、親のない返り点について、通常モードの原文と診断の入力バイト位置を照合する。strict・force の三形式が終了コード 3 を返し既存内容を保持する。書記素の途中を指す参照と、自動割り注の表示近似についても strict の出力保護を確認する |
+| EPUB 適合性 | 全 6 冊に EPUBCheck 5.3.0 をかけ、JSON 報告のメッセージ配列が空であることを要求する |
+| 性能 | 固定 M2 コミット `2b350f18879d41e910d17e72a775838bf2963423` を一時領域でビルドし、M2 と現在の CLI で同じ UTF-8 の 12 章を変換。M3 注記を含む『峠の校字帳』も別条件で測定する。3 条件を交互に各 5 回計時し、原稿・対応表・画像・EPUB のバイト数、時間と最大 RSS の中央値・範囲、各 EPUB の再生成ハッシュを記録する |
+
+Ubuntu CI は上記全項目、Windows Server 2025 CI は `python scripts/m3_verify.py --books-only` で全 18 組・異常系・EPUBCheck を実行する。性能測定は macOS または Linux の `/usr/bin/time` が対象。測定結果は実行ホストや負荷に依存する。描画の実測は `scripts/m3_render.py` を使う。

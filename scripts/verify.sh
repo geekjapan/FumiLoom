@@ -18,10 +18,12 @@ if [[ "$modules" != "$(go list -m)" ]]; then
   exit 1
 fi
 python3 internal/decode/tables.py
+python3 internal/grapheme/tables.py
 go vet ./...
 go test ./...
 go test -race ./...
-for target in reader/FuzzRead reader/FuzzReadEncoded internal/decode/FuzzDecode reader/FuzzPublishingRead document/FuzzDocument resource/FuzzResource; do
+for target in reader/FuzzRead reader/FuzzReadEncoded internal/decode/FuzzDecode reader/FuzzPublishingRead document/FuzzDocument resource/FuzzResource \
+  internal/grapheme/FuzzGrapheme internal/decode/FuzzClusterOffsets reader/FuzzAdvancedInline gaiji/FuzzGaiji; do
   package="./${target%/*}"
   name="${target##*/}"
   go test "$package" -list="^${name}$" | grep -Fx "$name"

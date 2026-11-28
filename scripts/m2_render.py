@@ -146,8 +146,8 @@ def measure(tab, binary, work, out):
             print(name, json.dumps(result, ensure_ascii=False))
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def run(measure_pages, description):
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("output", type=Path, help="directory for four viewport PNGs")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -180,11 +180,11 @@ def main():
                 tab.call("DOM.enable")
                 tab.call("CSS.enable")
                 tab.call("Emulation.setDeviceMetricsOverride", width=1024, height=768, deviceScaleFactor=1, mobile=False)
-                measure(tab, binary, work, args.output)
+                measure_pages(tab, binary, work, args.output)
         finally:
             proc.terminate()
             proc.wait(timeout=15)
 
 
 if __name__ == "__main__":
-    main()
+    run(measure, __doc__)
