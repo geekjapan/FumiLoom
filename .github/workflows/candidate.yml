@@ -1,0 +1,40 @@
+name: Unpublished candidate
+on:
+  push:
+    branches: [m5/production-quality]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    if: github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, target: linux-amd64}
+          - {runner: ubuntu-24.04-arm, target: linux-arm64}
+          - {runner: macos-15-intel, target: darwin-amd64}
+          - {runner: macos-15, target: darwin-arm64}
+          - {runner: windows-2025, target: windows-amd64}
+          - {runner: windows-11-arm, target: windows-arm64}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@4b73464bb391d4059bd26b0524d20df3927bd417 # v6.3.0
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Verify two clean candidate builds and run the packaged CLI
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          driver=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then driver=python; fi
+          "$driver" scripts/m5_dist.py --output "$RUNNER_TEMP/candidate" --target "$TARGET" --require-native
