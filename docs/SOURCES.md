@@ -32,3 +32,11 @@ testdata/m1/chapters.tsv の章題・文、scripts/m1_verify.py の生成規則�
 青空文庫の注記一覧（CC BY 4.0）から対象指定・範囲・図版の書式を確認した。個別の参照先は [インライン注記](ANNOTATIONS_INLINE.md) と [ブロック注記](ANNOTATIONS_BLOCK.md) に記録した。スタイルシートは [CSS Writing Modes 3](https://www.w3.org/TR/css-writing-modes-3/)、[CSS Text Decoration 3](https://www.w3.org/TR/css-text-decor-3/)、[CSS Fragmentation 3](https://www.w3.org/TR/css-break-3/)、[CSS Logical Properties](https://www.w3.org/TR/css-logical-1/) の機能記述から独立に作成した。各 W3C 文書の利用条件に従い、規格本文や既存 CSS を同梱しない。PNG・JPEG・JFIF の出典は [画像リソース](RESOURCES.md) に記録した。
 
 試験用の信号所原稿・図版二点・期待値・描画スクリプトは本プロジェクトの AI 支援による自作物（MIT）。表示証跡には開発環境のブラウザによる原稿の描画を記録した。フォントの再配布は行わない。Unicode の第三者データには引き続き個別の権利表示を適用する。
+
+## M3 の資料と自作物
+
+Unicode 17.0 の書記素境界に必要な UCD、emoji-data、公式適合性試験および 2026-08-03 版 IVD を個別に確認した。原資料・生成表の SHA-256、許諾、再生成手順は [Unicode 出典台帳](UNICODE.md)。本文には正規化を適用しない。[UAX #15](https://www.unicode.org/reports/tr15/)
+
+外字の指定形式と JIS 共通範囲は [外字解決](GAIJI.md)、割り注・訓点等の公開仕様は [対応注記](ADVANCED_ANNOTATIONS.md) に明記する。M3 の原稿、マップの試験用対応、期待値、スタイルはこの開発で AI 支援により作成した。字形の実測には検証機のフォントを使用した。配布物にフォントを含めない。
+
+複合枠と訓点の配置には W3C CSS Grid Layout Level 1 と CSS Viewport Module Level 1 の zoom の機能記述を用いた。後者は編集草案であり、読書システムによって対応範囲が異なる。[参照箇所と実装範囲](ADVANCED_OUTPUT.md)

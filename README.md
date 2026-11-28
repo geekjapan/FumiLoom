@@ -22,6 +22,8 @@ go build -o fumiloom ./cmd/fumiloom
 
 書誌を原稿内で指定する方法は [IR 仕様](docs/DOCUMENT_IR.md)、符号化の差と同梱データの利用条件は [入力文字コード](docs/encoding.md)、品質ゲートは [検証手順](docs/TESTING.md) を参照してください。
 
+M3 は外字・IVS、装飾を含むルビ、割り注、訓点、複数ノードの縦中横を扱います。未解決の外字には原注記と位置付き診断を残します。[対応記法](docs/ADVANCED_ANNOTATIONS.md)・[外字マップ](docs/GAIJI.md)
+
 ## Design
 
 - Format-agnostic canonical document IR
@@ -62,6 +64,7 @@ fumiloom convert novel.txt --from aozora --to epub --strict -o novel.epub
 | [Document IR](docs/DOCUMENT_IR.md) | 中間表現の初期設計 |
 | [CLI](docs/CLI.md) | CLI 契約 |
 | [Roadmap](docs/ROADMAP.md) | M0–M6 |
+| [M3 Backlog](docs/M3_BACKLOG.md) | 高度注記の受入条件と [検証記録](docs/verification/M3.md) |
 | [M2 Backlog](docs/M2_BACKLOG.md) | 日本語出版の受入条件と [検証記録](docs/verification/M2.md) |
 | [M1 Backlog](docs/M1_BACKLOG.md) | 書籍制作の受入条件 |
 | [M0 Backlog](docs/M0_BACKLOG.md) | 初期タスク・受入条件 |
