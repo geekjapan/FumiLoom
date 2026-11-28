@@ -435,4 +435,3 @@ Showing top 8 nodes out of 20
          0     0%  8.75%      0.24s 15.00%  github.com/geekjapan/FumiLoom/document.(*Document).validate
      0.01s  0.62%  9.38%      0.24s 15.00%  github.com/geekjapan/FumiLoom/document.(*inlineValidation).blocks
      0.10s  6.25% 15.62%      0.20s 12.50%  github.com/geekjapan/FumiLoom/writer.(*pageRenderer).inlines
-

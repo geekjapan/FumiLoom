@@ -291,4 +291,3 @@ Showing top 8 nodes out of 15
    58.66MB  1.06% 99.85%    58.66MB  1.06%  strings.(*Builder).WriteString (inline)
     1.52MB 0.028% 99.88%  5527.98MB 99.90%  github.com/geekjapan/FumiLoom/reader.ReadEncoded
          0     0% 99.88%   164.01MB  2.96%  github.com/geekjapan/FumiLoom/reader.(*parser).applyReference
-
