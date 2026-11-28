@@ -208,3 +208,53 @@ func TestDiagnosticsRejectCyclicIR(t *testing.T) {
 		t.Fatal(ds)
 	}
 }
+
+func TestWarichuBreakFormattingContext(t *testing.T) {
+	for _, tc := range []struct {
+		name, mode, kind, code string
+		layout                 *document.InlineLayout
+		onBreak                bool
+	}{
+		{"horizontal group", "horizontal", "group", "FL-W-OUTPUT-WARICHU-BOX", &document.InlineLayout{WritingMode: "horizontal"}, false},
+		{"vertical styled break", "horizontal", "", "FL-W-OUTPUT-WARICHU-BOX", &document.InlineLayout{WritingMode: "vertical"}, true},
+		{"ruby", "vertical", "ruby", "FL-W-OUTPUT-WARICHU-BOX", nil, false},
+		{"kanbun", "vertical", "kanbun", "FL-W-OUTPUT-WARICHU-BOX", nil, false},
+		{"inner warichu owns break", "vertical", "warichu", "FL-W-OUTPUT-WARICHU", nil, false},
+		{"combined break in vertical flow", "vertical", "", "FL-W-OUTPUT-WARICHU-COMBINE", &document.InlineLayout{Combine: true}, true},
+		{"combined break in horizontal flow", "horizontal", "", "", &document.InlineLayout{Combine: true}, true},
+		{"transparent styled break", "vertical", "", "", &document.InlineLayout{Bold: true, Emphasis: "dot"}, true},
+		{"transparent styled group", "vertical", "group", "", &document.InlineLayout{Bold: true}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := advancedSample()
+			block := &d.Blocks[1]
+			block.Layout = &document.BlockLayout{WritingMode: tc.mode}
+			block.Inlines = block.Inlines[1:2]
+			note := &block.Inlines[0]
+			br := note.Children[1]
+			if tc.onBreak {
+				br.Layout = tc.layout
+				note.Children[1] = br
+			} else {
+				wrap := document.Inline{Type: tc.kind, Span: br.Span, Layout: tc.layout, Children: []document.Inline{br}}
+				if tc.kind == "ruby" || tc.kind == "kanbun" {
+					wrap.Reading = "よ"
+				}
+				note.Children[1] = wrap
+			}
+			if err := d.Validate(); err != nil {
+				t.Fatal(err)
+			}
+			for _, format := range []string{"html", "epub"} {
+				ds := writer.Diagnostics(format, d)
+				if tc.code == "" {
+					if len(ds) != 0 {
+						t.Errorf("%s unexpected %#v", format, ds)
+					}
+				} else if len(ds) != 1 || ds[0].Code != tc.code || ds[0].Span != note.Span {
+					t.Errorf("%s diagnostics %#v", format, ds)
+				}
+			}
+		})
+	}
+}

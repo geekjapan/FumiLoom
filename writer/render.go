@@ -301,24 +301,36 @@ func (p *pageRenderer) image(in document.Inline) error {
 	return nil
 }
 
-func warichuBreaks(nodes []document.Inline, combined bool) (effective, trapped bool) {
+// A br divides its nearest warichu only while it shares that note's inline flow.
+func warichuBreaks(nodes []document.Inline, mode, box string) (effective bool, trapped string) {
 	for _, in := range nodes {
+		if in.Type == "warichu" {
+			continue
+		}
+		kind := box
+		if kind == "" {
+			switch {
+			case in.Layout != nil && in.Layout.Combine && (in.Type == "group" || mode == "vertical"):
+				kind = "combine"
+			case in.Type == "ruby" || in.Type == "kanbun" || (in.Layout != nil && in.Layout.WritingMode != ""):
+				kind = "box"
+			}
+		}
 		if in.Type == "break" {
-			if combined {
-				return effective, true
+			if kind != "" {
+				return effective, kind
 			}
 			effective = true
 		}
 		if len(in.Children) > 0 {
-			inBox := combined || (in.Type == "group" && in.Layout != nil && in.Layout.Combine)
-			childBreak, childTrapped := warichuBreaks(in.Children, inBox)
+			childBreak, childBox := warichuBreaks(in.Children, mode, kind)
 			effective = effective || childBreak
-			if childTrapped {
-				return effective, true
+			if childBox != "" {
+				return effective, childBox
 			}
 		}
 	}
-	return effective, false
+	return effective, ""
 }
 
 // Diagnostics reports format-specific approximations in a validated document in original input byte coordinates.
@@ -327,23 +339,36 @@ func Diagnostics(format string, d *document.Document) []document.Diagnostic {
 		return nil
 	}
 	var diagnostics []document.Diagnostic
-	var inlineDiagnostics func([]document.Inline)
-	inlineDiagnostics = func(nodes []document.Inline) {
+	var inlineDiagnostics func([]document.Inline, string)
+	inlineDiagnostics = func(nodes []document.Inline, parentMode string) {
 		for _, in := range nodes {
+			mode := parentMode
+			if in.Layout != nil && in.Layout.WritingMode != "" {
+				mode = in.Layout.WritingMode
+			}
+			if in.Type == "group" && in.Layout != nil && in.Layout.Combine {
+				mode = "horizontal"
+			}
 			if in.Type == "warichu" {
-				explicit, trapped := warichuBreaks(in.Children, false)
+				explicit, trapped := warichuBreaks(in.Children, mode, "")
 				switch {
-				case trapped:
+				case trapped == "combine":
 					diagnostics = append(diagnostics, document.Diagnostic{Code: "FL-W-OUTPUT-WARICHU-COMBINE", Severity: "warning", Message: "warichu division inside a combined glyph box cannot split the note", Span: in.Span})
+				case trapped != "":
+					diagnostics = append(diagnostics, document.Diagnostic{Code: "FL-W-OUTPUT-WARICHU-BOX", Severity: "warning", Message: "warichu division inside a separate inline formatting context cannot split the note", Span: in.Span})
 				case !explicit:
 					diagnostics = append(diagnostics, document.Diagnostic{Code: "FL-W-OUTPUT-WARICHU", Severity: "warning", Message: "automatic warichu represented as small inline text", Span: in.Span})
 				}
 			}
-			inlineDiagnostics(in.Children)
+			inlineDiagnostics(in.Children, mode)
 		}
 	}
 	for _, b := range d.Blocks {
-		inlineDiagnostics(b.Inlines)
+		mode := d.WritingMode
+		if b.Layout != nil && b.Layout.WritingMode != "" {
+			mode = b.Layout.WritingMode
+		}
+		inlineDiagnostics(b.Inlines, mode)
 		if b.Type != "boundary" {
 			continue
 		}
