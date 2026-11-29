@@ -38,7 +38,7 @@ The conversion tools return a job ID. Poll `get_job_status` until the job reache
 
 Diagnostic and inspection pages have zero-based offsets and at most 20 items. Diagnostic results preserve stable codes, severity, original byte spans, and applicable relative source names. The tool omits diagnostic prose and manuscript text. If a completed job has more diagnostics than its retained entries, paging eventually returns an empty page with `truncated: true`.
 
-A malformed frame or invalid tool arguments cause a JSON-RPC error. An admitted tool that encounters an application error returns `isError: true` with a stable `error_code`. A queued or running job may be canceled by job ID. The protocol notification `notifications/cancelled` cancels one in-flight RPC. An already-admitted background job remains independently controllable. A submitted batch may contain both accepted and rejected jobs.
+Malformed JSON-RPC, an unknown tool, or an invalid call envelope causes a JSON-RPC error. A known tool with arguments outside its schema or an application error returns `isError: true` with a stable `error_code`. A queued or running job may be canceled by job ID. The protocol notification `notifications/cancelled` cancels one in-flight RPC. An already-admitted background job remains independently controllable. A submitted batch may contain both accepted and rejected jobs.
 
 ## Bounds and authority
 

@@ -23,7 +23,7 @@ func TestStdioConversion(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(input, "book.md"), source, 0600); err != nil {
 		t.Fatal(err)
 	}
-	m, err := application.NewManager(t.Context(), application.Limits{})
+	m, err := application.NewManager(t.Context(), application.Limits{Workers: 1, Queue: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,8 +130,22 @@ func TestStdioConversion(t *testing.T) {
 	if err != nil || fmt.Sprintf("%x", sha256.Sum256(raw)) != artifact["sha256"] {
 		t.Fatalf("artifact hash/result %v", err)
 	}
-	if _, code = rpc(next+1, "tools/call", obj{"name": "convert_document", "arguments": obj{"Input": "book.md", "options": obj{"from": "markdown", "to": "txt"}}}); code != -32602 {
-		t.Fatalf("invalid schema %d", code)
+	schemaError := func(id int, name string, args obj) {
+		t.Helper()
+		reply, code := rpc(id, "tools/call", obj{"name": name, "arguments": args})
+		if code != 0 || reply["isError"] != true || reply["structuredContent"].(map[string]any)["error_code"] != "invalid_input" {
+			t.Fatalf("schema failure %s: %#v %d", name, reply, code)
+		}
+	}
+	schemaError(next+1, "convert_document", obj{"Input": "book.md", "options": obj{"from": "markdown", "to": "txt"}})
+	schemaError(next+4, "convert_document", obj{"input": "book.md", "options": obj{"from": "markdown"}})
+	schemaError(next+5, "get_job_status", obj{"id": strings.Repeat("a", 257)})
+	schemaError(next+6, "get_diagnostics", obj{"id": id, "limit": 21})
+	if _, code := rpc(next+7, "tools/call", obj{"name": "convert_document", "arguments": []string{}}); code != -32602 {
+		t.Fatalf("invalid call envelope: %d", code)
+	}
+	if _, code := rpc(next+8, "tools/call", obj{"name": "unknown_tool"}); code != -32602 {
+		t.Fatalf("unknown tool: %d", code)
 	}
 	reply, code := rpc(next+2, "tools/call", obj{"name": "get_artifact", "arguments": obj{"id": artifact["id"]}})
 	if code != 0 || reply["isError"] != true || reply["structuredContent"].(map[string]any)["error_code"] != "conflict" {
@@ -141,6 +155,34 @@ func TestStdioConversion(t *testing.T) {
 	if code != 0 || reply["isError"] != true || bytes.Contains(mustEncode(t, reply), []byte(input)) {
 		t.Fatalf("absolute filename policy %#v %d", reply, code)
 	}
+	gate := gatedReader{started: make(chan struct{}), release: make(chan struct{})}
+	waitForSlot := make(chan error, 1)
+	go func() {
+		_, err := m.Validate(t.Context(), application.Request{
+			Options: application.Settings{From: "markdown"},
+			Input:   application.Part{Reader: gate, Size: 1},
+		})
+		waitForSlot <- err
+	}()
+	defer close(gate.release)
+	select {
+	case <-gate.started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("shared validation did not occupy the worker")
+	}
+	queued := call(next+9, "convert_document", args)
+	if queued["state"] != "queued" {
+		t.Fatalf("expected a queued job: %v", queued)
+	}
+	full, code := rpc(next+10, "tools/call", obj{"name": "convert_document", "arguments": args})
+	if code != 0 || full["isError"] != true || full["structuredContent"].(map[string]any)["error_code"] != "busy" {
+		t.Fatalf("queue admission: %v (code %d)", full, code)
+	}
+	canceled := call(next+11, "cancel_job", obj{"id": queued["id"]})
+	if canceled["state"] != "canceled" || canceled["artifact"] != nil {
+		t.Fatalf("canceled job: %v", canceled)
+	}
+
 	if err := clientOutput.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -148,6 +190,17 @@ func TestStdioConversion(t *testing.T) {
 	if len(line) != 0 || err != io.EOF {
 		t.Fatalf("stdout after EOF: %q %v", line, err)
 	}
+}
+
+type gatedReader struct {
+	started chan struct{}
+	release chan struct{}
+}
+
+func (g gatedReader) Read(_ []byte) (int, error) {
+	close(g.started)
+	<-g.release
+	return 0, io.EOF
 }
 
 func mustEncode(t *testing.T, v any) []byte {
@@ -168,7 +221,7 @@ func TestCancellationAndSizeLimit(t *testing.T) {
 		t.Fatal("request was not canceled")
 	}
 	var result bytes.Buffer
-	err := serve(t.Context(), strings.NewReader(strings.Repeat(" ", maxMessage+10)), &result, service{})
+	err := serve(t.Context(), strings.NewReader(strings.Repeat(" ", maxMessage+10)), &result, "test", nil)
 	if err == nil || !strings.Contains(err.Error(), "message limit") {
 		t.Fatalf("oversize message result %q: %v", result.String(), err)
 	}
@@ -180,7 +233,7 @@ func TestShutdownWithBlockedOutput(t *testing.T) {
 	defer clientOutput.Close()
 	defer clientInput.Close()
 	finished := make(chan error, 1)
-	go func() { finished <- serve(t.Context(), serverInput, serverOutput, service{}) }()
+	go func() { finished <- serve(t.Context(), serverInput, serverOutput, "test", nil) }()
 	if _, err := io.WriteString(clientOutput, `{"jsonrpc":"2.0","id":1,"method":"ping"}`+"\n"); err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +262,7 @@ func TestOutputFailureStopsSessionWithBorrowedInputOpen(t *testing.T) {
 	// The borrowed reader intentionally has no Close operation.
 	input := struct{ io.Reader }{serverInput}
 	finished := make(chan error, 1)
-	go func() { finished <- serve(t.Context(), input, brokenWriter{}, service{}) }()
+	go func() { finished <- serve(t.Context(), input, brokenWriter{}, "test", nil) }()
 	if _, err := io.WriteString(clientOutput, `{"jsonrpc":"2.0","id":1,"method":"ping"}`+"\n"); err != nil {
 		t.Fatal(err)
 	}
@@ -220,6 +273,63 @@ func TestOutputFailureStopsSessionWithBorrowedInputOpen(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("borrowed input held the session open after output failed")
+	}
+}
+
+func TestWireCancellationStopsInFlightCall(t *testing.T) {
+	serverInput, clientOutput := io.Pipe()
+	clientInput, serverOutput := io.Pipe()
+	defer clientInput.Close()
+	defer clientOutput.Close()
+	started, canceled := make(chan struct{}), make(chan struct{})
+	finished := make(chan error, 1)
+	go func() {
+		finished <- serve(t.Context(), serverInput, serverOutput, "test", func(ctx context.Context, _ callParams) (any, error) {
+			close(started)
+			<-ctx.Done()
+			close(canceled)
+			return nil, ctx.Err()
+		})
+	}()
+	transmit := func(line string) {
+		t.Helper()
+		if _, err := io.WriteString(clientOutput, line+"\n"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	decoder := json.NewDecoder(clientInput)
+	readID := func(want string) {
+		t.Helper()
+		var res response
+		if err := decoder.Decode(&res); err != nil || string(res.ID) != want || res.Error != nil {
+			t.Fatalf("response %#v %v", res, err)
+		}
+	}
+	transmit(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`)
+	readID("1")
+	transmit(`{"jsonrpc":"2.0","method":"notifications/initialized"}`)
+	transmit(`{"jsonrpc":"2.0","id":"pending","method":"tools/call","params":{"name":"list_formats"}}`)
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("tool did not start")
+	}
+	transmit(`{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"pending"}}`)
+	select {
+	case <-canceled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("wire notification did not cancel tool context")
+	}
+	transmit(`{"jsonrpc":"2.0","id":2,"method":"ping"}`)
+	readID("2")
+	_ = clientOutput.Close()
+	select {
+	case err := <-finished:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("server did not close")
 	}
 }
 
