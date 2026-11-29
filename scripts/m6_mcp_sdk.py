@@ -134,6 +134,36 @@ def verify_idle_signal(binary, work):
                 proc.wait()
 
 
+def verify_closed_stdout(binary, work):
+    if os.name != "posix":
+        return
+    staging = work / "staging"
+    staging.mkdir()
+    with subprocess.Popen(
+        [str(binary), "mcp", "--input-root", str(work / "input"),
+         "--output-root", str(work / "output")],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        env={**os.environ, "TMPDIR": str(staging)},
+    ) as proc:
+        try:
+            proc.stdin.write(b'{"jsonrpc":"2.0","method":"ping","id":18}\n')
+            proc.stdin.flush()
+            ready, _, _ = select.select([proc.stdout], [], [], 5)
+            assert ready, "stdio ping did not return"
+            assert json.loads(proc.stdout.readline())["id"] == 18
+            proc.stdout.close()
+            proc.stdin.write(b'{"jsonrpc":"2.0","method":"ping","id":19}\n')
+            proc.stdin.flush()
+            code = proc.wait(timeout=5)
+            assert code == 1, (code, proc.stderr.read())
+            assert not list(staging.iterdir()), "MCP staging was retained after transport failure"
+            print("Native stdio process released job storage after its output pipe closed")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
@@ -144,6 +174,7 @@ def main():
         asyncio.run(verify(binary, work))
         verify_unread_output(binary, work)
         verify_idle_signal(binary, work)
+        verify_closed_stdout(binary, work)
 
 
 if __name__ == "__main__":
