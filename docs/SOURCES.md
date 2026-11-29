@@ -56,3 +56,7 @@ M4 の原稿・パッケージ・比較用期待値・画面検証は本プロ�
 実書籍は青空文庫の公式作品目録・作品カードとファイルの利用条件を個別に確認し、検証時だけ取得する。書名・クレジット・記法分類・ハッシュ・取得日を[実書籍台帳](verification/m5-corpus-manifest.json)に記録する。青空文庫の作品目録から抽出・再構成した書誌事項には台帳記載の CC BY 4.0 の表示を適用する。各作品の本文・図版を製品に収録しない。
 
 Go 標準ライブラリの追加表示、文字対応表の版・ハッシュ、再生成結果、SPDX SBOM と未署名来歴の検証は[供給網の記録](SUPPLY_CHAIN.md)を参照する。新規の製品用外部 Go module は0件。
+
+## M6 の参照仕様
+
+MCP stdio、初期化、ツール、キャンセルは Model Context Protocol 2025-11-25。HTTP での成果物ダイジェストは RFC 9530。通信仕様の記述を参照して独立実装し、Studio の HTML・CSS・JavaScript と試験原稿は本プロジェクトで作成した。[MCP](https://modelcontextprotocol.io/specification/2025-11-25)・[RFC 9530](https://www.rfc-editor.org/rfc/rfc9530)

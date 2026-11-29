@@ -34,3 +34,7 @@ Reader はデコード済み本文を拡張書記素境界で扱い、元バイ�
 ## 複数形式と保存済み IR
 
 入力・出力は [静的な形式登録と能力行列](FORMATS.md) に従って選択する。Markdown・HTML・XHTML の Reader は受理した要素を IR 0.5 の型付き構造へ変換する。JSON の Reader はスキーマと保存された原位置を検査する。ZIP は指定されたエントリを文書 Reader に渡し、画像は書庫に限定した Resolver を使う。CBZ は検証した画像を原稿順に持つ IR を作る。Writer は入力形式と独立に出力を生成し、能力不足について実文書の該当箇所を診断する。[ADR 0006](adr/0006-multi-format-engine.md)
+
+## ローカルサービスと Studio
+
+CLI、REST、Studio、MCP は `application` を通して同じ変換ロジックを使う。共通要求は設定と明示したストリームを持ち、各インターフェースが実ファイル、multipart、または許可 root の I/O を仲介する。Core の `Convert` と `Batch` は引き続き Go から利用できる。[ADR 0008](adr/0008-ecosystem.md)

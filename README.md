@@ -46,6 +46,16 @@ fumiloom version
 
 候補の性能、実書籍での変換結果、対応環境と残余リスクは [M5 受入記録](docs/verification/M5.md)、正式公開前の確認事項は [リリースチェックリスト](docs/RELEASE_CHECKLIST.md) に記録します。
 
+## Studio・REST・MCP
+
+```sh
+fumiloom studio --token-file ./studio.token
+fumiloom serve --token-file ./server.token
+fumiloom mcp --input-root ./manuscripts --output-root ./artifacts
+```
+
+Studio は起動時に表示されるループバック URL をブラウザで開き、トークンを入力して使います。トークンファイルは自分だけアクセスできるディレクトリに置きます。[Studio 操作](docs/STUDIO.md)・[MCP](docs/MCP.md)・[M6 受入条件](docs/M6_BACKLOG.md)
+
 ## Design
 
 - Format-agnostic canonical document IR

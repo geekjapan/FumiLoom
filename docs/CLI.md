@@ -106,3 +106,9 @@ M0 の HTML は更新日時を省略し、`metadata-modified-omitted` を返し�
 `batch` は同じ変換経路で複数原稿を変換し、ジョブ順の JSON レポートを標準出力に書く。`--timeout` は Go の duration 形式で指定する。単一変換またはバッチ全体に適用され、キャンセル・時間切れで確定前の出力を取り消す。時間が経過しても呼び出し側のブロック中の I/O が返るまで中断できない場合がある。[バッチ仕様](BATCH.md)
 
 配布候補での `version` は `fumiloom 0.1.0-rc.1 <commit>` 形式。開発ビルドと候補を識別できる。[配布手順](DISTRIBUTION.md)
+
+## M6 のローカルサービス
+
+`fumiloom serve --token-file FILE` は認証付き REST API を起動し、`fumiloom studio --token-file FILE` は同じ API とブラウザ画面を起動する。標準出力に資格情報を除いた URL を1行書く。既定は IPv4 ループバックの空きポート。`--listen '[::1]:0'` で IPv6 を選べる。トークンファイルには自分だけアクセスできるディレクトリ内の未使用パスを指定する。画面への入力時は token を貼り付け、URL に含めない。
+
+`fumiloom mcp --input-root DIR --output-root DIR` は stdio MCP を起動する。入出力を別々の既存ディレクトリに限定する。[Studio](STUDIO.md)・[MCP](MCP.md)
