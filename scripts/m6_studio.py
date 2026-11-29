@@ -13,9 +13,11 @@ import tempfile
 import time
 import urllib.request
 from pathlib import Path
+from zipfile import ZipFile
 
 sys.dont_write_bytecode = True
 from m2_render import ROOT, Tab, connect
+from m4_verify import prepare
 
 
 def wait(callback, description, timeout=25):
@@ -105,6 +107,47 @@ class Browser(Tab):
             self.click("#files button")
 
 
+DESTINATIONS = {"epub": "epub", "html": "html", "json": "json", "markdown": "md", "txt": "txt"}
+
+
+def outputs_match(tab, work, binary, manuscript, source, flags=(), *, strict=False):
+    outputs = {}
+    for fmt, ext in DESTINATIONS.items():
+        tab.set("#to", fmt)
+        actual = work / f"{manuscript.stem}.{ext}"
+        actual.unlink(missing_ok=True)
+        tab.click("#convert")
+        wait(lambda: tab.choose("download"), f"{source} to {fmt} download button")
+        wait(actual.exists, f"{source} to {fmt} browser download")
+        reference = work / f"cli.{ext}"
+        reference.unlink(missing_ok=True)
+        conversion = subprocess.run(
+            [binary, "convert", manuscript, "--from", source, *flags, "--to", fmt, "-o", reference,
+             "--diagnostics-format", "json"], check=True, capture_output=True, text=True)
+        assert actual.read_bytes() == reference.read_bytes(), (source, fmt)
+        expected = [json.loads(line) for line in conversion.stderr.splitlines()]
+        displayed = tab.eval("Array.from(document.querySelectorAll('.report:first-child li'), item => item.textContent)")
+        assert len(expected) == len(displayed), (source, fmt, expected, displayed)
+        for diag, row in zip(expected, displayed):
+            values = [diag["severity"], diag["code"], diag.get("source"), diag["message"]]
+            prefix = " · ".join(value for value in values if value)
+            assert row == prefix + f' [{diag["span"]["start"]}, {diag["span"]["end"]})', row
+        outputs[fmt] = hashlib.sha256(actual.read_bytes()).hexdigest()
+        actual.unlink()
+        tab.eval("""request('/v1/jobs/' + document.querySelector('.report:first-child').dataset.job,
+                            {method:'DELETE'}).then(response => { if (!response.ok) throw Error('cleanup'); })""")
+        if strict and expected:
+            tab.click("#strict")
+            tab.click("#convert")
+            wait(lambda: tab.status() == "failed" and tab.eval("document.querySelector('.report:first-child').textContent.includes('strict-warning')"),
+                 f"{source} to {fmt} strict failure")
+            assert not tab.eval("Boolean(document.querySelector('.report:first-child button[data-label=download]'))")
+            tab.click("#strict")
+            tab.eval("""request('/v1/jobs/' + document.querySelector('.report:first-child').dataset.job,
+                                {method:'DELETE'}).then(response => { if (!response.ok) throw Error('cleanup'); })""")
+    return outputs
+
+
 def run(tab, proc, binary, work, out):
     selector = selectors.DefaultSelector()
     selector.register(proc.stdout, selectors.EVENT_READ)
@@ -144,31 +187,7 @@ def run(tab, proc, binary, work, out):
     tab.click("#inspect")
     wait(lambda: tab.eval("Boolean(document.querySelector('.report pre')?.textContent.includes('波止場'))"), "inspect IR")
 
-    outputs = {}
-    for fmt, ext in [("epub","epub"), ("html","html"), ("json","json"), ("markdown","md"), ("txt","txt")]:
-        tab.set("#to", fmt)
-        tab.click("#convert")
-        wait(lambda: tab.choose("download"), f"{fmt} download button")
-        actual = work / f"harbor.{ext}"
-        wait(actual.exists, f"{fmt} browser download")
-        reference = work / f"cli.{ext}"
-        conversion = subprocess.run(
-            [binary, "convert", manuscript, "--from", "markdown", "--to", fmt, "-o", reference,
-             "--diagnostics-format", "json"], check=True, capture_output=True, text=True)
-        assert actual.read_bytes() == reference.read_bytes(), fmt
-        expected = [json.loads(line) for line in conversion.stderr.splitlines()]
-        displayed = tab.eval("Array.from(document.querySelectorAll('.report:first-child li'), item => item.textContent)")
-        assert len(expected) == len(displayed), (fmt, expected, displayed)
-        for diag, row in zip(expected, displayed):
-            source = diag.get("source", "")
-            expected_prefix = " · ".join(value for value in [diag["severity"], diag["code"], source, diag["message"]] if value)
-            assert row == expected_prefix + f' [{diag["span"]["start"]}, {diag["span"]["end"]})', row
-        outputs[fmt] = hashlib.sha256(actual.read_bytes()).hexdigest()
-    tab.click("#strict")
-    tab.click("#convert")
-    wait(lambda: tab.status() == "failed" and tab.eval("document.querySelector('.report:first-child').textContent.includes('strict-warning')"), "strict failure")
-    assert not tab.eval("Boolean(document.querySelector('.report:first-child button[data-label=download]'))")
-    tab.click("#strict")
+    outputs = outputs_match(tab, work, binary, manuscript, "markdown", strict=True)
     tab.set("#to", "html")
     tab.click("#convert")
     wait(lambda: tab.choose("preview"), "Markdown preview opens")
@@ -267,6 +286,43 @@ def run(tab, proc, binary, work, out):
     tab.clear()
     tab.set("#from", "plaintext")
     tab.set("#to", "json")
+    matrix = {}
+    tab.set("#writing", "")
+    fixture_dir = work / "fixtures"
+    fixture_dir.mkdir()
+    for source, (file, flags) in prepare(fixture_dir).items():
+        tab.clear()
+        tab.set("#from", source)
+        for key, value in zip(flags[::2], flags[1::2]):
+            tab.set("#" + key[2:], value)
+        tab.files("#manuscripts", [file])
+        matrix[source] = outputs_match(tab, work, binary, file, source, flags, strict=True)
+    assert matrix["markdown"] == outputs and len(matrix) == 8
+    assert tab.eval("document.querySelector('#gaiji-policy').value === ''")
+    gaiji_source = fixture_dir / "gaiji.txt"
+    gaiji_source.write_text("外字は※［＃葛の字］です。\n", encoding="utf-8")
+    saved = fixture_dir / "mapped.json"
+    subprocess.run([binary, "convert", gaiji_source, "--from", "aozora", "--to", "json",
+                    "--gaiji-map", ROOT / "testdata/m3/gaiji.tsv", "-o", saved], check=True)
+    assert "葛\U000E0100" in saved.read_text(encoding="utf-8")
+    package = fixture_dir / "mapped.zip"
+    with ZipFile(package, "w") as archive:
+        archive.write(saved, "mapped.json")
+    mapped = {}
+    for source, file, flags in [
+        ("json", saved, []),
+        ("zip", package, ["--entry", "mapped.json", "--entry-format", "json", "--encoding", "utf-8"]),
+    ]:
+        tab.clear()
+        tab.set("#from", source)
+        for key, value in zip(flags[::2], flags[1::2]):
+            tab.set("#" + key[2:], value)
+        tab.files("#manuscripts", [file])
+        mapped[source] = outputs_match(tab, work, binary, file, source, flags)
+
+    tab.clear()
+    tab.set("#from", "plaintext")
+    tab.set("#to", "json")
     slow = work / "slow.txt"
     slow.write_text("長" * ((8 << 20) // 3), encoding="utf-8")
     tab.files("#manuscripts", [slow])
@@ -284,7 +340,7 @@ def run(tab, proc, binary, work, out):
     assert proc.wait(timeout=15) == 0
     tab.click("#validate")
     wait(lambda: tab.eval("document.querySelector('#connection-status').dataset.label === 'offline'"), "shutdown is displayed")
-    return {"formats": outputs, "features": 23, "preview": rendered, "diagnosticsRetained": seen,
+    return {"formats": outputs, "matrix": matrix, "savedGaiji": mapped, "features": 23, "preview": rendered, "diagnosticsRetained": seen,
             "batchResourceSnapshot": True, "keyboardSkipLink": True, "cancel": "canceled", "serverStop": "offline",
             "browser": tab.call("Browser.getVersion")["product"]}
 
