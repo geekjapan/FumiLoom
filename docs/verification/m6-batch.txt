@@ -1,0 +1,8 @@
+M5=acb4a9b468a6e05ab8138c8735ceeef7580864c3, same 32 books, 3242816 B total, 5 trials each, GOMAXPROCS=4
+M5 jobs=1 wall_ms=131.80 range=[125.02,351.58] input_MB/s=24.60 cpu_ms=134.34 peak_RSS_MiB=13.33
+M5 jobs=2 wall_ms=77.73 range=[73.67,81.25] input_MB/s=41.72 cpu_ms=163.06 peak_RSS_MiB=14.31
+M5 jobs=4 wall_ms=55.50 range=[53.80,59.76] input_MB/s=58.43 cpu_ms=176.30 peak_RSS_MiB=18.28
+M6 jobs=1 wall_ms=132.19 range=[126.33,387.91] input_MB/s=24.53 cpu_ms=136.88 peak_RSS_MiB=18.42
+M6 jobs=2 wall_ms=80.63 range=[75.55,86.41] input_MB/s=40.22 cpu_ms=163.95 peak_RSS_MiB=19.62
+M6 jobs=4 wall_ms=53.41 range=[52.17,54.48] input_MB/s=60.72 cpu_ms=170.39 peak_RSS_MiB=23.62
+All fixed output SHA-256 and stable report fields match. d543e3a19fef3e4d81e7262fbf8792aae3a3b7bc28a68e24306087cab7b95608
