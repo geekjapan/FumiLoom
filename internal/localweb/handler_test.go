@@ -344,13 +344,28 @@ func TestLoopbackAndShutdown(t *testing.T) {
 			t.Fatalf("accepted disallowed listen address %s", address)
 		}
 	}
+	t.Run("IPv4", func(t *testing.T) {
+		checkListener(t, manager, "127.0.0.1")
+	})
+	t.Run("IPv6", func(t *testing.T) {
+		probe, err := net.Listen("tcp6", "[::1]:0")
+		if err != nil {
+			t.Skipf("IPv6 loopback unavailable: %v", err)
+		}
+		probe.Close()
+		checkListener(t, manager, "::1")
+	})
+}
+
+func checkListener(t *testing.T, manager *application.Manager, host string) {
+	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	ready := make(chan string, 1)
 	done := make(chan error, 1)
 	token := NewToken()
 	go func() {
-		done <- Run(ctx, "127.0.0.1:0", token, "test", manager, nil, func(address string) { ready <- address })
+		done <- Run(ctx, net.JoinHostPort(host, "0"), token, "test", manager, nil, func(address string) { ready <- address })
 	}()
 	var addr string
 	select {
@@ -360,8 +375,8 @@ func TestLoopbackAndShutdown(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("listener did not start")
 	}
-	host, _, err := net.SplitHostPort(addr)
-	if err != nil || host != "127.0.0.1" {
+	bound, _, err := net.SplitHostPort(addr)
+	if err != nil || bound != host {
 		t.Fatalf("wrong listener: %s", addr)
 	}
 	client := &http.Client{Transport: &http.Transport{}, Timeout: 5 * time.Second}
