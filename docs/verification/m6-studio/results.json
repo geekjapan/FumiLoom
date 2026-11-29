@@ -1,0 +1,27 @@
+{
+  "formats": {
+    "epub": "be2be647306f4d5804ce55973cd1e824bb9b4dfd76c6e6ca934fa29e39ff424d",
+    "html": "2deb93990adf971f4464ccec66e31863b2eea6ed45b676f26a3ac4d95da03c45",
+    "json": "6d827435dd6d248efd2ac36b7005372aecacdbc5801b96b16cd3785f4a8ee3ee",
+    "markdown": "2b002470726a4fcda3e3268ce72cb3082cd389ab40668d92c731499421c28073",
+    "txt": "235bef6de71a77668bf3afd09b30f86af199db9ec31efa28533b7d41847e8a51"
+  },
+  "features": 23,
+  "preview": {
+    "writing": "vertical-rl",
+    "ruby": "ひ",
+    "gaiji": true,
+    "image": [
+      96,
+      64
+    ],
+    "referrers": 0,
+    "csp": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+  },
+  "diagnosticsRetained": 512,
+  "batchResourceSnapshot": true,
+  "keyboardSkipLink": true,
+  "cancel": "canceled",
+  "serverStop": "offline",
+  "browser": "Chrome/158.0.8127.88"
+}
