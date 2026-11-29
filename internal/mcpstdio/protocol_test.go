@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/geekjapan/FumiLoom/application"
@@ -381,6 +382,54 @@ func FuzzRequest(f *testing.F) {
 			if tool, ok := findTool(call.Name); ok {
 				_ = validArguments(call.Arguments, tool.InputSchema)
 			}
+		}
+	})
+}
+
+func TestWireDeadlineReturnsToolFailure(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		serverInput, clientOutput := io.Pipe()
+		clientInput, serverOutput := io.Pipe()
+		defer clientInput.Close()
+		defer clientOutput.Close()
+		finished := make(chan error, 1)
+		go func() {
+			finished <- serve(t.Context(), serverInput, serverOutput, "test", func(ctx context.Context, _ callParams) (any, error) {
+				<-ctx.Done()
+				return nil, ctx.Err()
+			})
+		}()
+		transmit := func(message string) {
+			t.Helper()
+			if _, err := io.WriteString(clientOutput, message+"\n"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		d := json.NewDecoder(clientInput)
+		transmit(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`)
+		var initialized response
+		if err := d.Decode(&initialized); err != nil || initialized.Error != nil {
+			t.Fatalf("initialize: %#v %v", initialized, err)
+		}
+		transmit(`{"jsonrpc":"2.0","method":"notifications/initialized"}`)
+		start := time.Now()
+		transmit(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_formats"}}`)
+		var result struct {
+			ID     int
+			Result struct {
+				IsError    bool `json:"isError"`
+				Structured struct {
+					Code string `json:"error_code"`
+				} `json:"structuredContent"`
+			}
+		}
+		if err := d.Decode(&result); err != nil || result.ID != 2 || !result.Result.IsError ||
+			result.Result.Structured.Code != "deadline_exceeded" || time.Since(start) != callTimeout {
+			t.Fatalf("deadline tool response %+v in %v, %v", result, time.Since(start), err)
+		}
+		clientOutput.Close()
+		if err := <-finished; err != nil {
+			t.Fatal(err)
 		}
 	})
 }
