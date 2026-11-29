@@ -158,7 +158,13 @@ func decodeOptions(raw []byte, dst *application.Settings) error {
 	for fields.More() {
 		token, err = fields.Token()
 		name, ok := token.(string)
-		if err != nil || !ok || seen[name] || name != strings.ToLower(name) {
+		if err != nil || !ok || seen[name] {
+			return errUpload
+		}
+		switch name {
+		case "from", "to", "encoding", "title", "authors", "language", "identifier", "modified",
+			"writing_mode", "strict", "gaiji_policy", "entry", "entry_format":
+		default:
 			return errUpload
 		}
 		seen[name] = true

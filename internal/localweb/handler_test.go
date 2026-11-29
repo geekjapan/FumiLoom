@@ -234,7 +234,7 @@ func TestOpenAPIContract(t *testing.T) {
 }
 
 func TestUploadValidation(t *testing.T) {
-	for _, options := range []string{`null`, `{"from":"plaintext","from":"aozora"}`, `{"from":"plaintext","remark":"ignored"}`, `{"from":"plaintext","strict":null}`, `{"From":"plaintext"}`} {
+	for _, options := range []string{`null`, `{"from":"plaintext","from":"aozora"}`, `{"from":"plaintext","remark":"ignored"}`, `{"from":"plaintext","strict":null}`, `{"From":"plaintext"}`, `{"from":"plaintext","ſtrict":true}`} {
 		req := multipartRequest(t, "/v1/jobs", "", options, "原稿")
 		if _, cleanup, err := readUpload(httptest.NewRecorder(), req); err == nil {
 			cleanup()
