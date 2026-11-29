@@ -1,6 +1,6 @@
-# FumiLoom 配布候補の利用
+# FumiLoom 配布版の利用
 
-候補の版は `0.1.0-rc.2`。候補を識別する際には `fumiloom version` に表示される完全なコミット ID も併記する。配布物は Go ランタイムと Studio の UI 資源を含む単体バイナリ。CLI、Server、Studio、MCP をサブコマンドで起動できる。変換時に Go、Java、Python は不要。EPUBCheck は開発時の検証用ツールである。
+配布版は `0.1.0` です。[GitHub Releases](https://github.com/geekjapan/FumiLoom/releases) から取得できます。配布物を識別する際には `fumiloom version` に表示される完全なコミット ID も併記する。配布物は Go ランタイムと Studio の UI 資源を含む単体バイナリ。CLI、Server、Studio、MCP をサブコマンドで起動できる。変換時に Go、Java、Python は不要。EPUBCheck は開発時の検証用ツールである。
 
 ## 対象と最低条件
 

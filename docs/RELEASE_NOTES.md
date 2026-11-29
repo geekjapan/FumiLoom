@@ -1,6 +1,6 @@
-# 0.1.0-rc.2　公開前の候補
+# FumiLoom 0.1.0
 
-この候補は M4 の8入力・5出力、IR 0.1〜0.5 の読み取り、位置付き診断と strict の既存出力保護を引き継ぐ。
+FumiLoom の初回正式版です。日本語の注記付き原稿をオフラインで変換できる CLI、Studio、ローカル REST API、stdio MCP と、組み込み用の Go ライブラリを提供します。8入力・5出力、IR 0.1〜0.5 の読み取り、位置付き診断、strict モードの既存出力保護を `0.1.0-rc.2` から引き継ぎます。[対応形式](FORMATS.md)
 
 - 認証付きのループバック REST API、二言語の Studio、stdio MCP を単一バイナリで利用できます。Studio は HTML の隔離プレビューを備えています。[利用ガイド](INTEGRATION.md)
 - REST はアクセス境界または認証で拒否した接続を閉じます。MCP は停止シグナルを受けると、取り消した呼び出しの一時ファイルの後片付けを待ちます。[REST](REST_API.md)・[MCP](MCP.md)
@@ -16,4 +16,4 @@
 
 実書籍には対象外の注記や外字があり、通常モードで警告が出る場合がある。全 HTML5/CommonMark、ZIP64、固定レイアウト EPUB、JIS 第2面、割り注の自動二行割付は対応範囲外。異体字の字形と改丁の表示はフォント・読書環境に依存する。
 
-候補は配布者による署名・公証を受けていない。公開の可否、権利確認、署名の要否、サポート方針は maintainer が決定する。[公開前チェックリスト](RELEASE_CHECKLIST.md)・[受入証跡](verification/FINAL_ACCEPTANCE.md)
+配布 ZIP は配布者署名・公証を受けていません。同じリリースの `SHA256SUMS` と照合し、展開後に `fumiloom version` で版とソースコミットを確認してください。ZIP に SBOM、第三者権利表示、ビルド来歴を収録しています。[配布手順](DISTRIBUTION.md)・[受入証跡](verification/FINAL_ACCEPTANCE.md)

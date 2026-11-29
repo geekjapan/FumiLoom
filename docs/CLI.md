@@ -105,7 +105,7 @@ M0 の HTML は更新日時を省略し、`metadata-modified-omitted` を返し�
 
 `batch` は同じ変換経路で複数原稿を変換し、ジョブ順の JSON レポートを標準出力に書く。`--timeout` は Go の duration 形式で指定する。単一変換またはバッチ全体に適用され、キャンセル・時間切れで確定前の出力を取り消す。時間が経過しても呼び出し側のブロック中の I/O が返るまで中断できない場合がある。[バッチ仕様](BATCH.md)
 
-配布候補での `version` は `fumiloom 0.1.0-rc.2 <commit>` 形式。開発ビルドと候補を識別できる。[配布手順](DISTRIBUTION.md)
+配布版の `version` は `fumiloom 0.1.0 <commit>` 形式。版とソースコミットを確認できる。[配布手順](DISTRIBUTION.md)
 
 ## M6 のローカルサービス
 

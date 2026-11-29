@@ -1,7 +1,7 @@
 name: Unpublished candidate
 on:
   push:
-    branches: [m6/ecosystem]
+    branches: [m6/ecosystem, 'release/v*']
   workflow_dispatch:
 
 permissions:

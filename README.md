@@ -8,6 +8,8 @@ FumiLoom は、注記付きテキストを解析・構造化し、文書の意�
 
 ## Status
 
+初回正式版 `0.1.0` は Linux・macOS・Windows 向けの ZIP で配布します。[ダウンロード](https://github.com/geekjapan/FumiLoom/releases)・[インストール手順](docs/DISTRIBUTION.md)・[リリースノート](docs/RELEASE_NOTES.md)
+
 FumiLoom は UTF-8、Shift_JIS、Windows CP932 の原稿を読み、書誌情報、段落、明示・暗黙ルビ、単一行・複数行見出しを EPUB 3.3、HTML、IR JSON に変換します。未知注記は元バイト位置とともに保持します。strict モードでは警告がある原稿の出力を確定しません。
 
 M2 は縦書き・横書き、縦中横、傍点、太字、字下げ、字上げ、地付き、ページ区切りに対応します。大見出しで章を分け、階層目次を生成します。挿絵には利用者が許可したディレクトリの PNG・JPEG を使えます。
@@ -34,7 +36,7 @@ fumiloom convert notes.md --from markdown --to epub -o notes.epub
 fumiloom convert archive.zip --from zip --entry notes.md --entry-format markdown --encoding utf-8 --to html -o notes.html
 ```
 
-## 大量変換と配布候補
+## 大量変換と配布
 
 既存の出力ディレクトリを指定すると、複数原稿を有界並列で変換できます。ジョブごとの診断と終了状態は JSON で取得できます。
 
