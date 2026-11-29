@@ -51,3 +51,5 @@ The server opens regular files under the pinned input root. Relative names use t
 `python3 scripts/m6_mcp_sdk.py /absolute/path/to/fumiloom` runs a connection and conversion using an independently maintained Python MCP SDK already installed in the verification environment. The SDK is test-only. Go package tests verify request handling, negotiation, pagination, path and output policy, bounds, and clean EOF even when a response pipe is blocked.
 
 On macOS arm64 the Python MCP SDK 1.27.0 connected using protocol 2025-11-25, enumerated all 10 tools, checked 8 readers and 5 writers, read a paged inspection result, validated a 3,707-byte EPUB containing the expected Japanese text and matching SHA-256 `01ca8d88bf860929c0da13f96fcb25da4391310ff7277e0ae8f8fe0117e84e8a`, and confirmed that attempting to export the same artifact twice was refused. Separate native subprocess checks verified shutdown with an unread output pipe and SIGINT while the input pipe remained open. The request fuzz target completed 30,073 executions with Go 1.26.11.
+
+クライアントの読み取りパイプを閉じても、プロセスが信号で即時終了することを避け、エラー処理から一時成果物を回収する。macOS arm64 で実プロセスと隔離した一時ディレクトリを使い、stdin を開いたままこの終了と片付けを確認した。
