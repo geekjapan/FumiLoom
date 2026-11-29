@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FumiLoom Studio</title>
+<link rel="stylesheet" href="/studio.css">
+<script src="/studio.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#workspace" data-label="skip">作業領域へ移動</a>
+<header class="masthead">
+  <div class="masthead-inner"><span class="mark" aria-hidden="true">文</span><h1>FumiLoom <span>Studio</span></h1>
+  <label class="language"><span class="sr-only" data-label="uiLanguage">表示言語</span><select id="ui-language"><option value="ja">日本語</option><option value="en">English</option></select></label></div>
+</header>
+<main id="workspace">
+<section class="connection" aria-labelledby="connection-title">
+  <div><h2 id="connection-title" data-label="connection">ローカル接続</h2><p id="connection-status" role="status"></p></div>
+  <form id="connect-form"><label><span data-label="token">アクセストークン</span><input id="token" type="password" autocomplete="off" required spellcheck="false"></label><button id="connect" data-label="connect">接続</button></form>
+</section>
+<div class="workspace">
+<section class="panel" aria-labelledby="source-title">
+<h2 id="source-title" data-label="source">原稿と資源</h2>
+<label class="drop" id="drop-zone"><strong data-label="drop">原稿をドロップ</strong><span data-label="choose">またはファイルを選択</span><input id="manuscripts" type="file" multiple></label>
+<ul id="files" class="files" aria-live="polite"></ul>
+<label><span data-label="assets">画像資源</span><input id="assets" type="file" accept="image/png,image/jpeg" multiple></label>
+<div id="asset-names"></div>
+<label><span data-label="gaijiMap">外字マップ（TSV）</span><input id="gaiji-map" type="file" accept=".tsv,.txt,text/tab-separated-values"></label>
+<p class="hint" data-label="assetsHelp">画像ごとに原稿内の参照名を設定できます。</p>
+</section>
+<section class="panel" aria-labelledby="settings-title">
+<h2 id="settings-title" data-label="settings">変換設定</h2>
+<div class="fields">
+<label><span data-label="input">入力形式</span><select id="from"></select></label>
+<label><span data-label="encoding">文字コード</span><select id="encoding"></select></label>
+<label><span data-label="output">出力形式</span><select id="to"></select></label>
+<label><span data-label="writing">書字方向</span><select id="writing"><option value="" data-label="default">既定</option><option value="horizontal" data-label="horizontal">横書き</option><option value="vertical" data-label="vertical">縦書き</option></select></label>
+<label id="entry-label" hidden><span data-label="entry">ZIP 内の原稿</span><input id="entry" placeholder="book.txt"></label>
+<label id="entry-format-label" hidden><span data-label="entryFormat">ZIP 内の形式</span><select id="entry-format"></select></label>
+<label><span data-label="gaiji">外字方針</span><select id="gaiji-policy"><option value="resolve" data-label="resolve">解決する</option><option value="preserve" data-label="preserve">原文を保持</option></select></label>
+<label class="check"><input id="strict" type="checkbox"><span data-label="strict">警告をエラーとして扱う</span></label>
+</div>
+<details class="drawer"><summary data-label="metadata">書誌情報</summary><div class="fields">
+<label><span data-label="title">書名</span><input id="book-title"></label>
+<label><span data-label="authors">著者（1行に1名）</span><textarea id="authors" rows="2"></textarea></label>
+<label><span data-label="bookLanguage">原稿の言語</span><input id="book-language" placeholder="ja"></label>
+<label><span data-label="identifier">識別子</span><input id="identifier"></label>
+<label class="wide"><span data-label="modified">更新日時（UTC）</span><input id="modified" placeholder="2026-11-29T00:00:00Z"></label>
+</div></details>
+<details class="drawer"><summary data-label="capabilities">対応機能</summary><div class="matrix"><table><caption class="sr-only" data-label="capabilities">対応機能</caption><thead><tr><th scope="col" data-label="feature">機能</th><th scope="col" data-label="input">入力形式</th><th scope="col" data-label="output">出力形式</th></tr></thead><tbody id="capabilities"></tbody></table></div></details>
+</section>
+</div>
+<section class="actions" aria-label="Operations">
+<div><button id="validate" class="secondary" disabled data-label="validate">検証</button><button id="inspect" class="secondary" disabled data-label="inspect">IR 検査</button></div>
+<button id="convert" disabled data-label="convert">変換を開始</button>
+</section>
+<p id="activity" role="status"></p>
+<section class="panel reports" aria-labelledby="reports-title"><h2 id="reports-title" data-label="reports">ジョブと診断</h2><p id="empty" class="hint" data-label="empty">原稿を選択して検証または変換してください。</p><div id="reports"></div></section>
+<section class="panel preview" id="preview-section" aria-labelledby="preview-title" hidden><h2 id="preview-title" data-label="preview">HTML プレビュー</h2><p class="hint" data-label="previewHelp">組版確認用です。電子書籍リーダーの表示とは異なる場合があります。</p><iframe id="preview" sandbox="" title="HTML プレビュー" referrerpolicy="no-referrer"></iframe></section>
+</main>
+</body>
+</html>
