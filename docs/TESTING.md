@@ -115,3 +115,11 @@ python3 scripts/m4_offline.py
 通常の CI は `scripts/verify.sh`、M1〜M4 の全書籍試験と `scripts/m5_supply.py audit` を実行する。macOS・Linux のオフライン試験は8入力と並列バッチを扱い、診断や生成物に合成した秘密マーカーが混入していないことを検査する。Linux は外部プロセス・IP ソケット・無関係なファイルの読み込みもトレースする。
 
 長時間 fuzz は開発者が `scripts/fuzz.sh extended` で有限の時間予算を設定して実行する。実書籍の取得は明示的な検証工程に限定する。配布検証は独立した二つのクリーンな checkout とビルドキャッシュで行い、ネイティブランナーでは書庫から取り出した CLI で書籍を生成する。[配布候補](DISTRIBUTION.md)・[M5 検証](verification/M5.md)
+
+## M6 の統合試験
+
+`python3 scripts/m6_verify.py` は CLI、Go 埋め込み、HTTP と MCP の各40経路を実行し、成果物・診断・strict を比較する。HTTP と MCP は外部クライアント用の実ポートと stdio で試験する。`--measure` は macOS/Linux で同一原稿の CLI と REST の処理時間・RSS を測定する。
+
+`scripts/m6_studio.py` は新しい Chrome プロファイルで Studio の実画面を起動する。操作、出力バイト、縦書きプレビュー、画面幅とテーマを照合し、PNG と JSON を保存する。`scripts/m6_offline.py` は macOS の外向きネットワーク禁止、または Linux の接続トレースで Server、Studio、MCP を確認する。CLI の既存オフライン試験は M6 でも実行する。
+
+短時間 fuzz は従来17対象に、ジョブ状態、HTTP アップロード、HTTP アクセス境界、MCP メッセージを追加する。候補 CI は6プラットフォームでパッケージから CLI・REST・MCP を起動し、Studio の HTML・CSS・JS の配信を確かめる。[M6 受入記録](verification/M6.md)
