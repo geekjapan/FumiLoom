@@ -8,12 +8,17 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/geekjapan/FumiLoom/application"
 	"github.com/geekjapan/FumiLoom/internal/localweb"
 	"github.com/geekjapan/FumiLoom/internal/mcpstdio"
 	"github.com/geekjapan/FumiLoom/internal/studio"
 )
+
+const mcpShutdownGrace = 5 * time.Second
+
+var errMCPShutdown = errors.New("MCP shutdown timed out; check the output directory for temporary files")
 
 func runService(ctx context.Context, command string, args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
@@ -49,12 +54,7 @@ func runService(ctx context.Context, command string, args []string, stdout, stde
 		go func() {
 			result <- mcpstdio.Run(ctx, os.Stdin, stdout, manager, inputRoot, outputRoot, productVersion())
 		}()
-		select {
-		case err = <-result:
-		case <-ctx.Done():
-			// The process can exit even when its peer keeps an inherited pipe blocked.
-			err = ctx.Err()
-		}
+		err = waitMCP(ctx, result)
 	} else {
 		var ui http.Handler
 		if command == "studio" {
@@ -63,7 +63,7 @@ func runService(ctx context.Context, command string, args []string, stdout, stde
 		err = serveLocal(ctx, manager, ui, listen, tokenFile, stdout)
 	}
 	if err != nil && !errors.Is(err, context.Canceled) {
-		if command == "mcp" {
+		if command == "mcp" && !errors.Is(err, errMCPShutdown) {
 			fmt.Fprintln(stderr, "MCP stopped: check the disjoint input and output directories and the stdio connection")
 		} else {
 			fmt.Fprintln(stderr, err)
@@ -71,6 +71,23 @@ func runService(ctx context.Context, command string, args []string, stdout, stde
 		return 1
 	}
 	return 0
+}
+
+func waitMCP(ctx context.Context, result <-chan error) error {
+	select {
+	case err := <-result:
+		return err
+	case <-ctx.Done():
+	}
+	// Give canceled tool calls time to remove their staged exports.
+	timer := time.NewTimer(mcpShutdownGrace)
+	defer timer.Stop()
+	select {
+	case err := <-result:
+		return err
+	case <-timer.C:
+		return errMCPShutdown
+	}
 }
 
 func serveLocal(ctx context.Context, manager *application.Manager, ui http.Handler, listen, tokenFile string, stdout io.Writer) error {

@@ -52,8 +52,8 @@
     },
     "responses": {
       "R400": {"description": "Invalid request", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
-      "R401": {"description": "Bearer authentication required", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
-      "R403": {"description": "Host or Origin denied", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "R401": {"description": "Bearer authentication required. The server closes the connection after the response.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "R403": {"description": "Host or Origin denied. The server closes the connection after the response.", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
       "R404": {"description": "Resource unavailable", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
       "R408": {"description": "Request canceled", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
       "R409": {"description": "Job state conflict", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},

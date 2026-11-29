@@ -36,6 +36,10 @@ func TestAccessBoundary(t *testing.T) {
 	h := newHandler(testHost, token, "test", nil, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
+	server := httptest.NewServer(h)
+	defer server.Close()
+	client := server.Client()
+	client.Timeout = 5 * time.Second
 	cases := []struct {
 		name, path, auth, host, origin, fetch string
 		code                                  int
@@ -53,18 +57,35 @@ func TestAccessBoundary(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			req := request(t, "GET", tc.path, tc.auth, nil)
+			req, err := http.NewRequestWithContext(t.Context(), "GET", server.URL+tc.path, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
 			req.Host = tc.host
+			if tc.auth != "" {
+				req.Header.Set("Authorization", "Bearer "+tc.auth)
+			}
 			if tc.origin != "" {
 				req.Header.Set("Origin", tc.origin)
 			}
 			if tc.fetch != "" {
 				req.Header.Set("Sec-Fetch-Site", tc.fetch)
 			}
-			w := httptest.NewRecorder()
-			h.ServeHTTP(w, req)
-			if w.Code != tc.code || w.Header().Get("Access-Control-Allow-Origin") != "" || strings.Contains(w.Body.String(), token) {
-				t.Fatalf("unexpected status or response headers: %d", w.Code)
+			response, err := client.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer response.Body.Close()
+			body, err := io.ReadAll(response.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if response.StatusCode != tc.code || response.Header.Get("Access-Control-Allow-Origin") != "" || bytes.Contains(body, []byte(token)) {
+				t.Fatalf("unexpected status or response headers: %d", response.StatusCode)
+			}
+			rejected := tc.code == http.StatusUnauthorized || tc.code == http.StatusForbidden
+			if response.Close != rejected {
+				t.Errorf("connection close = %v, want %v", response.Close, rejected)
 			}
 		})
 	}

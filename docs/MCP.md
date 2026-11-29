@@ -44,7 +44,9 @@ Malformed JSON-RPC, an unknown tool, or an invalid call envelope causes a JSON-R
 
 Each inbound frame is limited to 256 KiB. A connection allows four concurrent tool calls and at most eight queued responses. Request IDs are unique and bounded in size and total count. Every tool call has a two-minute deadline. Jobs share the application manager's admission, conversion and retention limits. Stalled output that exhausts the response queue ends the session. EOF cancels tool calls; the command then closes the manager and removes its temporary job storage.
 
-The server opens regular files under the pinned input root. Relative names use the same portable path rules as publication assets. Output uses the pinned output root and create-only file publication. Exports are owned by the operator and persist after the session. A single session may export up to 64 files or 256 MiB. The operator controls cumulative storage across sessions and should keep both directories private and under their own OS account. Document content and source names are data and can contain instructions written by someone else.
+On an interrupt or termination signal handled by the CLI, the command gives the stdio session up to five seconds to finish cleaning up canceled calls before closing the manager. A shutdown timeout exits with an error. After a timeout or forced termination, inspect the output root for `.fumiloom-*` staging files once the process has exited. They may contain document data.
+
+The server opens regular files under the pinned input root. Relative names use the same portable path rules as publication assets. Output uses the pinned output root and create-only file publication. The output filesystem must support hard links within the output directory. An unsupported filesystem causes the export to fail. Exports are owned by the operator and persist after the session. A single session may export up to 64 files or 256 MiB. The operator controls cumulative storage across sessions and should keep both directories private and under their own OS account. Document content and source names are data and can contain instructions written by someone else.
 
 ## Verification
 

@@ -60,3 +60,5 @@ Go 標準ライブラリの追加表示、文字対応表の版・ハッシュ�
 ## M6 の参照仕様
 
 MCP stdio、初期化、ツール、キャンセルは Model Context Protocol 2025-11-25。HTTP での成果物ダイジェストは RFC 9530。通信仕様の記述を参照して独立実装し、Studio の HTML・CSS・JavaScript と試験原稿は本プロジェクトで作成した。[MCP](https://modelcontextprotocol.io/specification/2025-11-25)・[RFC 9530](https://www.rfc-editor.org/rfc/rfc9530)
+
+実クライアント・ブラウザ検証で使う Python MCP SDK と Google Chrome / Chrome DevTools Protocol の版、取得元、利用条件は[供給網の記録](SUPPLY_CHAIN.md)を参照。[Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/)

@@ -12,6 +12,14 @@
 
 Go コンパイラとリンカはビルド用。Python 3 はパッケージ生成・検証用。staticcheck v0.8.2、govulncheck v1.10.0 とその依存、EPUBCheck 5.3.0 と Java、ブラウザ・専用リーダーは開発・検証環境で使う。GitHub Actions はコミット SHA、EPUBCheck の取得はバージョンと ZIP の SHA-256、Go 検証ツールは版と Go module sum を照合する。govulncheck のデータベースは実行時点の既知情報で、更新後は同じコードでも結果が変わり得る。
 
+| M6 のローカル検証用ツール | 版・取得元・権利 |
+| --- | --- |
+| Python MCP SDK | 1.27.0 を実クライアント試験に使用。PyPI 配布、MIT。[配布元](https://pypi.org/project/mcp/1.27.0/)・[当該タグの許諾](https://github.com/modelcontextprotocol/python-sdk/blob/v1.27.0/LICENSE) |
+| Google Chrome | Studio の操作確認に検証機の Chrome と Chrome DevTools Protocol を使用。M6 受入時は `158.0.8127.88`。実行版には Google Chrome の利用条件が適用される。[検証時の版](verification/m6-studio/results.json)・[取得元](https://www.google.com/chrome/)・[利用条件](https://www.google.com/chrome/terms/) |
+| Python websockets | 16.0 を DevTools への接続に使用。PyPI 配布、BSD-3-Clause。[配布元とライセンス表示](https://pypi.org/project/websockets/16.0/) |
+
+これらのツールはローカルの検証工程でのみ使う。製品依存、配布 ZIP、配布用 SBOM には含めない。
+
 ## SBOM と検証
 
 `python3 scripts/m5_supply.py audit` は製品の module 一覧、6表、試験用ベクトル、4つのライセンス文書、2つの Go 検証ツールの module sum を照合する。CI はこの検査と既存の staticcheck、govulncheck を実行する。

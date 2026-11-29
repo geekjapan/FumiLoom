@@ -61,6 +61,7 @@ func newHandler(host, token, version string, manager *application.Manager, studi
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 		if !h.validOrigin(r) {
+			w.Header().Set("Connection", "close")
 			writeJSON(w, http.StatusForbidden, errorResponse{"origin-denied"})
 			return
 		}
@@ -72,6 +73,7 @@ func newHandler(host, token, version string, manager *application.Manager, studi
 		}
 		auth := r.Header.Values("Authorization")
 		if len(auth) != 1 || subtle.ConstantTimeCompare([]byte(auth[0]), []byte("Bearer "+h.token)) != 1 {
+			w.Header().Set("Connection", "close")
 			w.Header().Set("WWW-Authenticate", "Bearer")
 			writeJSON(w, http.StatusUnauthorized, errorResponse{"authentication-required"})
 			return
