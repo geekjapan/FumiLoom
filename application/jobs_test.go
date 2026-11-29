@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -292,5 +293,144 @@ func TestManagerCloseRevokesArtifactLease(t *testing.T) {
 	}
 	if _, err = src.Read(make([]byte, 1)); !errors.Is(err, os.ErrClosed) {
 		t.Fatalf("open artifact after manager shutdown: %v", err)
+	}
+}
+
+type gatedUpload struct {
+	ready   chan<- struct{}
+	release <-chan struct{}
+	reader  io.Reader
+	once    sync.Once
+}
+
+func (r *gatedUpload) Read(data []byte) (int, error) {
+	r.once.Do(func() {
+		r.ready <- struct{}{}
+		<-r.release
+	})
+	return r.reader.Read(data)
+}
+
+func TestConcurrentSubmitReleasesStagedBudget(t *testing.T) {
+	const attempts = 12
+	m := testManager(t, Limits{Workers: 2, Queue: 3, InputBytes: 8})
+	ready := make(chan struct{}, attempts)
+	release := make(chan struct{})
+	open := sync.OnceFunc(func() { close(release) })
+	defer open()
+	type outcome struct {
+		job Job
+		err error
+	}
+	results := make(chan outcome, attempts)
+	for range attempts {
+		go func() {
+			r := manuscript("text")
+			r.Input.Reader = &gatedUpload{ready: ready, release: release, reader: r.Input.Reader}
+			job, err := m.Submit(t.Context(), r)
+			results <- outcome{job, err}
+		}()
+	}
+	for range 2 {
+		select {
+		case <-ready:
+		case <-time.After(5 * time.Second):
+			t.Fatal("staging did not fill input budget")
+		}
+	}
+	for range attempts - 2 {
+		select {
+		case result := <-results:
+			if !errors.Is(result.err, ErrBusy) {
+				t.Fatalf("upload admitted without reservation: %+v", result)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("upload exceeded bounded admission window")
+		}
+	}
+	open()
+	for range 2 {
+		select {
+		case result := <-results:
+			if result.err != nil {
+				t.Fatal(result.err)
+			}
+			if j := finishedJob(t, m, result.job.ID); j.State != Completed {
+				t.Fatalf("admitted conversion: %+v", j)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("staging did not complete")
+		}
+	}
+	if _, err := m.Submit(t.Context(), manuscript("next")); err != nil {
+		t.Fatalf("upload budget not reclaimed after completion: %v", err)
+	}
+}
+
+func BenchmarkManagerPipeline(b *testing.B) {
+	text := strings.Repeat("風がページをめくる。\n", 512)
+	b.Run("direct", func(b *testing.B) {
+		b.SetBytes(int64(len(text)))
+		for range b.N {
+			if _, err := Convert(b.Context(), manuscript(text), io.Discard); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+	b.Run("managed", func(b *testing.B) {
+		manager, err := NewManager(b.Context(), Limits{Workers: 1})
+		if err != nil {
+			b.Fatal(err)
+		}
+		b.Cleanup(func() { _ = manager.Close() })
+		b.SetBytes(int64(len(text)))
+		for range b.N {
+			job, err := manager.Submit(b.Context(), manuscript(text))
+			if err != nil {
+				b.Fatal(err)
+			}
+			manager.mu.Lock()
+			record := manager.jobs[job.ID]
+			for record.job.Finished == nil {
+				manager.ready.Wait()
+			}
+			state := record.job.State
+			manager.mu.Unlock()
+			if state != Completed {
+				b.Fatalf("job did not complete: %s", state)
+			}
+			if err := manager.Delete(job.ID); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+}
+
+func TestAggregateArtifactBudgetReclaimsDeletedBook(t *testing.T) {
+	const source = "風の記録"
+	var expected bytes.Buffer
+	if _, err := Convert(t.Context(), manuscript(source), &expected); err != nil {
+		t.Fatal(err)
+	}
+	m := testManager(t, Limits{ArtifactBytes: int64(expected.Len())})
+	submit := func() Job {
+		j, err := m.Submit(t.Context(), manuscript(source))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return finishedJob(t, m, j.ID)
+	}
+	first := submit()
+	if first.State != Completed {
+		t.Fatalf("first: %+v", first)
+	}
+	if next := submit(); next.State != Failed || next.ErrorCode != "resource-limit" || next.Artifact != nil {
+		t.Fatalf("aggregate cap: %+v", next)
+	}
+	if err := m.Delete(first.ID); err != nil {
+		t.Fatal(err)
+	}
+	if refill := submit(); refill.State != Completed {
+		t.Fatalf("artifact budget not reclaimed: %+v", refill)
 	}
 }

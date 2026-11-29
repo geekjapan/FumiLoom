@@ -45,10 +45,16 @@ func runService(ctx context.Context, command string, args []string, stdout, stde
 	}
 	defer manager.Close()
 	if command == "mcp" {
-		input := os.Stdin
-		stop := context.AfterFunc(ctx, func() { input.Close() })
-		defer stop()
-		err = mcpstdio.Run(ctx, input, stdout, manager, inputRoot, outputRoot, productVersion())
+		result := make(chan error, 1)
+		go func() {
+			result <- mcpstdio.Run(ctx, os.Stdin, stdout, manager, inputRoot, outputRoot, productVersion())
+		}()
+		select {
+		case err = <-result:
+		case <-ctx.Done():
+			// The process can exit even when its peer keeps an inherited pipe blocked.
+			err = ctx.Err()
+		}
 	} else {
 		var ui http.Handler
 		if command == "studio" {
@@ -57,7 +63,11 @@ func runService(ctx context.Context, command string, args []string, stdout, stde
 		err = serveLocal(ctx, manager, ui, listen, tokenFile, stdout)
 	}
 	if err != nil && !errors.Is(err, context.Canceled) {
-		fmt.Fprintln(stderr, err)
+		if command == "mcp" {
+			fmt.Fprintln(stderr, "MCP stopped: check the disjoint input and output directories and the stdio connection")
+		} else {
+			fmt.Fprintln(stderr, err)
+		}
 		return 1
 	}
 	return 0

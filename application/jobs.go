@@ -410,12 +410,26 @@ func (m *Manager) execute(ctx context.Context, j *jobRecord) {
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		j.finish(Canceled, contextio.ErrorCode(err))
 	} else {
-		j.finish(Failed, jobErrorCode(err))
+		j.finish(Failed, ErrorCode(err))
 	}
 }
 
-func jobErrorCode(err error) string {
+// ErrorCode classifies conversion failures without exposing source text or host paths.
+func ErrorCode(err error) string {
+	if code := contextio.ErrorCode(err); code != "" {
+		return code
+	}
 	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, ErrBusy):
+		return "busy"
+	case errors.Is(err, ErrClosed):
+		return "closed"
+	case errors.Is(err, ErrNotFound):
+		return "not-found"
+	case errors.Is(err, ErrConflict):
+		return "state-conflict"
 	case errors.Is(err, ErrLimit):
 		return "resource-limit"
 	case errors.Is(err, fumiloom.ErrStrictWarning):
