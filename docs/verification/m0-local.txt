@@ -1,0 +1,33 @@
+go version go1.26.11 darwin/arm64
+ok  	github.com/geekjapan/FumiLoom	0.366s
+ok  	github.com/geekjapan/FumiLoom/cmd/fumiloom	0.392s
+ok  	github.com/geekjapan/FumiLoom/document	0.372s
+ok  	github.com/geekjapan/FumiLoom/reader	0.413s
+ok  	github.com/geekjapan/FumiLoom/writer	4.228s
+ok  	github.com/geekjapan/FumiLoom	1.588s
+ok  	github.com/geekjapan/FumiLoom/cmd/fumiloom	1.616s
+ok  	github.com/geekjapan/FumiLoom/document	1.589s
+ok  	github.com/geekjapan/FumiLoom/reader	1.772s
+ok  	github.com/geekjapan/FumiLoom/writer	5.824s
+FuzzRead
+fuzz: elapsed: 0s, gathering baseline coverage: 0/98 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 98/98 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 177667 (59208/sec), new interesting: 4 (total: 102)
+fuzz: elapsed: 6s, execs: 177667 (0/sec), new interesting: 4 (total: 102)
+fuzz: elapsed: 6s, execs: 177667 (0/sec), new interesting: 4 (total: 102)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	6.270s
+No vulnerabilities found.
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+JSON, HTML, and EPUB agree with the original fixture.
+EPUB version 3.3 のルールを使って検証します.
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+warning unknown-annotation [134,149) "unsupported annotation"

@@ -1,6 +1,6 @@
 # ADR 0001: IR-centered, independent document conversion
 
-- Status: Proposed (initial baseline)
+- Status: Accepted for M0
 - Date: 2026-11-28
 
 ## Context

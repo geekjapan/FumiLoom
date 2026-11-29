@@ -1,0 +1,51 @@
+go version go1.26.11 darwin/arm64
+ok  	github.com/geekjapan/FumiLoom	(cached)
+ok  	github.com/geekjapan/FumiLoom/cmd/fumiloom	(cached)
+ok  	github.com/geekjapan/FumiLoom/document	(cached)
+ok  	github.com/geekjapan/FumiLoom/internal/decode	(cached)
+ok  	github.com/geekjapan/FumiLoom/reader	(cached)
+ok  	github.com/geekjapan/FumiLoom/writer	(cached)
+ok  	github.com/geekjapan/FumiLoom	1.238s
+ok  	github.com/geekjapan/FumiLoom/cmd/fumiloom	1.242s
+ok  	github.com/geekjapan/FumiLoom/document	(cached)
+ok  	github.com/geekjapan/FumiLoom/internal/decode	(cached)
+ok  	github.com/geekjapan/FumiLoom/reader	1.645s
+ok  	github.com/geekjapan/FumiLoom/writer	(cached)
+FuzzRead
+fuzz: elapsed: 0s, gathering baseline coverage: 0/143 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 143/143 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 127239 (42398/sec), new interesting: 6 (total: 149)
+fuzz: elapsed: 6s, execs: 477931 (116898/sec), new interesting: 8 (total: 151)
+fuzz: elapsed: 6s, execs: 477931 (0/sec), new interesting: 8 (total: 151)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	6.266s
+FuzzReadEncoded
+fuzz: elapsed: 0s, gathering baseline coverage: 0/194 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 194/194 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 189777 (63237/sec), new interesting: 12 (total: 206)
+fuzz: elapsed: 6s, execs: 213248 (7826/sec), new interesting: 14 (total: 208)
+fuzz: elapsed: 6s, execs: 213248 (0/sec), new interesting: 14 (total: 208)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	6.094s
+FuzzDecode
+fuzz: elapsed: 0s, gathering baseline coverage: 0/136 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 136/136 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 90323 (30094/sec), new interesting: 10 (total: 146)
+fuzz: elapsed: 6s, execs: 180852 (30178/sec), new interesting: 12 (total: 148)
+fuzz: elapsed: 6s, execs: 180852 (0/sec), new interesting: 12 (total: 148)
+PASS
+ok  	github.com/geekjapan/FumiLoom/internal/decode	6.252s
+No vulnerabilities found.
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+JSON, HTML, and EPUB agree with the original fixture.
+EPUB version 3.3 のルールを使って検証します.
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+warning unknown-annotation [134,149) "unsupported annotation"

@@ -1,0 +1,1384 @@
+[
+  {
+    "id": 92,
+    "title": "蜘蛛の糸",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 18,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 18,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 18,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 18,
+      "ruby": 70,
+      "text": 127,
+      "unknown": 3
+    },
+    "unknown_annotations": {
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 170,
+    "title": "杜子春",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 157,
+      "text": 296,
+      "unknown": 4
+    },
+    "unknown_annotations": {
+      "字下げ": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 42,
+    "title": "鼻",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 148,
+      "text": 216,
+      "unknown": 4
+    },
+    "unknown_annotations": {
+      "字上げ": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 179,
+    "title": "藪の中",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 273,
+      "text": 337,
+      "unknown": 4
+    },
+    "unknown_annotations": {
+      "字上げ": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 128,
+    "title": "羅生門",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 4,
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 4,
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 4,
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 4,
+      "ruby": 360,
+      "text": 408,
+      "unknown": 5
+    },
+    "unknown_annotations": {
+      "その他": 1,
+      "ルビ": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 131,
+    "title": "老年",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "invalid-publishing-annotation": 1,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "invalid-publishing-annotation": 1,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "invalid-publishing-annotation": 1,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 96,
+      "text": 146,
+      "unknown": 4
+    },
+    "unknown_annotations": {
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 47552,
+    "title": "桜の樹の下には",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 24,
+      "text": 62,
+      "unknown": 4
+    },
+    "unknown_annotations": {
+      "字上げ": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 46349,
+    "title": "檸檬",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 169,
+      "text": 227,
+      "unknown": 3
+    },
+    "unknown_annotations": {
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 1567,
+    "title": "走れメロス",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 90,
+      "text": 184,
+      "unknown": 4
+    },
+    "unknown_annotations": {
+      "字上げ": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 1573,
+    "title": "雪の夜の話",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 23,
+      "text": 73,
+      "unknown": 3
+    },
+    "unknown_annotations": {
+      "地付き": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 2521,
+    "title": "悟浄出世",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 11,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 11,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 11,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 30,
+      "ruby": 742,
+      "text": 923,
+      "unknown": 3
+    },
+    "unknown_annotations": {
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 1738,
+    "title": "弟子",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 41,
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 41,
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 41,
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 41,
+      "ruby": 1079,
+      "text": 1310,
+      "unknown": 4
+    },
+    "unknown_annotations": {
+      "その他": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 620,
+    "title": "名人伝",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 12,
+          "malformed-ruby": 1,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 12,
+          "malformed-ruby": 1,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 12,
+          "malformed-ruby": 1,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 12,
+      "ruby": 12,
+      "text": 83,
+      "unknown": 2
+    },
+    "unknown_annotations": {
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 622,
+    "title": "文字禍",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 264,
+      "text": 326,
+      "unknown": 3
+    },
+    "unknown_annotations": {
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 1737,
+    "title": "李陵",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 31,
+          "invalid-publishing-annotation": 2,
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 31,
+          "invalid-publishing-annotation": 2,
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 31,
+          "invalid-publishing-annotation": 2,
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 37,
+      "ruby": 1592,
+      "text": 1736,
+      "unknown": 7
+    },
+    "unknown_annotations": {
+      "傍点": 2,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 776,
+    "title": "草枕",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 48,
+          "invalid-publishing-annotation": 1,
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 48,
+          "invalid-publishing-annotation": 1,
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 48,
+          "invalid-publishing-annotation": 1,
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 48,
+      "ruby": 4140,
+      "text": 5305,
+      "unknown": 5
+    },
+    "unknown_annotations": {
+      "ルビ": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 773,
+    "title": "こころ",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 5,
+          "malformed-ruby": 2,
+          "unknown-annotation": 4
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 5,
+          "malformed-ruby": 2,
+          "unknown-annotation": 4
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 5,
+          "malformed-ruby": 2,
+          "unknown-annotation": 4
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 5,
+      "ruby": 4569,
+      "text": 5893,
+      "unknown": 6
+    },
+    "unknown_annotations": {
+      "その他": 3,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 752,
+    "title": "坊っちゃん",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "invalid-publishing-annotation": 2,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "invalid-publishing-annotation": 2,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "invalid-publishing-annotation": 2,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 3044,
+      "text": 3573,
+      "unknown": 5
+    },
+    "unknown_annotations": {
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 386,
+    "title": "十三夜",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 3,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 3,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 3,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 3,
+      "ruby": 184,
+      "text": 229,
+      "unknown": 3
+    },
+    "unknown_annotations": {
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 389,
+    "title": "たけくらべ",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 6,
+          "malformed-ruby": 2,
+          "unknown-annotation": 5
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 6,
+          "malformed-ruby": 2,
+          "unknown-annotation": 5
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 6,
+          "malformed-ruby": 2,
+          "unknown-annotation": 5
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 6,
+      "ruby": 439,
+      "text": 543,
+      "unknown": 7
+    },
+    "unknown_annotations": {
+      "その他": 4,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 387,
+    "title": "にごりえ",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 215,
+      "text": 279,
+      "unknown": 3
+    },
+    "unknown_annotations": {
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 47061,
+    "title": "学問のすすめ",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 2,
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "FL-W-OUTPUT-COLUMN": 16,
+          "gaiji-unresolved": 2,
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "FL-W-OUTPUT-COLUMN": 16,
+          "gaiji-unresolved": 2,
+          "malformed-ruby": 2,
+          "unknown-annotation": 2
+        }
+      }
+    },
+    "inlines": {
+      "break": 1,
+      "gaiji": 2,
+      "ruby": 1062,
+      "text": 1393,
+      "unknown": 4
+    },
+    "unknown_annotations": {
+      "その他": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 46322,
+    "title": "銀河鉄道の夜",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 5,
+      "text": 661,
+      "unknown": 5
+    },
+    "unknown_annotations": {
+      "字下げ": 1,
+      "見出し": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 1927,
+    "title": "注文の多い料理店",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 4
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 4
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 4
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 59,
+      "text": 232,
+      "unknown": 6
+    },
+    "unknown_annotations": {
+      "字下げ": 3,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 472,
+    "title": "やまなし",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2,
+          "unknown-annotation": 3
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 32,
+      "text": 139,
+      "unknown": 5
+    },
+    "unknown_annotations": {
+      "字下げ": 1,
+      "見出し": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 473,
+    "title": "よだかの星",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 2
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 66,
+      "text": 150,
+      "unknown": 2
+    },
+    "unknown_annotations": {},
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 689,
+    "title": "山椒大夫",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 24,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 24,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 24,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 24,
+      "ruby": 485,
+      "text": 741,
+      "unknown": 3
+    },
+    "unknown_annotations": {
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 691,
+    "title": "高瀬舟",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 3,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 3,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 3,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 3,
+      "ruby": 35,
+      "text": 99,
+      "unknown": 3
+    },
+    "unknown_annotations": {
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 43569,
+    "title": "夏目先生の俳句と漢詩",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 1,
+          "unknown-annotation": 2
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 1,
+          "unknown-annotation": 2
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 1,
+          "unknown-annotation": 2
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 8,
+      "text": 35,
+      "unknown": 3
+    },
+    "unknown_annotations": {
+      "字上げ": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 3340,
+    "title": "平安朝時代の漢文学",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 3,
+          "malformed-ruby": 1,
+          "unknown-annotation": 15
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 3,
+          "malformed-ruby": 1,
+          "unknown-annotation": 15
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 3,
+          "malformed-ruby": 1,
+          "unknown-annotation": 15
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 3,
+      "ruby": 6,
+      "text": 61,
+      "unknown": 16
+    },
+    "unknown_annotations": {
+      "傍点": 14,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 42923,
+    "title": "論語物語",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 70,
+          "malformed-ruby": 2,
+          "unknown-annotation": 238
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 70,
+          "malformed-ruby": 2,
+          "unknown-annotation": 238
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 70,
+          "malformed-ruby": 2,
+          "unknown-annotation": 238
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 76,
+      "ruby": 436,
+      "text": 2634,
+      "unknown": 240
+    },
+    "unknown_annotations": {
+      "その他": 71,
+      "ルビ": 2,
+      "傍点": 4,
+      "地付き": 27,
+      "字下げ": 46,
+      "小書き": 87,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 1452,
+    "title": "運命",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 197,
+          "invalid-publishing-annotation": 12,
+          "malformed-ruby": 14,
+          "unknown-annotation": 64,
+          "unsupported-ruby": 7
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 197,
+          "invalid-publishing-annotation": 12,
+          "malformed-ruby": 14,
+          "unknown-annotation": 64,
+          "unsupported-ruby": 7
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 197,
+          "invalid-publishing-annotation": 12,
+          "malformed-ruby": 14,
+          "unknown-annotation": 64,
+          "unsupported-ruby": 7
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 256,
+      "kanbun": 20,
+      "ruby": 7951,
+      "text": 7802,
+      "unknown": 97
+    },
+    "unknown_annotations": {
+      "その他": 26,
+      "ルビ": 10,
+      "字下げ": 27,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 51731,
+    "title": "古事記",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "gaiji-unresolved": 128,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1411
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "FL-W-OUTPUT-WARICHU": 71,
+          "gaiji-unresolved": 128,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1411
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "FL-W-OUTPUT-WARICHU": 71,
+          "gaiji-unresolved": 128,
+          "malformed-ruby": 2,
+          "unknown-annotation": 1411
+        }
+      }
+    },
+    "inlines": {
+      "gaiji": 150,
+      "ruby": 5733,
+      "text": 9285,
+      "unknown": 1413,
+      "warichu": 71
+    },
+    "unknown_annotations": {
+      "その他": 149,
+      "ルビ": 2,
+      "字上げ": 1,
+      "小書き": 1258,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  },
+  {
+    "id": 59112,
+    "title": "北越雪譜",
+    "encoding": "shift_jis",
+    "formats": {
+      "json": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 1,
+          "unknown-annotation": 5
+        }
+      },
+      "html": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 1,
+          "unknown-annotation": 5
+        }
+      },
+      "epub": {
+        "status": "warnings",
+        "codes": {
+          "malformed-ruby": 1,
+          "unknown-annotation": 5
+        }
+      }
+    },
+    "inlines": {
+      "ruby": 4,
+      "text": 24,
+      "unknown": 6
+    },
+    "unknown_annotations": {
+      "その他": 2,
+      "字上げ": 1,
+      "字下げ": 1,
+      "記号凡例": 1
+    },
+    "epubcheck_messages": 0
+  }
+]

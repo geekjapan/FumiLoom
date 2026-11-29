@@ -1,0 +1,63 @@
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+plaintext: validate, inspect, 5 destinations, whole-file repeats, strict outcomes, EPUBCheck=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+aozora: validate, inspect, 5 destinations, whole-file repeats, strict outcomes, EPUBCheck=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+M4-markdown source bytes=178 EPUB bytes=4073
+markdown: validate, inspect, 5 destinations, whole-file repeats, strict outcomes, EPUBCheck=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+M4-html source bytes=396 EPUB bytes=4099
+html: validate, inspect, 5 destinations, whole-file repeats, strict outcomes, EPUBCheck=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+xhtml: validate, inspect, 5 destinations, whole-file repeats, strict outcomes, EPUBCheck=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+json: validate, inspect, 5 destinations, whole-file repeats, strict outcomes, EPUBCheck=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+M4-zip source bytes=869 EPUB bytes=4970
+zip: validate, inspect, 5 destinations, whole-file repeats, strict outcomes, EPUBCheck=0
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+M4-cbz source bytes=1810 EPUB bytes=6316
+cbz: validate, inspect, 5 destinations, whole-file repeats, strict outcomes, EPUBCheck=0
+Markdown/HTML/XHTML: Shift_JIS and CP932 CRLF source spans passed
+M3 annotation losses: five fixed original spans × two destinations, strict retained output; invalid inputs and archive overwrite protection passed
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+M3-common source bytes=101338 EPUB bytes=130500
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+M4-common source bytes=101338 EPUB bytes=130500
+benchmark host=macOS-27.2.1-arm64-arm-64bit-Mach-O CPUs=14 load=(32.48095703125, 18.25927734375, 13.67724609375)
+M4-markdown EPUB CLI n=5 wall ms median=7.31 range=[6.92,8.48] peak RSS MiB median=6.88 range=[6.83,6.97] verified outputs=5
+M4-html EPUB CLI n=5 wall ms median=8.04 range=[7.01,8.51] peak RSS MiB median=6.78 range=[6.75,6.88] verified outputs=5
+M4-zip EPUB CLI n=5 wall ms median=7.57 range=[7.20,7.84] peak RSS MiB median=7.23 range=[7.17,7.28] verified outputs=5
+M4-cbz EPUB CLI n=5 wall ms median=8.26 range=[7.78,8.77] peak RSS MiB median=7.08 range=[6.80,7.28] verified outputs=5
+M3-common EPUB CLI n=5 wall ms median=10.41 range=[9.63,10.77] peak RSS MiB median=8.95 range=[8.75,9.14] verified outputs=5
+M4-common EPUB CLI n=5 wall ms median=11.02 range=[9.65,11.63] peak RSS MiB median=10.75 range=[10.70,11.02] verified outputs=5

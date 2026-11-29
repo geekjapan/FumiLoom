@@ -1,0 +1,23 @@
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+utf-8: 101338 bytes, 828 blocks, all IR spans, strict validate/inspect, JSON/HTML/EPUB semantics and byte repeats passed
+utf-8: unknown warning, strict preservation and fatal decode span passed
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+shift_jis: 69875 bytes, 828 blocks, all IR spans, strict validate/inspect, JSON/HTML/EPUB semantics and byte repeats passed
+shift_jis: unknown warning, strict preservation and fatal decode span passed
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+cp932: 69875 bytes, 828 blocks, all IR spans, strict validate/inspect, JSON/HTML/EPUB semantics and byte repeats passed
+cp932: unknown warning, strict preservation and fatal decode span passed
+CP932 extension and Shift_JIS rejection passed
+benchmark host=macOS-27.2.1-arm64-arm-64bit-Mach-O CPUs=14 load=(19.58837890625, 13.1943359375, 11.29736328125)
+utf-8 EPUB CLI n=5 wall ms median=13.74 range=[12.93,14.19] peak RSS MiB median=8.80 range=[8.75,8.81] verified outputs=5
+shift_jis EPUB CLI n=5 wall ms median=14.43 range=[11.53,18.89] peak RSS MiB median=10.59 range=[10.42,10.77] verified outputs=5
+cp932 EPUB CLI n=5 wall ms median=16.01 range=[14.20,17.72] peak RSS MiB median=10.64 range=[10.50,10.89] verified outputs=5

@@ -1,0 +1,196 @@
+go version go1.26.11 darwin/arm64
+ok  	github.com/geekjapan/FumiLoom	0.256s
+ok  	github.com/geekjapan/FumiLoom/archiveinput	0.230s
+ok  	github.com/geekjapan/FumiLoom/cmd/fumiloom	0.330s
+ok  	github.com/geekjapan/FumiLoom/document	0.062s
+ok  	github.com/geekjapan/FumiLoom/format	0.229s
+ok  	github.com/geekjapan/FumiLoom/gaiji	(cached)
+?   	github.com/geekjapan/FumiLoom/internal/bookcss	[no test files]
+ok  	github.com/geekjapan/FumiLoom/internal/contextio	0.221s
+ok  	github.com/geekjapan/FumiLoom/internal/decode	0.108s
+ok  	github.com/geekjapan/FumiLoom/internal/fileio	0.228s
+ok  	github.com/geekjapan/FumiLoom/internal/grapheme	(cached)
+ok  	github.com/geekjapan/FumiLoom/reader	0.473s
+ok  	github.com/geekjapan/FumiLoom/resource	0.071s
+ok  	github.com/geekjapan/FumiLoom/writer	11.733s
+ok  	github.com/geekjapan/FumiLoom	1.284s
+ok  	github.com/geekjapan/FumiLoom/archiveinput	(cached)
+ok  	github.com/geekjapan/FumiLoom/cmd/fumiloom	1.523s
+ok  	github.com/geekjapan/FumiLoom/document	(cached)
+ok  	github.com/geekjapan/FumiLoom/format	1.253s
+ok  	github.com/geekjapan/FumiLoom/gaiji	1.366s
+?   	github.com/geekjapan/FumiLoom/internal/bookcss	[no test files]
+ok  	github.com/geekjapan/FumiLoom/internal/contextio	(cached)
+ok  	github.com/geekjapan/FumiLoom/internal/decode	(cached)
+ok  	github.com/geekjapan/FumiLoom/internal/fileio	(cached)
+ok  	github.com/geekjapan/FumiLoom/internal/grapheme	(cached)
+ok  	github.com/geekjapan/FumiLoom/reader	2.398s
+ok  	github.com/geekjapan/FumiLoom/resource	(cached)
+ok  	github.com/geekjapan/FumiLoom/writer	15.286s
+go version go1.26.11 darwin/arm64
+target=reader/FuzzRead seconds=5 workers=default
+FuzzRead
+fuzz: elapsed: 0s, gathering baseline coverage: 0/199 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 199/199 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 184260 (61419/sec), new interesting: 6 (total: 205)
+fuzz: elapsed: 6s, execs: 184260 (0/sec), new interesting: 6 (total: 205)
+fuzz: elapsed: 6s, execs: 184260 (0/sec), new interesting: 6 (total: 205)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	6.294s
+target=reader/FuzzReadEncoded seconds=5 workers=default
+FuzzReadEncoded
+fuzz: elapsed: 0s, gathering baseline coverage: 0/303 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 303/303 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 174491 (58152/sec), new interesting: 13 (total: 316)
+fuzz: elapsed: 6s, execs: 174491 (0/sec), new interesting: 13 (total: 316)
+fuzz: elapsed: 6s, execs: 174491 (0/sec), new interesting: 13 (total: 316)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	6.134s
+target=internal/decode/FuzzDecode seconds=5 workers=default
+FuzzDecode
+fuzz: elapsed: 0s, gathering baseline coverage: 0/167 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 167/167 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 150727 (50225/sec), new interesting: 1 (total: 168)
+fuzz: elapsed: 6s, execs: 150727 (0/sec), new interesting: 1 (total: 168)
+fuzz: elapsed: 6s, execs: 150727 (0/sec), new interesting: 1 (total: 168)
+PASS
+ok  	github.com/geekjapan/FumiLoom/internal/decode	6.118s
+target=reader/FuzzPublishingRead seconds=5 workers=default
+FuzzPublishingRead
+fuzz: elapsed: 0s, gathering baseline coverage: 0/180 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 180/180 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 274385 (91447/sec), new interesting: 5 (total: 185)
+fuzz: elapsed: 6s, execs: 274385 (0/sec), new interesting: 5 (total: 185)
+fuzz: elapsed: 6s, execs: 274385 (0/sec), new interesting: 5 (total: 185)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	6.135s
+target=document/FuzzDocument seconds=5 workers=default
+FuzzDocument
+fuzz: elapsed: 0s, gathering baseline coverage: 0/307 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 307/307 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 1143559 (380926/sec), new interesting: 3 (total: 310)
+fuzz: elapsed: 6s, execs: 1943180 (266612/sec), new interesting: 4 (total: 311)
+fuzz: elapsed: 6s, execs: 1943180 (0/sec), new interesting: 4 (total: 311)
+PASS
+ok  	github.com/geekjapan/FumiLoom/document	6.110s
+target=resource/FuzzResource seconds=5 workers=default
+FuzzResource
+fuzz: elapsed: 0s, gathering baseline coverage: 0/228 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 228/228 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 268731 (89516/sec), new interesting: 6 (total: 234)
+fuzz: elapsed: 6s, execs: 401778 (44377/sec), new interesting: 7 (total: 235)
+fuzz: elapsed: 6s, execs: 401778 (0/sec), new interesting: 7 (total: 235)
+PASS
+ok  	github.com/geekjapan/FumiLoom/resource	6.105s
+target=internal/grapheme/FuzzGrapheme seconds=5 workers=default
+FuzzGrapheme
+fuzz: elapsed: 0s, gathering baseline coverage: 0/84 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 84/84 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 274256 (91356/sec), new interesting: 4 (total: 88)
+fuzz: elapsed: 6s, execs: 274256 (0/sec), new interesting: 4 (total: 88)
+fuzz: elapsed: 6s, execs: 274256 (0/sec), new interesting: 4 (total: 88)
+PASS
+ok  	github.com/geekjapan/FumiLoom/internal/grapheme	6.081s
+target=internal/decode/FuzzClusterOffsets seconds=5 workers=default
+FuzzClusterOffsets
+fuzz: elapsed: 0s, gathering baseline coverage: 0/160 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 160/160 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 105059 (35010/sec), new interesting: 6 (total: 166)
+fuzz: elapsed: 6s, execs: 108506 (1149/sec), new interesting: 6 (total: 166)
+fuzz: elapsed: 6s, execs: 108506 (0/sec), new interesting: 6 (total: 166)
+PASS
+ok  	github.com/geekjapan/FumiLoom/internal/decode	6.170s
+target=reader/FuzzAdvancedInline seconds=5 workers=default
+FuzzAdvancedInline
+fuzz: elapsed: 0s, gathering baseline coverage: 0/186 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 186/186 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 130262 (43390/sec), new interesting: 7 (total: 193)
+fuzz: elapsed: 6s, execs: 130262 (0/sec), new interesting: 7 (total: 193)
+fuzz: elapsed: 6s, execs: 130262 (0/sec), new interesting: 7 (total: 193)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	6.108s
+target=gaiji/FuzzGaiji seconds=5 workers=default
+FuzzGaiji
+fuzz: elapsed: 0s, gathering baseline coverage: 0/93 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 93/93 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 47951 (15981/sec), new interesting: 3 (total: 96)
+fuzz: elapsed: 6s, execs: 110603 (20885/sec), new interesting: 3 (total: 96)
+fuzz: elapsed: 6s, execs: 110603 (0/sec), new interesting: 3 (total: 96)
+PASS
+ok  	github.com/geekjapan/FumiLoom/gaiji	6.278s
+target=reader/FuzzMarkdown seconds=5 workers=default
+FuzzMarkdown
+fuzz: elapsed: 0s, gathering baseline coverage: 0/266 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 266/266 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 124699 (41538/sec), new interesting: 67 (total: 333)
+fuzz: elapsed: 6s, execs: 124699 (0/sec), new interesting: 67 (total: 333)
+fuzz: elapsed: 6s, execs: 124699 (0/sec), new interesting: 67 (total: 333)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	6.126s
+target=reader/FuzzMarkup seconds=5 workers=default
+FuzzMarkup
+fuzz: elapsed: 0s, gathering baseline coverage: 0/196 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 196/196 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 131983 (43976/sec), new interesting: 22 (total: 218)
+fuzz: elapsed: 6s, execs: 131983 (0/sec), new interesting: 22 (total: 218)
+fuzz: elapsed: 6s, execs: 131983 (0/sec), new interesting: 22 (total: 218)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	6.107s
+target=reader/FuzzReadIRJSON seconds=5 workers=default
+FuzzReadIRJSON
+fuzz: elapsed: 0s, gathering baseline coverage: 0/159 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 159/159 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 119791 (39921/sec), new interesting: 18 (total: 177)
+fuzz: elapsed: 6s, execs: 174192 (18136/sec), new interesting: 21 (total: 180)
+fuzz: elapsed: 6s, execs: 174192 (0/sec), new interesting: 21 (total: 180)
+PASS
+ok  	github.com/geekjapan/FumiLoom/reader	6.170s
+target=archiveinput/FuzzRead seconds=5 workers=default
+FuzzRead
+fuzz: elapsed: 0s, gathering baseline coverage: 0/20 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 20/20 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 611732 (203888/sec), new interesting: 1 (total: 21)
+fuzz: elapsed: 6s, execs: 802720 (63631/sec), new interesting: 1 (total: 21)
+fuzz: elapsed: 6s, execs: 802720 (0/sec), new interesting: 1 (total: 21)
+PASS
+ok  	github.com/geekjapan/FumiLoom/archiveinput	6.250s
+target=document/FuzzMultiformatIR seconds=5 workers=default
+FuzzMultiformatIR
+fuzz: elapsed: 0s, gathering baseline coverage: 0/242 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 242/242 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 990476 (330145/sec), new interesting: 23 (total: 265)
+fuzz: elapsed: 6s, execs: 1653152 (220746/sec), new interesting: 36 (total: 278)
+fuzz: elapsed: 6s, execs: 1653152 (0/sec), new interesting: 36 (total: 278)
+PASS
+ok  	github.com/geekjapan/FumiLoom/document	6.113s
+target=archiveinput/FuzzCBZ seconds=5 workers=default
+FuzzCBZ
+fuzz: elapsed: 0s, gathering baseline coverage: 0/114 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 114/114 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 180920 (60302/sec), new interesting: 42 (total: 156)
+fuzz: elapsed: 6s, execs: 997567 (272120/sec), new interesting: 83 (total: 197)
+fuzz: elapsed: 6s, execs: 997567 (0/sec), new interesting: 83 (total: 197)
+PASS
+ok  	github.com/geekjapan/FumiLoom/archiveinput	6.101s
+target=./FuzzBatchState seconds=5 workers=default
+FuzzBatchState
+fuzz: elapsed: 0s, gathering baseline coverage: 0/39 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 39/39 completed, now fuzzing with 14 workers
+fuzz: elapsed: 3s, execs: 803523 (267815/sec), new interesting: 2 (total: 41)
+fuzz: elapsed: 5s, execs: 1343565 (258067/sec), new interesting: 2 (total: 41)
+PASS
+ok  	github.com/geekjapan/FumiLoom	5.349s
+No vulnerabilities found.
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+warning unknown-annotation [134,149) "unsupported annotation"
+JSON, HTML, and EPUB agree with the original fixture.
+EPUB version 3.3 のルールを使って検証します.
+エラーも警告も検出されませんでした.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+
+EPUBCheck 完了
+warning unknown-annotation [134,149) "unsupported annotation"

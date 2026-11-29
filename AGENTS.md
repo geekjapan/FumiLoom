@@ -41,3 +41,29 @@ Plan → implement minimal change → deterministic tests → inspect diff → u
 ## Completion
 
 Issue の受入条件を満たし、関連文書・テスト・来歴を更新し、差分と失敗・未実施事項を報告した時点で完了。タスクを勝手に拡張しない。
+
+## M1 regression gates
+
+- 出力・診断の Span は指定文字コードの原入力バイトを指す。デコード後 UTF-8 の位置をそのまま使わない。
+- 文字対応表の出典・版・ライセンス・ハッシュ・生成手順は docs/encoding.md で照合する。別表への変更は両文字コードの差異と未定義領域をテストする。
+- 書籍の変換を変更したら scripts/verify.sh と python3 scripts/m1_verify.py を実行する。期待値は原稿と仕様から独立して定める。
+
+## M2 regression gates
+
+組版・画像・ナビゲーションを変更したら M0/M1 のゲートに加えて `python3 scripts/m2_verify.py` を実行する。表示に影響する変更は利用可能なブラウザで `scripts/m2_render.py` の実測も確認する。原稿のパスを Parser から開かず、画像のアクセス境界と出力保護を維持する。
+
+## M3 regression gates
+
+高度注記の変更時は M0〜M2 に加えて `python3 scripts/m3_verify.py` を実行する。公式 Unicode データの改版は個別に出典・権利・ハッシュを確認し、境界試験と再生成を検証する。複合ノードの文字、原注記位置、外字の解決来歴を独立期待値で照合し、配置変更は実表示で確かめる。
+
+## M4 regression gates
+
+Reader・Writer の追加や変更時は形式登録・能力行列・CLI と Go API の整合を確認し、M0〜M3 のゲートに加えて `python3 scripts/m4_verify.py` を実行する。JSON の保存原位置と転送時のバイト位置を混同しない。アーカイブをホストへ一括展開しない。変換経路のネットワーク境界は macOS または Linux で `python3 scripts/m4_offline.py` を実行して確認する。
+
+## M5 quality gates
+
+性能変更は固定 M4 と同一入力・設定で比較し、診断・原位置・成果物を照合する。バッチの状態遷移とキャンセル・競合を race で試験する。実書籍本文と個人データをコミットせず、権利・ハッシュ・集計だけを記録する。配布候補はクリーンなソースから再生成し、対象ごとの実行証跡とチェックサムを確認する。公開・署名は maintainer の別承認を要する。
+
+## M6 quality gates
+
+サービス入口に変換ロジックを追加せず、Application Service と Core を再利用する。ネットワークの待受はループバックに限定し、認証情報と原稿をログや試験証跡に含めない。変更した入口を実クライアントで試し、同じ設定の成果物と原位置付き診断を照合する。公開リリース・署名・公証は maintainer の別承認が必要。

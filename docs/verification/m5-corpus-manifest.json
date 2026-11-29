@@ -1,0 +1,1054 @@
+{
+  "catalog": "https://www.aozora.gr.jp/index_pages/list_person_all_extended_utf8.zip",
+  "catalog_sha256": "a615fa6ddb6ef3e0ad598337f5d08f1570c3d2aa51cc5d43a62998ca904905be",
+  "retrieved_utc": "2026-11-28",
+  "catalog_credit": "青空文庫、CC BY 4.0。公式作品目録から選択し列名・構造を変更。",
+  "terms": "https://www.aozora.gr.jp/guide/kijyunn.html",
+  "works": [
+    {
+      "id": 92,
+      "title": "蜘蛛の糸",
+      "author": "芥川竜之介",
+      "contributors": [
+        {
+          "name": "芥川竜之介",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000879/card92.html",
+      "source": "https://www.aozora.gr.jp/cards/000879/files/92_ruby_164.zip",
+      "edition": "芥川龍之介全集2",
+      "publisher": "ちくま文庫、筑摩書房",
+      "input_edition": "1996（平成8）年7月15日第11刷",
+      "proof_edition": "",
+      "input_by": "野口英司、平山誠",
+      "proof_by": "もりみつじゅんじ",
+      "text_updated": "2011-01-28",
+      "revision": "4",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "kumono_ito.txt",
+      "zip_sha256": "3b9990dc830f79346242db7f37969a1c2c7dbb7fb9abe9915e8c89c83f8628c9",
+      "text_sha256": "3c686946ec0a7f31f9de7a9a7231d93fe97c7323a5172c268a48f180fdb7bcac",
+      "bytes": 8250
+    },
+    {
+      "id": 170,
+      "title": "杜子春",
+      "author": "芥川竜之介",
+      "contributors": [
+        {
+          "name": "芥川竜之介",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000879/card170.html",
+      "source": "https://www.aozora.gr.jp/cards/000879/files/170_ruby_348.zip",
+      "edition": "現代日本文学大系　43　芥川龍之介集",
+      "publisher": "筑摩書房",
+      "input_edition": "1968（昭和43）年8月25日初版第1刷",
+      "proof_edition": "",
+      "input_by": "j.utiyama",
+      "proof_by": "野口英司",
+      "text_updated": "2004-03-12",
+      "revision": "6",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "toshishun.txt",
+      "zip_sha256": "f85a25d13757d6440d2212497426cd547180fa8e69321ea7dcbed5e9a362d6a9",
+      "text_sha256": "5157e355b4df5e0f6f909f5617f0f0189550b1298c7ae86dffbf9d8040ca77b1",
+      "bytes": 21115
+    },
+    {
+      "id": 42,
+      "title": "鼻",
+      "author": "芥川竜之介",
+      "contributors": [
+        {
+          "name": "芥川竜之介",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000879/card42.html",
+      "source": "https://www.aozora.gr.jp/cards/000879/files/42_ruby_154.zip",
+      "edition": "芥川龍之介全集1",
+      "publisher": "ちくま文庫、筑摩書房",
+      "input_edition": "1997（平成9）年4月15日第14刷",
+      "proof_edition": "",
+      "input_by": "野口英司、平山誠",
+      "proof_by": "もりみつじゅんじ",
+      "text_updated": "2011-05-21",
+      "revision": "3",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "hana.txt",
+      "zip_sha256": "80fe438eb147091a7f3f827583f85ea63304b00a88e6de3d14f2933799036c85",
+      "text_sha256": "d016571fe581b41d6849018cc56ee715ca3a3c54cb158ac5322bc51f07b5c9e7",
+      "bytes": 14162
+    },
+    {
+      "id": 179,
+      "title": "藪の中",
+      "author": "芥川竜之介",
+      "contributors": [
+        {
+          "name": "芥川竜之介",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000879/card179.html",
+      "source": "https://www.aozora.gr.jp/cards/000879/files/179_ruby_168.zip",
+      "edition": "芥川龍之介全集4",
+      "publisher": "ちくま文庫、筑摩書房",
+      "input_edition": "1996（平成8）年7月15日第8刷",
+      "proof_edition": "1996（平成8）年7月15日第8刷",
+      "input_by": "野口英司、平山誠",
+      "proof_by": "もりみつじゅんじ",
+      "text_updated": "2011-05-22",
+      "revision": "3",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "yabuno_naka.txt",
+      "zip_sha256": "8279eab097463fa582503f2e5af15ead91068879e3ebebddcaebed20a3181770",
+      "text_sha256": "e23658936aee34b47ff955225fd2d59d7dc197efb79ba989d707bfc4f97bcd53",
+      "bytes": 21215
+    },
+    {
+      "id": 128,
+      "title": "羅生門",
+      "author": "芥川竜之介",
+      "contributors": [
+        {
+          "name": "芥川竜之介",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "旧字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000879/card128.html",
+      "source": "https://www.aozora.gr.jp/cards/000879/files/128_ruby_2046.zip",
+      "edition": "新選　名著復刻全集　近代文学館　芥川龍之介著　羅生門　阿蘭陀書房版",
+      "publisher": "ほるぷ出版",
+      "input_edition": "",
+      "proof_edition": "",
+      "input_by": "j.utiyama",
+      "proof_by": "野口英司、もりみつじゅんじ",
+      "text_updated": "2010-11-04",
+      "revision": "3",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "rashomon_kyu.txt",
+      "zip_sha256": "f849f9ae5f4fe3614813a9ea4b9ef747c25aaa04e14652d8aab5a21676a31935",
+      "text_sha256": "2740ecc2beb90957297f81a137d6da5847581171eab7c47b2f4806d89ffbd7a8",
+      "bytes": 16116
+    },
+    {
+      "id": 131,
+      "title": "老年",
+      "author": "芥川竜之介",
+      "contributors": [
+        {
+          "name": "芥川竜之介",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000879/card131.html",
+      "source": "https://www.aozora.gr.jp/cards/000879/files/131_ruby_241.zip",
+      "edition": "芥川龍之介全集1",
+      "publisher": "ちくま文庫、筑摩書房",
+      "input_edition": "1997（平成9）年4月15日第14刷",
+      "proof_edition": "",
+      "input_by": "野口英司",
+      "proof_by": "野口英司",
+      "text_updated": "2004-03-15",
+      "revision": "2",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "ronen.txt",
+      "zip_sha256": "f72fc867702ff1b67975f5c4a2361e49bdf02b34544574495cd7ce0fc29c72d2",
+      "text_sha256": "eaa605db94f07eab0bab4d6bd78071de287d7c8a606a16b19e8ea148d9255d87",
+      "bytes": 9232
+    },
+    {
+      "id": 47552,
+      "title": "桜の樹の下には",
+      "author": "梶井基次郎",
+      "contributors": [
+        {
+          "name": "梶井基次郎",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000074/card47552.html",
+      "source": "https://www.aozora.gr.jp/cards/000074/files/47552_ruby_29364.zip",
+      "edition": "現代日本文學大系　63　梶井基次郎・外村繁・中島敦集",
+      "publisher": "筑摩書房",
+      "input_edition": "1987（昭和62）年9月15日初版第14刷",
+      "proof_edition": "1987（昭和62）年9月15日初版第14刷",
+      "input_by": "hoge",
+      "proof_by": "小林繁雄",
+      "text_updated": "2011-05-22",
+      "revision": "1",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "sakurano_kino_shitaniwa.txt",
+      "zip_sha256": "fc99719b4af86fc51b9a13bf37438e8493b79087cbb9e73d3b619aef9e78df09",
+      "text_sha256": "b02485bf4fae68199d36f5ac431ba943661d03e573efa372d04e89edeab48d05",
+      "bytes": 4602
+    },
+    {
+      "id": 46349,
+      "title": "檸檬",
+      "author": "梶井基次郎",
+      "contributors": [
+        {
+          "name": "梶井基次郎",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "旧字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000074/card46349.html",
+      "source": "https://www.aozora.gr.jp/cards/000074/files/46349_ruby_23599.zip",
+      "edition": "創作　檸檬",
+      "publisher": "十字屋書店",
+      "input_edition": "1940（昭和15）年12月20日第2刷",
+      "proof_edition": "1940（昭和15）年12月20日第2刷",
+      "input_by": "高柳典子",
+      "proof_by": "小林繁雄",
+      "text_updated": "2011-04-27",
+      "revision": "1",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "lemon.txt",
+      "zip_sha256": "88f97ecb42d6997ad165827a25ad8b4b3cc9764dbd0e2fdba7df1dfdf4e45cbc",
+      "text_sha256": "0ae4005d537c274c65ce410231dba55e679bf070fff3f8cd292de1e7c829c4df",
+      "bytes": 12352
+    },
+    {
+      "id": 1567,
+      "title": "走れメロス",
+      "author": "太宰治",
+      "contributors": [
+        {
+          "name": "太宰治",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000035/card1567.html",
+      "source": "https://www.aozora.gr.jp/cards/000035/files/1567_ruby_4948.zip",
+      "edition": "太宰治全集3",
+      "publisher": "ちくま文庫、筑摩書房",
+      "input_edition": "",
+      "proof_edition": "1998（平成10）年6月15日第2刷",
+      "input_by": "金川一之",
+      "proof_by": "高橋美奈子",
+      "text_updated": "2011-01-17",
+      "revision": "2",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "hashire_merosu.txt",
+      "zip_sha256": "7f533fd6085370c83c5f7960329b7afb62dce1003960f500a3edf9ede673a50e",
+      "text_sha256": "03def0d5f4322d1cf1bb812a7cca4e490464cb95090182a34a6e2665dde22ba7",
+      "bytes": 21563
+    },
+    {
+      "id": 1573,
+      "title": "雪の夜の話",
+      "author": "太宰治",
+      "contributors": [
+        {
+          "name": "太宰治",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000035/card1573.html",
+      "source": "https://www.aozora.gr.jp/cards/000035/files/1573_ruby_4930.zip",
+      "edition": "ろまん燈籠",
+      "publisher": "新潮文庫",
+      "input_edition": "1998（平成10）年7月20日第21刷",
+      "proof_edition": "",
+      "input_by": "みやま",
+      "proof_by": "鈴木厚司",
+      "text_updated": "2009-03-02",
+      "revision": "2",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "yukino_yono_hanashi.txt",
+      "zip_sha256": "fa08879ec8d30f4fb05717be767b69e08b76cb33aecafac04b61a11e8beba473",
+      "text_sha256": "b07dc95ebe88c642f323fa4275e0e27b5794f8f7c4524662d69bf22dc4f9dba1",
+      "bytes": 9895
+    },
+    {
+      "id": 2521,
+      "title": "悟浄出世",
+      "author": "中島敦",
+      "contributors": [
+        {
+          "name": "中島敦",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000119/card2521.html",
+      "source": "https://www.aozora.gr.jp/cards/000119/files/2521_ruby_5328.zip",
+      "edition": "李陵・山月記・弟子・名人伝",
+      "publisher": "角川文庫、角川書店",
+      "input_edition": "1998（平成10）年5月30日改版52版",
+      "proof_edition": "",
+      "input_by": "佐野良二",
+      "proof_by": "松永正敏",
+      "text_updated": "2011-03-20",
+      "revision": "3",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "gojoshusse.txt",
+      "zip_sha256": "cea13064e4bbf4456c7641198090479625217b9c55a00876d4f60d732959c7f2",
+      "text_sha256": "5529344b1a5b637efcf9e9699661b42c55e56ff9af569aba4fa05fc39bac66fc",
+      "bytes": 48302
+    },
+    {
+      "id": 1738,
+      "title": "弟子",
+      "author": "中島敦",
+      "contributors": [
+        {
+          "name": "中島敦",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000119/card1738.html",
+      "source": "https://www.aozora.gr.jp/cards/000119/files/1738_ruby_16462.zip",
+      "edition": "ちくま日本文学全集　中島敦",
+      "publisher": "筑摩書房",
+      "input_edition": "1992（平成4）年7月20日第1刷",
+      "proof_edition": "",
+      "input_by": "大内章",
+      "proof_by": "川向直樹",
+      "text_updated": "2004-09-25",
+      "revision": "0",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "deshi.txt",
+      "zip_sha256": "d2af1b1d01c105ce1e78d0c7946c51f666d025280025babcc1a9fbd79f16153a",
+      "text_sha256": "9f9348eb4145e917dfac6bceedaa7eb730386fa5caf0ca723e50916a0e8d97b2",
+      "bytes": 62162
+    },
+    {
+      "id": 620,
+      "title": "名人伝",
+      "author": "中島敦",
+      "contributors": [
+        {
+          "name": "中島敦",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "旧字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000119/card620.html",
+      "source": "https://www.aozora.gr.jp/cards/000119/files/620_ruby_657.zip",
+      "edition": "中島敦全集　第4巻",
+      "publisher": "文治堂書店",
+      "input_edition": "",
+      "proof_edition": "",
+      "input_by": "Hitoshi Nagano",
+      "proof_by": "j.utiyama",
+      "text_updated": "2008-06-22",
+      "revision": "4",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "meijinden.txt",
+      "zip_sha256": "08aa84bf1ff794cf050d03d5b43bae45b49c66cc7c100a0eb8d69839e1073661",
+      "text_sha256": "f91cc2dfe8d282bb26d06e84961a15757464d4ad5a5e8e2caaa5aaf2aef21aa4",
+      "bytes": 12626
+    },
+    {
+      "id": 622,
+      "title": "文字禍",
+      "author": "中島敦",
+      "contributors": [
+        {
+          "name": "中島敦",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000119/card622.html",
+      "source": "https://www.aozora.gr.jp/cards/000119/files/622_ruby_14496.zip",
+      "edition": "ちくま日本文学全集　中島敦",
+      "publisher": "ちくま文庫、筑摩書房",
+      "input_edition": "1996（平成8）年4月20日第3刷",
+      "proof_edition": "",
+      "input_by": "野口英司",
+      "proof_by": "野口英司、富田倫生",
+      "text_updated": "2014-01-17",
+      "revision": "1",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "mojika.txt",
+      "zip_sha256": "9958f2a38f8727f778923f6e05a2e5d05a3d11618c7c7e860a1271eec8981036",
+      "text_sha256": "22d832a127e71d1d440b040c32fe60d9dc0784a85104d45753fe136d41350118",
+      "bytes": 16768
+    },
+    {
+      "id": 1737,
+      "title": "李陵",
+      "author": "中島敦",
+      "contributors": [
+        {
+          "name": "中島敦",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000119/card1737.html",
+      "source": "https://www.aozora.gr.jp/cards/000119/files/1737_ruby_5656.zip",
+      "edition": "李陵・山月記・弟子・名人伝",
+      "publisher": "角川文庫、角川書店",
+      "input_edition": "1998（平成10）年5月30日改版52版",
+      "proof_edition": "",
+      "input_by": "佐野良二",
+      "proof_by": "松永正敏",
+      "text_updated": "2011-02-27",
+      "revision": "5",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "riryo.txt",
+      "zip_sha256": "83f67408cc32b8110a5083b264cb9ef5e2dd07f037c094706c7f89e2187727bb",
+      "text_sha256": "e1ad589219b1a5777b56f76e4f83d923528c2e4b428a01a2188e5ca49be704d1",
+      "bytes": 87888
+    },
+    {
+      "id": 776,
+      "title": "草枕",
+      "author": "夏目漱石",
+      "contributors": [
+        {
+          "name": "夏目漱石",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000148/card776.html",
+      "source": "https://www.aozora.gr.jp/cards/000148/files/776_ruby_6020.zip",
+      "edition": "夏目漱石全集3",
+      "publisher": "ちくま文庫、筑摩書房",
+      "input_edition": "1987（昭和62）年12月1日第1刷",
+      "proof_edition": "1998（平成10）年10月5日第4刷",
+      "input_by": "柴田卓治",
+      "proof_by": "伊藤時也",
+      "text_updated": "2011-05-21",
+      "revision": "5",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "kusamakura.txt",
+      "zip_sha256": "10d2e0a354bc33d807bb1f57833e049b9f2811b3faf7ecd9b49aef275f48811e",
+      "text_sha256": "c7c15cc9cb143b1a3319e52ac0ba174115c7dd0a249a6c072a955b10bd61a53e",
+      "bytes": 216453
+    },
+    {
+      "id": 773,
+      "title": "こころ",
+      "author": "夏目漱石",
+      "contributors": [
+        {
+          "name": "夏目漱石",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000148/card773.html",
+      "source": "https://www.aozora.gr.jp/cards/000148/files/773_ruby_5968.zip",
+      "edition": "こころ",
+      "publisher": "集英社文庫、集英社",
+      "input_edition": "1995（平成7）年6月14日第10刷",
+      "proof_edition": "1996（平成8）年6月30日第14刷",
+      "input_by": "j.utiyama",
+      "proof_by": "伊藤時也",
+      "text_updated": "2010-10-31",
+      "revision": "12",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "kokoro.txt",
+      "zip_sha256": "c55d7bf6c7cc5bd960ce291949f38cae9ba6a672a6142c3b9e1a9f5a159fa4c4",
+      "text_sha256": "d0124c6a71ca3c8f6898dc84578134789fcbdf6a1133121d205ebdaf52274594",
+      "bytes": 374152
+    },
+    {
+      "id": 752,
+      "title": "坊っちゃん",
+      "author": "夏目漱石",
+      "contributors": [
+        {
+          "name": "夏目漱石",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000148/card752.html",
+      "source": "https://www.aozora.gr.jp/cards/000148/files/752_ruby_2438.zip",
+      "edition": "ちくま日本文学全集　夏目漱石",
+      "publisher": "筑摩書房",
+      "input_edition": "1992（平成4）年1月20日第1刷",
+      "proof_edition": "1998（平成10）年3月15日第2刷",
+      "input_by": "真先芳秋",
+      "proof_by": "柳沢成雄",
+      "text_updated": "2011-05-20",
+      "revision": "6",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "bocchan.txt",
+      "zip_sha256": "53c4d86033d0e4590c0354df5fec2709820ef21c09fa402826ff33376ec21228",
+      "text_sha256": "8b1087162da44dbf54705c15f5ba62c7c07db86bb6f38caacd4f5beb62e4618b",
+      "bytes": 209990
+    },
+    {
+      "id": 386,
+      "title": "十三夜",
+      "author": "樋口一葉",
+      "contributors": [
+        {
+          "name": "樋口一葉",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "旧字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000064/card386.html",
+      "source": "https://www.aozora.gr.jp/cards/000064/files/386_ruby_15290.zip",
+      "edition": "日本現代文學全集　10　樋口一葉集",
+      "publisher": "講談社",
+      "input_edition": "1969（昭和44）年10月1日第5刷",
+      "proof_edition": "",
+      "input_by": "青空文庫",
+      "proof_by": "小林繁雄、米田進",
+      "text_updated": "2014-05-11",
+      "revision": "1",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "jusanya.txt",
+      "zip_sha256": "4bfb58590416a53cbad9027a4e04ddddb33337be303136240d3700f00f635a94",
+      "text_sha256": "a5b9c0d0f1e418d164bac323c2606dc86249c5d53379e42c69ce134e7107d439",
+      "bytes": 28205
+    },
+    {
+      "id": 389,
+      "title": "たけくらべ",
+      "author": "樋口一葉",
+      "contributors": [
+        {
+          "name": "樋口一葉",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "旧字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000064/card389.html",
+      "source": "https://www.aozora.gr.jp/cards/000064/files/389_ruby_15296.zip",
+      "edition": "日本現代文學全集　10　樋口一葉集",
+      "publisher": "講談社",
+      "input_edition": "1969（昭和44）年10月1日第5刷",
+      "proof_edition": "",
+      "input_by": "青空文庫",
+      "proof_by": "小林繁雄、米田進",
+      "text_updated": "2011-04-30",
+      "revision": "2",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "takekurabe.txt",
+      "zip_sha256": "8087042f83d88aed7bf8a6454db404a6cc6c73d8a8583bde1c2c80bde4584a8c",
+      "text_sha256": "1f0bc72b7e861745b9456d85a554d165312759b12a25b7b135077ca973d3ca97",
+      "bytes": 64310
+    },
+    {
+      "id": 387,
+      "title": "にごりえ",
+      "author": "樋口一葉",
+      "contributors": [
+        {
+          "name": "樋口一葉",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "旧字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000064/card387.html",
+      "source": "https://www.aozora.gr.jp/cards/000064/files/387_ruby_15292.zip",
+      "edition": "日本現代文學全集　10　樋口一葉集",
+      "publisher": "講談社",
+      "input_edition": "1969（昭和44）年10月1日第5刷",
+      "proof_edition": "",
+      "input_by": "青空文庫",
+      "proof_by": "小林繁雄、米田進",
+      "text_updated": "2004-03-18",
+      "revision": "0",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "nigorie.txt",
+      "zip_sha256": "b2131f2086657e56f7257b472978ad174bda116752a9ea9c0010efa363e0a977",
+      "text_sha256": "6acd1e8c3907de4450e0c631fe52de5665cb19e7b0cb05d6b809937ab2fc0711",
+      "bytes": 43572
+    },
+    {
+      "id": 47061,
+      "title": "学問のすすめ",
+      "author": "福沢諭吉",
+      "contributors": [
+        {
+          "name": "福沢諭吉",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000296/card47061.html",
+      "source": "https://www.aozora.gr.jp/cards/000296/files/47061_ruby_28378.zip",
+      "edition": "日本の名著　33　福沢諭吉",
+      "publisher": "中公バックス、中央公論社",
+      "input_edition": "1984（昭和59）年7月20日初版",
+      "proof_edition": "1984（昭和59）年7月20日初版",
+      "input_by": "任天堂株式会社",
+      "proof_by": "松永正敏",
+      "text_updated": "2014-07-01",
+      "revision": "6",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "gakumonno_susume.txt",
+      "zip_sha256": "aeaa2fffa2de412163da8a4267550e5f23b5fc75a5ef321a73e7fe5d570a3b54",
+      "text_sha256": "0d9ff5c6213dfd2f064ff9abc97d77916d50745a05d2164f69d80802c929f0f4",
+      "bytes": 188341
+    },
+    {
+      "id": 46322,
+      "title": "銀河鉄道の夜",
+      "author": "宮沢賢治",
+      "contributors": [
+        {
+          "name": "宮沢賢治",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "旧字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000081/card46322.html",
+      "source": "https://www.aozora.gr.jp/cards/000081/files/46322_ruby_23941.zip",
+      "edition": "銀河鉄道の夜",
+      "publisher": "岩波文庫、岩波書店",
+      "input_edition": "1962（昭和37）年3月30日第13刷",
+      "proof_edition": "1962（昭和37）年3月30日第13刷",
+      "input_by": "高柳典子",
+      "proof_by": "土屋隆",
+      "text_updated": "2010-11-01",
+      "revision": "2",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "gingatetsudono_yoru.txt",
+      "zip_sha256": "e95c48867b5ed30850310e9bcd34cff38d961715ac97babbd63cffb830c91021",
+      "text_sha256": "fc2a832eaf36539861d56f8631b8160c394c70ad2adea5e4975b11c6598e5bb1",
+      "bytes": 89837
+    },
+    {
+      "id": 1927,
+      "title": "注文の多い料理店",
+      "author": "宮沢賢治",
+      "contributors": [
+        {
+          "name": "宮沢賢治",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000081/card1927.html",
+      "source": "https://www.aozora.gr.jp/cards/000081/files/1927_ruby_17835.zip",
+      "edition": "宮沢賢治全集8",
+      "publisher": "ちくま文庫、筑摩書房",
+      "input_edition": "2004（平成16）年4月25日第20刷",
+      "proof_edition": "2004（平成16）年4月25日第20刷",
+      "input_by": "土屋隆",
+      "proof_by": "noriko saito",
+      "text_updated": "2005-02-21",
+      "revision": "0",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "chumonno_oi_ryoriten.txt",
+      "zip_sha256": "d8204909efa241c120f6a567875f48747c3efcb5532ed3796f4128c3833715d9",
+      "text_sha256": "a19fa050ab4bf6ecdde7fcb4665f630aa1fdfe7b70b278461140ff4eca9ba8d8",
+      "bytes": 13361
+    },
+    {
+      "id": 472,
+      "title": "やまなし",
+      "author": "宮沢賢治",
+      "contributors": [
+        {
+          "name": "宮沢賢治",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000081/card472.html",
+      "source": "https://www.aozora.gr.jp/cards/000081/files/472_ruby_654.zip",
+      "edition": "宮沢賢治全集8",
+      "publisher": "ちくま文庫、筑摩書房",
+      "input_edition": "",
+      "proof_edition": "1998（平成10）年4月1日第16刷",
+      "input_by": "石井健児",
+      "proof_by": "高橋美奈子",
+      "text_updated": "2011-02-14",
+      "revision": "2",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "yamanasi.txt",
+      "zip_sha256": "517f820e92c0eb087caaf584752cbca3a50a354e0581877a1b71ab3b3edcba43",
+      "text_sha256": "704ee1f4cd077c0e53116a9ee43a0784841480a4eeed1b245a7b7e4990928632",
+      "bytes": 6700
+    },
+    {
+      "id": 473,
+      "title": "よだかの星",
+      "author": "宮沢賢治",
+      "contributors": [
+        {
+          "name": "宮沢賢治",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000081/card473.html",
+      "source": "https://www.aozora.gr.jp/cards/000081/files/473_ruby_467.zip",
+      "edition": "新編　銀河鉄道の夜",
+      "publisher": "新潮文庫、新潮社",
+      "input_edition": "1991（平成3）年3月10日第4刷",
+      "proof_edition": "1994（平成6）年6月5日第13刷",
+      "input_by": "佐々木美香",
+      "proof_by": "野口英司",
+      "text_updated": "2025-02-02",
+      "revision": "3",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "yodakano_hoshi.txt",
+      "zip_sha256": "d9ccc2e223ac746da9d4a3175074b1268ea2dbeb182f9ca41d377d0a1bb00b39",
+      "text_sha256": "70d4affa4347162adae617eefa004b63a74176bd8b9b1ee710f54cb01ab6264d",
+      "bytes": 11815
+    },
+    {
+      "id": 689,
+      "title": "山椒大夫",
+      "author": "森鴎外",
+      "contributors": [
+        {
+          "name": "森鴎外",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000129/card689.html",
+      "source": "https://www.aozora.gr.jp/cards/000129/files/689_ruby_23256.zip",
+      "edition": "日本の文学　3　森鴎外（二）",
+      "publisher": "中央公論社",
+      "input_edition": "",
+      "proof_edition": "",
+      "input_by": "真先芳秋",
+      "proof_by": "野口英司",
+      "text_updated": "2006-05-16",
+      "revision": "2",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "sanshodayu.txt",
+      "zip_sha256": "ae27a9ddebdc7fa2f9c05de9c9a6dc6b3b58f9ec8aac6ceb9bab1b993482fc35",
+      "text_sha256": "7b1bbf1feb8c00258dca7c6788cee9bd187fdab318be8d834ac18d57cd9bff5f",
+      "bytes": 51500
+    },
+    {
+      "id": 691,
+      "title": "高瀬舟",
+      "author": "森鴎外",
+      "contributors": [
+        {
+          "name": "森鴎外",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "旧字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000129/card691.html",
+      "source": "https://www.aozora.gr.jp/cards/000129/files/691_ruby_15351.zip",
+      "edition": "日本現代文學全集　7　森鴎外集",
+      "publisher": "講談社",
+      "input_edition": "1980（昭和55）年5月26日増補改訂版第1刷",
+      "proof_edition": "1980（昭和55）年5月26日増補改訂版第1刷",
+      "input_by": "青空文庫",
+      "proof_by": "青空文庫",
+      "text_updated": "2011-04-27",
+      "revision": "1",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "takasebune.txt",
+      "zip_sha256": "dd41e7562c92331522058906ae2fb5964abb58e609a049f4d757993358d2a266",
+      "text_sha256": "b9a52c4ba8289ede0a4a763dba255473df5ac94332680b56cb4685b561336e0e",
+      "bytes": 18387
+    },
+    {
+      "id": 43569,
+      "title": "夏目先生の俳句と漢詩",
+      "author": "寺田寅彦",
+      "contributors": [
+        {
+          "name": "寺田寅彦",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000042/card43569.html",
+      "source": "https://www.aozora.gr.jp/cards/000042/files/43569_ruby_24444.zip",
+      "edition": "寺田寅彦全集　第十二巻",
+      "publisher": "岩波書店",
+      "input_edition": "1997（平成9）年11月21日",
+      "proof_edition": "1997（平成9）年11月21日",
+      "input_by": "Nana ohbe",
+      "proof_by": "青野弘美",
+      "text_updated": "2006-10-17",
+      "revision": "0",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "natsumesenseino_haiku.txt",
+      "zip_sha256": "8b2bf03dc5db616d5009cf1270bedb7128eb3d5b14266955548709aaff5a0be9",
+      "text_sha256": "bf5b1d7ef4a029baa90bd5d4bbf27f418174ef634a51aa0b576dcf0a465c7661",
+      "bytes": 3126
+    },
+    {
+      "id": 3340,
+      "title": "平安朝時代の漢文学",
+      "author": "内藤湖南",
+      "contributors": [
+        {
+          "name": "内藤湖南",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "旧字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/000284/card3340.html",
+      "source": "https://www.aozora.gr.jp/cards/000284/files/3340_ruby_21579.zip",
+      "edition": "内藤湖南全集　第九卷",
+      "publisher": "筑摩書房",
+      "input_edition": "1976（昭和51）年10月10日初版第3刷",
+      "proof_edition": "",
+      "input_by": "はまなかひとし",
+      "proof_by": "菅野朋子",
+      "text_updated": "2016-04-20",
+      "revision": "2",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "heiancho_jidaino_kanbungaku.txt",
+      "zip_sha256": "da78a6e30d4fb3735d4832276e009f431499635eef7a22d9464a561fa7d63d2a",
+      "text_sha256": "ea9307a3195cbe2dcd18e3e027963e7adf0fcf8930424607eb27560d31948afe",
+      "bytes": 16698
+    },
+    {
+      "id": 42923,
+      "title": "論語物語",
+      "author": "下村湖人",
+      "contributors": [
+        {
+          "name": "下村湖人",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/001097/card42923.html",
+      "source": "https://www.aozora.gr.jp/cards/001097/files/42923_ruby_58715.zip",
+      "edition": "下村湖人全集　第五巻",
+      "publisher": "池田書店",
+      "input_edition": "1965（昭和40）年5月15日",
+      "proof_edition": "1965（昭和40）年5月15日",
+      "input_by": "tatsuki",
+      "proof_by": "酒井和郎",
+      "text_updated": "2023-08-20",
+      "revision": "2",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "rongo_monogatari.txt",
+      "zip_sha256": "69173f9468eeeaef672e1cbf452ba64e4903bbe465610ae217fecb8ec6435ba1",
+      "text_sha256": "465ba49c6aa728a00f1e59561731d6a65974b204db493326330938cd7cf300b0",
+      "bytes": 286350
+    },
+    {
+      "id": 1452,
+      "title": "運命",
+      "author": "幸田露伴",
+      "contributors": [
+        {
+          "name": "幸田露伴",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字新仮名",
+      "card": "https://www.aozora.gr.jp/cards/000051/card1452.html",
+      "source": "https://www.aozora.gr.jp/cards/000051/files/1452_ruby_16916.zip",
+      "edition": "日本の文学　3　五重塔・運命",
+      "publisher": "ほるぷ出版",
+      "input_edition": "1985（昭和60）年2月1日初版第1刷",
+      "proof_edition": "",
+      "input_by": "kompass",
+      "proof_by": "しだひろし",
+      "text_updated": "2014-07-03",
+      "revision": "4",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "unmei.txt",
+      "zip_sha256": "db0e2083372a352c2242ad002d3d7cf811999907338851e3dbde7b38c614bd9a",
+      "text_sha256": "38ebdd24960154e288ae240c8621083bcc0b4d094eecde3ca36144bc31402e28",
+      "bytes": 229265
+    },
+    {
+      "id": 51731,
+      "title": "古事記",
+      "author": "太安万侶",
+      "contributors": [
+        {
+          "name": "太安万侶",
+          "role": "著者",
+          "rights": "なし"
+        },
+        {
+          "name": "武田祐吉",
+          "role": "校訂者",
+          "rights": "なし"
+        },
+        {
+          "name": "稗田阿礼",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "その他",
+      "card": "https://www.aozora.gr.jp/cards/001518/card51731.html",
+      "source": "https://www.aozora.gr.jp/cards/001518/files/51731_ruby_50520.zip",
+      "edition": "古事記",
+      "publisher": "角川文庫、角川書店",
+      "input_edition": "1965（昭和40）年9月20日20版",
+      "proof_edition": "1975（昭和50）年9月30日42版",
+      "input_by": "川山隆",
+      "proof_by": "しだひろし",
+      "text_updated": "2013-05-21",
+      "revision": "0",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "02kochu_kojiki.txt",
+      "zip_sha256": "dce26e328da0598728dbfbf0baf76e4640212320da46fe2df78fc3c21afb2dc1",
+      "text_sha256": "72a4a6669399d1731b9d3651d17b44bcffd7a1ad8eef52ca5790f74b897a81fa",
+      "bytes": 351915
+    },
+    {
+      "id": 59112,
+      "title": "北越雪譜",
+      "author": "岡田武松",
+      "contributors": [
+        {
+          "name": "岡田武松",
+          "role": "著者",
+          "rights": "なし"
+        }
+      ],
+      "work_rights": "なし",
+      "orthography": "新字旧仮名",
+      "card": "https://www.aozora.gr.jp/cards/001931/card59112.html",
+      "source": "https://www.aozora.gr.jp/cards/001931/files/59112_ruby_65669.zip",
+      "edition": "北越雪譜",
+      "publisher": "ワイド版岩波文庫、岩波書店",
+      "input_edition": "2013（平成25）年5月15日第6刷",
+      "proof_edition": "2013（平成25）年5月15日第6刷",
+      "input_by": "富田晶子",
+      "proof_by": "雪森",
+      "text_updated": "2018-08-28",
+      "revision": "0",
+      "encoding": "ShiftJIS",
+      "charset": "JIS X 0208",
+      "entry": "01daisanzuri_jobun.txt",
+      "zip_sha256": "fa32ff6ac24d08b3da81c9034a1b2f1d895a89accf5f0316cc004a39d2356a10",
+      "text_sha256": "c52123be8fa95830497f799c61035d3cb7d714c34c3c42ab337cd255962399ff",
+      "bytes": 1409
+    }
+  ],
+  "exclusions": {
+    "additional_source_terms_unverified": [
+      623,
+      832,
+      975
+    ],
+    "image_rights_not_assessed": [
+      60608,
+      58400
+    ],
+    "no_named_proofreader": [
+      799,
+      682
+    ]
+  }
+}

@@ -1,0 +1,293 @@
+base=9784067ded3248d5b8bff41f254c8e15f956096e host=macOS-27.2.1-arm64-arm-64bit-Mach-O GOMAXPROCS=4 trials=5 CPUs=14 load=(81.3115234375, 33.13671875, 18.91650390625) go=go version go1.26.11 darwin/arm64
+case	input_B	output_B	wall_ms median [min,max]	CPU_ms median [min,max]	peak_RSS_MiB median [min,max]	MB/s	SHA256
+M4
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Decoder/utf-8-4         	   10000	     21749 ns/op	 659.16 MB/s	   61472 B/op	       4 allocs/op
+BenchmarkProductionStages/Decoder/utf-8-4         	    6933	     34046 ns/op	 421.08 MB/s	   61473 B/op	       4 allocs/op
+BenchmarkProductionStages/Decoder/utf-8-4         	   10000	     28811 ns/op	 497.60 MB/s	   61473 B/op	       4 allocs/op
+BenchmarkProductionStages/Decoder/utf-8-4         	    9117	     41461 ns/op	 345.77 MB/s	   61472 B/op	       4 allocs/op
+BenchmarkProductionStages/Decoder/utf-8-4         	    8379	     32598 ns/op	 439.78 MB/s	   61472 B/op	       4 allocs/op
+BenchmarkProductionStages/Decoder/shift_jis-4     	    1989	    176347 ns/op	  46.45 MB/s	  243227 B/op	      22 allocs/op
+BenchmarkProductionStages/Decoder/shift_jis-4     	    1388	    168913 ns/op	  48.50 MB/s	  243226 B/op	      22 allocs/op
+BenchmarkProductionStages/Decoder/shift_jis-4     	    1537	    219813 ns/op	  37.27 MB/s	  243225 B/op	      22 allocs/op
+BenchmarkProductionStages/Decoder/shift_jis-4     	    1352	    186627 ns/op	  43.90 MB/s	  243226 B/op	      22 allocs/op
+BenchmarkProductionStages/Decoder/shift_jis-4     	    1836	    185883 ns/op	  44.07 MB/s	  243226 B/op	      22 allocs/op
+BenchmarkProductionStages/Decoder/cp932-4         	    1468	    170836 ns/op	  47.95 MB/s	  243229 B/op	      22 allocs/op
+BenchmarkProductionStages/Decoder/cp932-4         	    1636	    140324 ns/op	  58.38 MB/s	  243227 B/op	      22 allocs/op
+BenchmarkProductionStages/Decoder/cp932-4         	    2139	    186685 ns/op	  43.88 MB/s	  243226 B/op	      22 allocs/op
+BenchmarkProductionStages/Decoder/cp932-4         	    1797	    160813 ns/op	  50.94 MB/s	  243226 B/op	      22 allocs/op
+BenchmarkProductionStages/Decoder/cp932-4         	    1936	    177204 ns/op	  46.23 MB/s	  243226 B/op	      22 allocs/op
+BenchmarkProductionStages/Parser/prose-4          	     279	    751100 ns/op	  19.09 MB/s	  432638 B/op	    2578 allocs/op
+BenchmarkProductionStages/Parser/prose-4          	     436	    509548 ns/op	  28.13 MB/s	  432638 B/op	    2578 allocs/op
+BenchmarkProductionStages/Parser/prose-4          	     424	    587243 ns/op	  24.41 MB/s	  432639 B/op	    2578 allocs/op
+BenchmarkProductionStages/Parser/prose-4          	     493	    557279 ns/op	  25.73 MB/s	  432644 B/op	    2578 allocs/op
+BenchmarkProductionStages/Parser/prose-4          	     498	    616327 ns/op	  23.26 MB/s	  432642 B/op	    2578 allocs/op
+BenchmarkProductionStages/Parser/annotations-4    	     162	   1300280 ns/op	  16.93 MB/s	  698954 B/op	    4626 allocs/op
+BenchmarkProductionStages/Parser/annotations-4    	     158	   1585739 ns/op	  13.88 MB/s	  698946 B/op	    4626 allocs/op
+BenchmarkProductionStages/Parser/annotations-4    	     166	   1330170 ns/op	  16.55 MB/s	  698941 B/op	    4626 allocs/op
+BenchmarkProductionStages/Parser/annotations-4    	     225	   1183893 ns/op	  18.60 MB/s	  698940 B/op	    4626 allocs/op
+BenchmarkProductionStages/Parser/annotations-4    	     205	   1127774 ns/op	  19.52 MB/s	  698940 B/op	    4626 allocs/op
+BenchmarkProductionStages/Parser/references-4     	      63	   4258406 ns/op	  14.43 MB/s	 4898832 B/op	   10356 allocs/op
+BenchmarkProductionStages/Parser/references-4     	      73	   4335876 ns/op	  14.17 MB/s	 4898827 B/op	   10356 allocs/op
+BenchmarkProductionStages/Parser/references-4     	      66	   4299283 ns/op	  14.29 MB/s	 4898824 B/op	   10356 allocs/op
+BenchmarkProductionStages/Parser/references-4     	      97	   5092679 ns/op	  12.06 MB/s	 4898813 B/op	   10356 allocs/op
+BenchmarkProductionStages/Parser/references-4     	      87	   4444113 ns/op	  13.83 MB/s	 4898823 B/op	   10356 allocs/op
+BenchmarkProductionStages/Parser/short-nodes-4    	      55	   3725658 ns/op	   6.60 MB/s	 4506871 B/op	    6273 allocs/op
+BenchmarkProductionStages/Parser/short-nodes-4    	     100	   3632722 ns/op	   6.77 MB/s	 4507146 B/op	    6274 allocs/op
+BenchmarkProductionStages/Parser/short-nodes-4    	     100	   9197693 ns/op	   2.67 MB/s	 4506826 B/op	    6273 allocs/op
+BenchmarkProductionStages/Parser/short-nodes-4    	      57	   6623413 ns/op	   3.71 MB/s	 4506891 B/op	    6274 allocs/op
+BenchmarkProductionStages/Parser/short-nodes-4    	      34	   7156832 ns/op	   3.43 MB/s	 4506762 B/op	    6273 allocs/op
+BenchmarkProductionStages/Parser/nested-4         	    8098	     41441 ns/op	   9.89 MB/s	   42983 B/op	     193 allocs/op
+BenchmarkProductionStages/Parser/nested-4         	    9298	     39165 ns/op	  10.47 MB/s	   42985 B/op	     193 allocs/op
+BenchmarkProductionStages/Parser/nested-4         	   10000	     38912 ns/op	  10.54 MB/s	   42984 B/op	     193 allocs/op
+BenchmarkProductionStages/Parser/nested-4         	    8362	     33099 ns/op	  12.39 MB/s	   42985 B/op	     193 allocs/op
+BenchmarkProductionStages/Parser/nested-4         	   10000	     61465 ns/op	   6.67 MB/s	   42985 B/op	     193 allocs/op
+BenchmarkProductionStages/Unicode/clusters-4      	    5462	    128272 ns/op	  63.86 MB/s	       0 B/op	       0 allocs/op
+BenchmarkProductionStages/Unicode/clusters-4      	    4669	     86663 ns/op	  94.53 MB/s	       0 B/op	       0 allocs/op
+BenchmarkProductionStages/Unicode/clusters-4      	    5896	    122733 ns/op	  66.75 MB/s	       0 B/op	       0 allocs/op
+BenchmarkProductionStages/Unicode/clusters-4      	    4978	    105362 ns/op	  77.75 MB/s	       0 B/op	       0 allocs/op
+BenchmarkProductionStages/Unicode/clusters-4      	    5128	    107055 ns/op	  76.52 MB/s	       0 B/op	       0 allocs/op
+BenchmarkProductionStages/GaijiResolver-4         	     631	    454218 ns/op	  48.47 MB/s	   47118 B/op	    3069 allocs/op
+BenchmarkProductionStages/GaijiResolver-4         	     366	    649207 ns/op	  33.91 MB/s	   47165 B/op	    3073 allocs/op
+BenchmarkProductionStages/GaijiResolver-4         	     513	    412684 ns/op	  53.35 MB/s	   47161 B/op	    3073 allocs/op
+BenchmarkProductionStages/GaijiResolver-4         	     470	    497354 ns/op	  44.27 MB/s	   47159 B/op	    3073 allocs/op
+BenchmarkProductionStages/GaijiResolver-4         	     990	    582411 ns/op	  37.80 MB/s	   47165 B/op	    3073 allocs/op
+BenchmarkProductionStages/IRValidator-4           	    1462	    385848 ns/op	  57.06 MB/s	   28725 B/op	    2049 allocs/op
+BenchmarkProductionStages/IRValidator-4           	    1473	    394309 ns/op	  55.83 MB/s	   28727 B/op	    2049 allocs/op
+BenchmarkProductionStages/IRValidator-4           	     582	    370524 ns/op	  59.42 MB/s	   28727 B/op	    2049 allocs/op
+BenchmarkProductionStages/IRValidator-4           	     807	    265568 ns/op	  82.90 MB/s	   28727 B/op	    2049 allocs/op
+BenchmarkProductionStages/IRValidator-4           	     775	    505842 ns/op	  43.52 MB/s	   28726 B/op	    2049 allocs/op
+BenchmarkProductionStages/ResourceResolver-4      	    1726	    256431 ns/op	   1.49 MB/s	  115209 B/op	      51 allocs/op
+BenchmarkProductionStages/ResourceResolver-4      	    1512	    241892 ns/op	   1.58 MB/s	  115353 B/op	      51 allocs/op
+BenchmarkProductionStages/ResourceResolver-4      	    1789	    180627 ns/op	   2.11 MB/s	  115170 B/op	      51 allocs/op
+BenchmarkProductionStages/ResourceResolver-4      	    2029	    204243 ns/op	   1.87 MB/s	  115228 B/op	      51 allocs/op
+BenchmarkProductionStages/ResourceResolver-4      	    1350	    212315 ns/op	   1.79 MB/s	  115163 B/op	      51 allocs/op
+BenchmarkProductionStages/ArchiveReader-4         	    6955	     43949 ns/op	 329.15 MB/s	   80393 B/op	      57 allocs/op
+BenchmarkProductionStages/ArchiveReader-4         	    7308	     51903 ns/op	 278.71 MB/s	   80393 B/op	      57 allocs/op
+BenchmarkProductionStages/ArchiveReader-4         	    5916	     70214 ns/op	 206.03 MB/s	   80393 B/op	      57 allocs/op
+BenchmarkProductionStages/ArchiveReader-4         	    3949	     56827 ns/op	 254.56 MB/s	   80393 B/op	      57 allocs/op
+BenchmarkProductionStages/ArchiveReader-4         	    3338	     67257 ns/op	 215.09 MB/s	   80392 B/op	      57 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-false-4         	     621	    527190 ns/op	  27.19 MB/s	  335663 B/op	     536 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-false-4         	     477	    556921 ns/op	  25.74 MB/s	  335663 B/op	     536 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-false-4         	     636	    609019 ns/op	  23.54 MB/s	  335661 B/op	     536 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-false-4         	     331	    611175 ns/op	  23.46 MB/s	  335662 B/op	     536 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-false-4         	     673	    437954 ns/op	  32.73 MB/s	  335657 B/op	     536 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-true-4          	     536	    470310 ns/op	  30.48 MB/s	  335708 B/op	     537 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-true-4          	     586	    399780 ns/op	  35.86 MB/s	  335705 B/op	     537 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-true-4          	     577	    450615 ns/op	  31.81 MB/s	  335710 B/op	     537 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-true-4          	     685	    397257 ns/op	  36.09 MB/s	  335704 B/op	     537 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-true-4          	     538	    444296 ns/op	  32.27 MB/s	  335709 B/op	     537 allocs/op
+BenchmarkProductionStages/Writer/epub-4                             	     542	    433518 ns/op	  50.78 MB/s	  193587 B/op	    7296 allocs/op
+BenchmarkProductionStages/Writer/epub-4                             	     520	    571076 ns/op	  38.55 MB/s	  193637 B/op	    7296 allocs/op
+BenchmarkProductionStages/Writer/epub-4                             	     495	    715101 ns/op	  30.79 MB/s	  193605 B/op	    7296 allocs/op
+BenchmarkProductionStages/Writer/epub-4                             	     669	    491194 ns/op	  44.82 MB/s	  193570 B/op	    7296 allocs/op
+BenchmarkProductionStages/Writer/epub-4                             	     554	    500747 ns/op	  43.97 MB/s	  193565 B/op	    7296 allocs/op
+BenchmarkProductionStages/Writer/json-4                             	     181	   1462776 ns/op	  15.05 MB/s	   37860 B/op	    2057 allocs/op
+BenchmarkProductionStages/Writer/json-4                             	     421	    767284 ns/op	  28.69 MB/s	   33882 B/op	    2053 allocs/op
+BenchmarkProductionStages/Writer/json-4                             	     220	    986901 ns/op	  22.31 MB/s	   33667 B/op	    2053 allocs/op
+BenchmarkProductionStages/Writer/json-4                             	     242	    882753 ns/op	  24.94 MB/s	   37567 B/op	    2053 allocs/op
+BenchmarkProductionStages/Writer/json-4                             	     256	   1052021 ns/op	  20.93 MB/s	   32994 B/op	    2053 allocs/op
+BenchmarkProductionStages/Writer/html-4                             	     542	    424941 ns/op	  51.81 MB/s	  198657 B/op	    7205 allocs/op
+BenchmarkProductionStages/Writer/html-4                             	     411	    500667 ns/op	  43.97 MB/s	  198650 B/op	    7205 allocs/op
+BenchmarkProductionStages/Writer/html-4                             	     570	    557415 ns/op	  39.50 MB/s	  198661 B/op	    7205 allocs/op
+BenchmarkProductionStages/Writer/html-4                             	     540	    474638 ns/op	  46.38 MB/s	  198658 B/op	    7205 allocs/op
+BenchmarkProductionStages/Writer/html-4                             	     684	    564983 ns/op	  38.97 MB/s	  198655 B/op	    7205 allocs/op
+BenchmarkProductionStages/Writer/markdown-4                         	     658	    403067 ns/op	  54.62 MB/s	   98396 B/op	    7169 allocs/op
+BenchmarkProductionStages/Writer/markdown-4                         	     480	    430440 ns/op	  51.15 MB/s	   98396 B/op	    7169 allocs/op
+BenchmarkProductionStages/Writer/markdown-4                         	     703	    502689 ns/op	  43.80 MB/s	   98397 B/op	    7169 allocs/op
+BenchmarkProductionStages/Writer/markdown-4                         	     598	    395606 ns/op	  55.65 MB/s	   98397 B/op	    7169 allocs/op
+BenchmarkProductionStages/Writer/markdown-4                         	     616	    423552 ns/op	  51.98 MB/s	   98395 B/op	    7169 allocs/op
+BenchmarkProductionStages/Writer/txt-4                              	     662	    415046 ns/op	  53.04 MB/s	   82075 B/op	    5126 allocs/op
+BenchmarkProductionStages/Writer/txt-4                              	     676	    350840 ns/op	  62.75 MB/s	   82074 B/op	    5126 allocs/op
+BenchmarkProductionStages/Writer/txt-4                              	     616	    368098 ns/op	  59.81 MB/s	   82074 B/op	    5126 allocs/op
+BenchmarkProductionStages/Writer/txt-4                              	     628	    352746 ns/op	  62.41 MB/s	   82074 B/op	    5126 allocs/op
+BenchmarkProductionStages/Writer/txt-4                              	     830	    346127 ns/op	  63.61 MB/s	   82073 B/op	    5126 allocs/op
+PASS
+
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Parser/references-4         	     910	   4597331 ns/op	  13.36 MB/s	 4898832 B/op	   10356 allocs/op
+PASS
+File: M4.test
+Type: cpu
+Time: 2026-11-29 00:30:46 JST
+Duration: 4.30s, Total samples = 3350ms (77.84%)
+Showing nodes accounting for 2390ms, 71.34% of 3350ms total
+Dropped 77 nodes (cum <= 16.75ms)
+Showing top 8 nodes out of 144
+      flat  flat%   sum%        cum   cum%
+     980ms 29.25% 29.25%      980ms 29.25%  runtime.madvise
+     380ms 11.34% 40.60%      380ms 11.34%  runtime.pthread_cond_wait
+     260ms  7.76% 48.36%      260ms  7.76%  runtime.kevent
+     230ms  6.87% 55.22%      230ms  6.87%  runtime.usleep
+     160ms  4.78% 60.00%      160ms  4.78%  runtime.pthread_cond_signal
+     160ms  4.78% 64.78%      160ms  4.78%  runtime.pthread_kill
+     120ms  3.58% 68.36%      120ms  3.58%  runtime.pthread_cond_timedwait_relative_np
+     100ms  2.99% 71.34%      100ms  2.99%  runtime.typePointers.next
+
+File: M4.test
+Type: alloc_space
+Time: 2026-11-29 00:30:50 JST
+Showing nodes accounting for 4252.20MB, 99.85% of 4258.49MB total
+Dropped 54 nodes (cum <= 21.29MB)
+Showing top 8 nodes out of 17
+      flat  flat%   sum%        cum   cum%
+ 2871.54MB 67.43% 67.43%  2871.54MB 67.43%  github.com/geekjapan/FumiLoom/reader.(*parser).parseLine
+  922.60MB 21.66% 89.10%  1186.13MB 27.85%  github.com/geekjapan/FumiLoom/reader.(*parser).publishInlines
+  194.02MB  4.56% 93.65%   194.02MB  4.56%  github.com/geekjapan/FumiLoom/internal/decode.Read
+   99.96MB  2.35% 96.00%   126.02MB  2.96%  github.com/geekjapan/FumiLoom/reader.splitClusterMarkers
+      92MB  2.16% 98.16%       92MB  2.16%  github.com/geekjapan/FumiLoom/reader.applyStyle (inline)
+   71.56MB  1.68% 99.84%    71.56MB  1.68%  strings.(*Builder).WriteString (inline)
+    0.52MB 0.012% 99.85%  4253.20MB 99.88%  github.com/geekjapan/FumiLoom/reader.ReadEncoded
+         0     0% 99.85%    40.50MB  0.95%  github.com/geekjapan/FumiLoom/document.Inline.PlainText (inline)
+
+M5
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Decoder/utf-8-4         	    8712	     26398 ns/op	 543.07 MB/s	   61505 B/op	       5 allocs/op
+BenchmarkProductionStages/Decoder/utf-8-4         	   10000	     31778 ns/op	 451.12 MB/s	   61505 B/op	       5 allocs/op
+BenchmarkProductionStages/Decoder/utf-8-4         	   10000	     36406 ns/op	 393.78 MB/s	   61504 B/op	       5 allocs/op
+BenchmarkProductionStages/Decoder/utf-8-4         	   10000	     30220 ns/op	 474.39 MB/s	   61504 B/op	       5 allocs/op
+BenchmarkProductionStages/Decoder/utf-8-4         	    8334	     39717 ns/op	 360.96 MB/s	   61504 B/op	       5 allocs/op
+BenchmarkProductionStages/Decoder/shift_jis-4     	    1182	    182919 ns/op	  44.78 MB/s	  243259 B/op	      23 allocs/op
+BenchmarkProductionStages/Decoder/shift_jis-4     	    1897	    156609 ns/op	  52.31 MB/s	  243261 B/op	      23 allocs/op
+BenchmarkProductionStages/Decoder/shift_jis-4     	    1887	    177835 ns/op	  46.07 MB/s	  243258 B/op	      23 allocs/op
+BenchmarkProductionStages/Decoder/shift_jis-4     	    1341	    176774 ns/op	  46.34 MB/s	  243258 B/op	      23 allocs/op
+BenchmarkProductionStages/Decoder/shift_jis-4     	    1393	    162660 ns/op	  50.36 MB/s	  243258 B/op	      23 allocs/op
+BenchmarkProductionStages/Decoder/cp932-4         	     890	    244238 ns/op	  33.54 MB/s	  243258 B/op	      23 allocs/op
+BenchmarkProductionStages/Decoder/cp932-4         	    1730	    143405 ns/op	  57.12 MB/s	  243258 B/op	      23 allocs/op
+BenchmarkProductionStages/Decoder/cp932-4         	    1608	    147585 ns/op	  55.51 MB/s	  243258 B/op	      23 allocs/op
+BenchmarkProductionStages/Decoder/cp932-4         	     922	    238105 ns/op	  34.40 MB/s	  243259 B/op	      23 allocs/op
+BenchmarkProductionStages/Decoder/cp932-4         	    2036	    200566 ns/op	  40.84 MB/s	  243258 B/op	      23 allocs/op
+BenchmarkProductionStages/Parser/prose-4          	     474	    686767 ns/op	  20.87 MB/s	  432676 B/op	    2579 allocs/op
+BenchmarkProductionStages/Parser/prose-4          	     290	    719089 ns/op	  19.94 MB/s	  432680 B/op	    2579 allocs/op
+BenchmarkProductionStages/Parser/prose-4          	     388	    540593 ns/op	  26.52 MB/s	  432666 B/op	    2579 allocs/op
+BenchmarkProductionStages/Parser/prose-4          	     397	    607804 ns/op	  23.59 MB/s	  432677 B/op	    2579 allocs/op
+BenchmarkProductionStages/Parser/prose-4          	     457	    639259 ns/op	  22.43 MB/s	  432675 B/op	    2579 allocs/op
+BenchmarkProductionStages/Parser/annotations-4    	     236	   1391934 ns/op	  15.82 MB/s	  698969 B/op	    4627 allocs/op
+BenchmarkProductionStages/Parser/annotations-4    	     100	   2078895 ns/op	  10.59 MB/s	  698984 B/op	    4627 allocs/op
+BenchmarkProductionStages/Parser/annotations-4    	     163	   1387639 ns/op	  15.87 MB/s	  698965 B/op	    4627 allocs/op
+BenchmarkProductionStages/Parser/annotations-4    	     230	   1283749 ns/op	  17.15 MB/s	  698981 B/op	    4627 allocs/op
+BenchmarkProductionStages/Parser/annotations-4    	     208	   1277997 ns/op	  17.23 MB/s	  698977 B/op	    4627 allocs/op
+BenchmarkProductionStages/Parser/references-4     	      94	   4253330 ns/op	  14.45 MB/s	 4128795 B/op	    4212 allocs/op
+BenchmarkProductionStages/Parser/references-4     	      88	   5174931 ns/op	  11.87 MB/s	 4128815 B/op	    4212 allocs/op
+BenchmarkProductionStages/Parser/references-4     	      84	   5390423 ns/op	  11.40 MB/s	 4128803 B/op	    4212 allocs/op
+BenchmarkProductionStages/Parser/references-4     	      49	   4445503 ns/op	  13.82 MB/s	 4128767 B/op	    4212 allocs/op
+BenchmarkProductionStages/Parser/references-4     	      98	   5432505 ns/op	  11.31 MB/s	 4128832 B/op	    4212 allocs/op
+BenchmarkProductionStages/Parser/short-nodes-4    	      79	   4049419 ns/op	   6.07 MB/s	 4506632 B/op	    6273 allocs/op
+BenchmarkProductionStages/Parser/short-nodes-4    	      58	   4661549 ns/op	   5.27 MB/s	 4506724 B/op	    6274 allocs/op
+BenchmarkProductionStages/Parser/short-nodes-4    	      55	   4671202 ns/op	   5.26 MB/s	 4506810 B/op	    6274 allocs/op
+BenchmarkProductionStages/Parser/short-nodes-4    	      78	   4750407 ns/op	   5.17 MB/s	 4506803 B/op	    6274 allocs/op
+BenchmarkProductionStages/Parser/short-nodes-4    	      91	   4717098 ns/op	   5.21 MB/s	 4507034 B/op	    6275 allocs/op
+BenchmarkProductionStages/Parser/nested-4         	    9142	     34999 ns/op	  11.71 MB/s	   43017 B/op	     194 allocs/op
+BenchmarkProductionStages/Parser/nested-4         	   10000	     35067 ns/op	  11.69 MB/s	   43017 B/op	     194 allocs/op
+BenchmarkProductionStages/Parser/nested-4         	    9373	     32977 ns/op	  12.43 MB/s	   43017 B/op	     194 allocs/op
+BenchmarkProductionStages/Parser/nested-4         	   10000	     36823 ns/op	  11.13 MB/s	   43017 B/op	     194 allocs/op
+BenchmarkProductionStages/Parser/nested-4         	   10000	     36397 ns/op	  11.26 MB/s	   43016 B/op	     194 allocs/op
+BenchmarkProductionStages/Unicode/clusters-4      	    2769	    112807 ns/op	  72.62 MB/s	       0 B/op	       0 allocs/op
+BenchmarkProductionStages/Unicode/clusters-4      	    5266	    107297 ns/op	  76.35 MB/s	       0 B/op	       0 allocs/op
+BenchmarkProductionStages/Unicode/clusters-4      	    2605	    141139 ns/op	  58.04 MB/s	       0 B/op	       0 allocs/op
+BenchmarkProductionStages/Unicode/clusters-4      	    2914	    149609 ns/op	  54.76 MB/s	       0 B/op	       0 allocs/op
+BenchmarkProductionStages/Unicode/clusters-4      	    4216	     83742 ns/op	  97.82 MB/s	       0 B/op	       0 allocs/op
+BenchmarkProductionStages/GaijiResolver-4         	     945	    241422 ns/op	  91.19 MB/s	   47132 B/op	    3070 allocs/op
+BenchmarkProductionStages/GaijiResolver-4         	     886	    253298 ns/op	  86.92 MB/s	   47163 B/op	    3073 allocs/op
+BenchmarkProductionStages/GaijiResolver-4         	     974	    278510 ns/op	  79.05 MB/s	   47161 B/op	    3073 allocs/op
+BenchmarkProductionStages/GaijiResolver-4         	     612	    351878 ns/op	  62.57 MB/s	   47164 B/op	    3073 allocs/op
+BenchmarkProductionStages/GaijiResolver-4         	    1096	    330306 ns/op	  66.65 MB/s	   47161 B/op	    3073 allocs/op
+BenchmarkProductionStages/IRValidator-4           	    1362	    208336 ns/op	 105.68 MB/s	   28726 B/op	    2049 allocs/op
+BenchmarkProductionStages/IRValidator-4           	    1084	    216872 ns/op	 101.52 MB/s	   28726 B/op	    2049 allocs/op
+BenchmarkProductionStages/IRValidator-4           	    1405	    188588 ns/op	 116.74 MB/s	   28725 B/op	    2049 allocs/op
+BenchmarkProductionStages/IRValidator-4           	    1471	    186499 ns/op	 118.05 MB/s	   28725 B/op	    2049 allocs/op
+BenchmarkProductionStages/IRValidator-4           	    1602	    193860 ns/op	 113.57 MB/s	   28725 B/op	    2049 allocs/op
+BenchmarkProductionStages/ResourceResolver-4      	    1986	    164832 ns/op	   2.31 MB/s	  115292 B/op	      51 allocs/op
+BenchmarkProductionStages/ResourceResolver-4      	    1363	    178419 ns/op	   2.14 MB/s	  115300 B/op	      51 allocs/op
+BenchmarkProductionStages/ResourceResolver-4      	    2409	    122635 ns/op	   3.11 MB/s	  115313 B/op	      51 allocs/op
+BenchmarkProductionStages/ResourceResolver-4      	    1982	    124626 ns/op	   3.06 MB/s	  115294 B/op	      51 allocs/op
+BenchmarkProductionStages/ResourceResolver-4      	    2595	    132923 ns/op	   2.87 MB/s	  115302 B/op	      51 allocs/op
+BenchmarkProductionStages/ArchiveReader-4         	   10000	     33557 ns/op	 431.09 MB/s	   80393 B/op	      57 allocs/op
+BenchmarkProductionStages/ArchiveReader-4         	    5329	     44019 ns/op	 328.63 MB/s	   80393 B/op	      57 allocs/op
+BenchmarkProductionStages/ArchiveReader-4         	    9104	     34688 ns/op	 417.04 MB/s	   80393 B/op	      57 allocs/op
+BenchmarkProductionStages/ArchiveReader-4         	    6880	     31610 ns/op	 457.64 MB/s	   80392 B/op	      57 allocs/op
+BenchmarkProductionStages/ArchiveReader-4         	    7712	     34405 ns/op	 420.46 MB/s	   80393 B/op	      57 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-false-4         	     590	    353306 ns/op	  40.58 MB/s	  335687 B/op	     537 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-false-4         	     621	    369264 ns/op	  38.82 MB/s	  335690 B/op	     537 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-false-4         	     667	    353472 ns/op	  40.56 MB/s	  335687 B/op	     537 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-false-4         	     574	    376097 ns/op	  38.12 MB/s	  335688 B/op	     537 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-false-4         	     675	    414559 ns/op	  34.58 MB/s	  335690 B/op	     537 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-true-4          	     560	    397979 ns/op	  36.02 MB/s	  335734 B/op	     538 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-true-4          	     574	    449811 ns/op	  31.87 MB/s	  335733 B/op	     538 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-true-4          	     594	    486017 ns/op	  29.50 MB/s	  335743 B/op	     538 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-true-4          	     532	    413946 ns/op	  34.63 MB/s	  335735 B/op	     538 allocs/op
+BenchmarkProductionStages/TransformPipeline/enabled-true-4          	     619	    449235 ns/op	  31.91 MB/s	  335740 B/op	     538 allocs/op
+BenchmarkProductionStages/Writer/epub-4                             	     396	    540630 ns/op	  40.72 MB/s	  193590 B/op	    7296 allocs/op
+BenchmarkProductionStages/Writer/epub-4                             	     734	    325051 ns/op	  67.73 MB/s	  193595 B/op	    7296 allocs/op
+BenchmarkProductionStages/Writer/epub-4                             	     729	    322354 ns/op	  68.30 MB/s	  193590 B/op	    7296 allocs/op
+BenchmarkProductionStages/Writer/epub-4                             	     729	    352611 ns/op	  62.44 MB/s	  193587 B/op	    7296 allocs/op
+BenchmarkProductionStages/Writer/epub-4                             	     634	    386121 ns/op	  57.02 MB/s	  193598 B/op	    7296 allocs/op
+BenchmarkProductionStages/Writer/json-4                             	     492	    485551 ns/op	  45.34 MB/s	   34321 B/op	    2054 allocs/op
+BenchmarkProductionStages/Writer/json-4                             	     495	    522527 ns/op	  42.13 MB/s	   34193 B/op	    2053 allocs/op
+BenchmarkProductionStages/Writer/json-4                             	     492	    491283 ns/op	  44.81 MB/s	   33159 B/op	    2053 allocs/op
+BenchmarkProductionStages/Writer/json-4                             	     487	    478958 ns/op	  45.97 MB/s	   33201 B/op	    2053 allocs/op
+BenchmarkProductionStages/Writer/json-4                             	     531	    452489 ns/op	  48.66 MB/s	   34820 B/op	    2053 allocs/op
+BenchmarkProductionStages/Writer/html-4                             	     860	    276057 ns/op	  79.75 MB/s	  198644 B/op	    7205 allocs/op
+BenchmarkProductionStages/Writer/html-4                             	     870	    283297 ns/op	  77.71 MB/s	  198643 B/op	    7205 allocs/op
+BenchmarkProductionStages/Writer/html-4                             	     842	    281826 ns/op	  78.12 MB/s	  198645 B/op	    7205 allocs/op
+BenchmarkProductionStages/Writer/html-4                             	     878	    282804 ns/op	  77.85 MB/s	  198647 B/op	    7205 allocs/op
+BenchmarkProductionStages/Writer/html-4                             	     838	    290457 ns/op	  75.80 MB/s	  198646 B/op	    7205 allocs/op
+BenchmarkProductionStages/Writer/markdown-4                         	     916	    268239 ns/op	  82.08 MB/s	   98394 B/op	    7169 allocs/op
+BenchmarkProductionStages/Writer/markdown-4                         	     890	    268213 ns/op	  82.08 MB/s	   98394 B/op	    7169 allocs/op
+BenchmarkProductionStages/Writer/markdown-4                         	     882	    267413 ns/op	  82.33 MB/s	   98394 B/op	    7169 allocs/op
+BenchmarkProductionStages/Writer/markdown-4                         	     879	    266534 ns/op	  82.60 MB/s	   98394 B/op	    7169 allocs/op
+BenchmarkProductionStages/Writer/markdown-4                         	     904	    271333 ns/op	  81.14 MB/s	   98394 B/op	    7169 allocs/op
+BenchmarkProductionStages/Writer/txt-4                              	    1030	    230913 ns/op	  95.34 MB/s	   82071 B/op	    5126 allocs/op
+BenchmarkProductionStages/Writer/txt-4                              	     996	    231155 ns/op	  95.24 MB/s	   82071 B/op	    5126 allocs/op
+BenchmarkProductionStages/Writer/txt-4                              	    1036	    228743 ns/op	  96.25 MB/s	   82071 B/op	    5126 allocs/op
+BenchmarkProductionStages/Writer/txt-4                              	    1045	    229644 ns/op	  95.87 MB/s	   82071 B/op	    5126 allocs/op
+BenchmarkProductionStages/Writer/txt-4                              	     997	    224589 ns/op	  98.03 MB/s	   82071 B/op	    5126 allocs/op
+PASS
+
+goos: darwin
+goarch: arm64
+pkg: github.com/geekjapan/FumiLoom
+cpu: Apple M4 Pro
+BenchmarkProductionStages/Parser/references-4         	    1413	   1774156 ns/op	  34.63 MB/s	 4128785 B/op	    4212 allocs/op
+PASS
+File: M5.test
+Type: cpu
+Time: 2026-11-29 00:31:21 JST
+Duration: 2.71s, Total samples = 3220ms (118.94%)
+Showing nodes accounting for 2400ms, 74.53% of 3220ms total
+Dropped 50 nodes (cum <= 16.10ms)
+Showing top 8 nodes out of 135
+      flat  flat%   sum%        cum   cum%
+     580ms 18.01% 18.01%      580ms 18.01%  runtime.madvise
+     490ms 15.22% 33.23%      490ms 15.22%  runtime.kevent
+     390ms 12.11% 45.34%      390ms 12.11%  runtime.pthread_cond_wait
+     360ms 11.18% 56.52%      360ms 11.18%  runtime.pthread_cond_signal
+     270ms  8.39% 64.91%      270ms  8.39%  runtime.usleep
+     160ms  4.97% 69.88%      160ms  4.97%  runtime.pthread_kill
+      80ms  2.48% 72.36%       80ms  2.48%  runtime.decoderune
+      70ms  2.17% 74.53%       70ms  2.17%  runtime.pthread_cond_timedwait_relative_np
+
+File: M5.test
+Type: alloc_space
+Time: 2026-11-29 00:31:23 JST
+Showing nodes accounting for 5526.98MB, 99.88% of 5533.74MB total
+Dropped 56 nodes (cum <= 27.67MB)
+Showing top 8 nodes out of 15
+      flat  flat%   sum%        cum   cum%
+ 4451.92MB 80.45% 80.45%  4451.92MB 80.45%  github.com/geekjapan/FumiLoom/reader.(*parser).parseLine
+  413.97MB  7.48% 87.93%   794.06MB 14.35%  github.com/geekjapan/FumiLoom/reader.(*parser).publishInlines
+  279.47MB  5.05% 92.98%   279.47MB  5.05%  github.com/geekjapan/FumiLoom/internal/decode.Read
+  178.92MB  3.23% 96.21%   216.08MB  3.90%  github.com/geekjapan/FumiLoom/reader.splitClusterMarkers
+  142.51MB  2.58% 98.79%   142.51MB  2.58%  github.com/geekjapan/FumiLoom/reader.applyStyle (inline)
+   58.66MB  1.06% 99.85%    58.66MB  1.06%  strings.(*Builder).WriteString (inline)
+    1.52MB 0.028% 99.88%  5527.98MB 99.90%  github.com/geekjapan/FumiLoom/reader.ReadEncoded
+         0     0% 99.88%   164.01MB  2.96%  github.com/geekjapan/FumiLoom/reader.(*parser).applyReference

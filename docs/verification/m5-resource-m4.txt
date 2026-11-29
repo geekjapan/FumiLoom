@@ -1,0 +1,13 @@
+M4 source=9784067ded3248d5b8bff41f254c8e15f956096e binary_sha256=6a5e8520c96ea4275e47721c48f9015c7d15d469e93dc1b9c58e4c18cfa0ac31
+M5 source=04022cfee79f8d13ec1e2ea8647d2eae1ffd7092 binary_sha256=e305d1db54acbc70d8f1ac1408cb31e2d139b75a8df288adbc1a14045444a085
+macOS-27.2.1-arm64-arm-64bit-Mach-O go version go1.26.11 darwin/arm64 GOMAXPROCS=4 trials=3 alternating order
+PNG bytes=1049988 sha256=855332718e31a14c5c515a267b72e3007ce5d3bf572e7c5ffb70ec690e5046e8
+case	input_B	output_B	wall_ms median [min,max]	CPU_ms median [min,max]	peak_RSS_MiB median [min,max]	MB/s	destination_SHA256
+references=47 IR_json_sha256=3d2ec932b9d75f97847bcf81b13c6dfb5cb8ce90c63bf79cf76750e03573c585 independent_block_and_inline_spans=47 inspect_diagnostics=[]
+html-47/M4	1598	65804283	74.51 [69.69,78.72]	79.26 [79.13,87.19]	204.69 [202.06,205.00]	0.02	780dcb6094ee7c10b4aad6c140a41544fb1d9389dffdcabf09dad0dd10601001
+html-47/M5	1598	65804283	48.63 [47.33,50.13]	46.64 [46.51,51.05]	77.81 [76.84,77.86]	0.03	780dcb6094ee7c10b4aad6c140a41544fb1d9389dffdcabf09dad0dd10601001
+exit=0 diagnostics=[] destination=generated HTML
+references=48 IR_json_sha256=1598feb6e3e23a44f6f9070c172cb632a5c52b051db3159482ad2dd1990a00a1 independent_block_and_inline_spans=48 inspect_diagnostics=[]
+html-48/M4	1632	0	68.97 [66.13,71.44]	78.35 [73.95,83.85]	202.41 [202.22,204.94]	0.02	e5bade0e979cb8cf6e53303dae696c6631a5c82ce60386d7a602f85fb249fcc0
+html-48/M5	1632	0	13.90 [12.87,17.25]	12.04 [11.97,13.79]	14.38 [14.00,14.52]	0.12	e5bade0e979cb8cf6e53303dae696c6631a5c82ce60386d7a602f85fb249fcc0
+exit=3 diagnostics={"code":"invalid-document","message":"invalid document: embedded HTML image bytes exceed 64 MiB","severity":"error"} destination=previous content

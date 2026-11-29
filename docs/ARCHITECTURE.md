@@ -1,90 +1,40 @@
-# Architecture
+# 変換パイプライン
 
-**Status: proposed M0 design.**
+CLI は入力ファイルと出力先を管理し、ルートパッケージの Convert を呼ぶ。同じ API をライブラリから利用できる。
 
-## Pipeline
-
-```mermaid
-flowchart TD
-  I[Input source] --> D[Decode]
-  D --> P[Reader: lexer / parser]
-  P --> R[Canonical Document IR]
-  R --> T[Ordered transforms]
-  T --> C[Capability and loss validation]
-  C --> W[Writer: render / package]
-  W --> O[Output]
-  D --> X[Diagnostics]
-  P --> X
-  T --> X
-  C --> X
-  W --> X
+```go
+diagnostics, err := fumiloom.Convert(ctx, manuscript, destination, fumiloom.Options{
+    From: "aozora", To: "epub", Strict: true,
+    Modified: "2026-11-28T00:00:00Z",
+})
 ```
 
-- Decoder: 文字コード変換、原文位置の対応、サイズ制限。Unicode 正規化は本文を無条件に変更しない。
-- Reader: 入力形式固有の字句解析・構文解析・構造化。出力形式を知らない。未知注記の原文を保持。
-- Document IR: 意味構造、組版意図、メタデータ、リソース、位置情報。入力記法や出力 DOM と同一視しない。
-- Transform: 順序を明示した純粋な処理を基本とし、正規化、章分割、目次、メタデータ補完等を行う。変更時に出典位置や診断を失わない。
-- Capability validation: Writer の対応能力と文書要件を比較。欠落・代替・拒否を診断する。
-- Writer/Packager: IR から安全に成果物を生成。EPUB の XHTML、CSS、マニフェスト、ナビゲーション、ZIP 等は writer/epub の責務。
-- Orchestration: 設定、I/O、キャンセル、診断集約、出力の確定。CLI とライブラリは同一経路を使う。
+| 契約 | 責務 |
+| --- | --- |
+| reader.ReadEncoded(ctx, io.Reader, format, encoding) | 範囲制限、符号化と構文の検査、原文位置付き IR と診断を返す |
+| document.Document.Validate() | タグ、文字、位置、サイズ、親子関係を検証する |
+| fumiloom.Transform | context と変換専用 Document を受け取る関数。診断と error を返す。Options.Transforms の指定順で適用し、各段階で再検証する |
+| writer.Write(ctx, io.Writer, format, document) | 検証済み IR を静的に選択した形式へ書き出す。直接利用時にも IR を検査する |
+| fumiloom.Convert | 診断集約、出力能力の検査、strict、キャンセル、入出力エラー伝播を担う。To が空なら検証で終了する |
 
-## Proposed package layout
+依存は cmd → fumiloom → reader / writer → document。reader は internal/decode から Unicode テキストと元バイト位置への写像を受け取る。マッピング表はビルド時に埋め込む。Reader はファイルを開かず画像の論理参照を作る。Convert が明示された Resolver から画像を取得し、内容と使用量を検査する。標準 Resolver はローカルの許可 root 内だけを扱う。
 
-```text
-FumiLoom/
-├── README.md
-├── LICENSE
-├── AGENTS.md
-├── CONTRIBUTING.md
-├── SECURITY.md
-├── go.mod                       # M0-09
-├── cmd/fumiloom/                 # CLI
-├── document/                    # canonical IR / validation
-├── diagnostic/                  # severity, code, source span
-├── reader/
-│   ├── aozora/
-│   ├── plaintext/
-│   └── markdown/                # future
-├── transform/
-├── writer/
-│   ├── epub/
-│   ├── html/
-│   └── json/
-├── internal/                    # decoding, packaging, private helpers
-├── testdata/                    # original or rights-cleared fixtures
-├── docs/
-│   └── adr/
-└── .github/workflows/            # M0-09
-```
+Reader は先頭の明示ヘッダーと本文を解釈し、IR 0.3 の段落・見出し・区切り・画像、テキスト・ルビ・改行・未知注記および組版意図を組み立てる。根拠のない書誌推定は行わない。Convert は Options の書誌指定を適用し、順序付き Transform の後で IR と診断を検査する。UTF-8 専用の旧 reader.Read は互換エントリポイントとして残る。
 
-これは配置案。空ディレクトリや未使用パッケージは作成しない。必要に応じルートパッケージに公開変換 API を設け、内部の I/O や実装を internal に閉じる。
+JSON は未知注記・元バイト位置を保持する。HTML と EPUB は本文に未知注記の文字列を残し、解釈できなかったことを Reader の警告で伝える。出版更新日時を HTML に格納できるようになったため、M0 にあった日時欠落の警告はこの経路では発生しない。変換が実際に情報を落とす場合は Transform から警告を返し、strict は出力前に失敗する。外部著者の Transform が独自の変更を行う場合、その診断も実装側の責任となる。
 
-## Interface direction
+既存の io.Reader / io.Writer は呼び出し元が所有する。すでにブロックした任意ストリームの中断と書き込まれたバイトの巻き戻しは呼び出し元の責任。CLI は一時ファイルを使い、失敗時の部分出力を公開しない。具体例は convert_test.go、ファイルの契約は [CLI](CLI.md) を参照。
 
-以下は概念的な契約（Go の最終シグネチャではない）。
+章と目次は変換後のブロック列から導出する。HTML と EPUB の本文は共通の描画処理を使用する。HTML は自己完結するよう画像を埋め込み、画像再掲を含む Base64 合計を 64 MiB に制限する。EPUB は資源 ID ごとに画像を格納する。JSON は検証済み記述子と参照を保存する。能力差と strict の判定は Writer の診断を Convert が集約して行う。[設計判断](adr/0004-japanese-publishing.md)
 
-| Component | Input | Output |
-| --- | --- | --- |
-| Reader.Read | context, input stream, read options | Document, diagnostics, error |
-| Transform.Apply | context, Document, transform options | Document, diagnostics, error |
-| Writer.Capabilities | writer configuration | supported document features |
-| Writer.Write | context, Document, destination, write options | diagnostics, error |
-| Converter.Convert | context, source/destination, configuration | report, error |
+## 高度な注記
 
-- context cancellation、上限値、エラー伝播を統一する。診断と致命的エラーの役割を重複させない。
-- リソースは文書内 ID と、アクセス制御された resolver で参照。パーサーが任意パスや URL を直接開かない。
-- Writer には安全な出力先・リソースアクセスだけを渡す。ファイル出力の一時ファイルと確定処理は orchestration 側。
-- 最小の型・機能から始める。Reader/Writer の登録は初期は静的。動的プラグインは非目標。
-- IR JSON のバージョニング、診断コード、決定性を設計する。M0 の型と API は暫定で、互換性は安定化まで保証しない。
+Reader はデコード済み本文を拡張書記素境界で扱い、元バイト位置を持つ構造を組み立てる。外字は原注記から参照を作り、Convert が外字ポリシーとローカルの対応表を適用する。画像外字は挿絵と同じ資源検証を通る。Writer は順序付きの子を再帰的に描画し、IR Validator が深さ・総数・文字量を制限する。原稿順、訓点、親文字に対する読みを別々に保持する。[ADR 0005](adr/0005-advanced-annotations.md)
 
-## Direction of dependencies
+## 複数形式と保存済み IR
 
-cmd / orchestration → reader, transform, writer → document, diagnostic. document/diagnostic は具体的な reader/writer に依存しない。パッケージの循環依存を禁止する。
+入力・出力は [静的な形式登録と能力行列](FORMATS.md) に従って選択する。Markdown・HTML・XHTML の Reader は受理した要素を IR 0.5 の型付き構造へ変換する。JSON の Reader はスキーマと保存された原位置を検査する。ZIP は指定されたエントリを文書 Reader に渡し、画像は書庫に限定した Resolver を使う。CBZ は検証した画像を原稿順に持つ IR を作る。Writer は入力形式と独立に出力を生成し、能力不足について実文書の該当箇所を診断する。[ADR 0006](adr/0006-multi-format-engine.md)
 
-## Security & determinism
+## ローカルサービスと Studio
 
-入力上限を decode 前後と解析・リソース処理に適用。XML/HTML は構造化生成とエスケープを優先。ネットワーク無効、ファイルアクセス境界、出力確定時の安全性をテストする。日時、乱数、識別子、ZIP 順序、圧縮設定等の非決定性を管理する。EPUB 必須日時等の扱いは規格確認後 ADR 化。
-
-## Trade-offs
-
-共通 IR により N×M の個別変換を回避するが、形式間の表現力差は残る。初期は文書全体をメモリ上で扱い、計測に基づいてストリーミングや章単位処理を導入する。完全可逆性を約束しない。
+CLI、REST、Studio、MCP は `application` を通して同じ変換ロジックを使う。共通要求は設定と明示したストリームを持ち、各インターフェースが実ファイル、multipart、または許可 root の I/O を仲介する。Core の `Convert` と `Batch` は引き続き Go から利用できる。[ADR 0008](adr/0008-ecosystem.md)
