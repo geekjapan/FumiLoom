@@ -17,10 +17,10 @@ def main():
         folder = Path(temp)
         exe = folder / "fumiloom"
         env = {**os.environ, "GOTOOLCHAIN": "go1.26.11", "GOWORK": "off"}
-        deps = set(subprocess.check_output(["go", "list", "-deps", "./cmd/fumiloom"], cwd=ROOT, env=env, text=True).splitlines())
+        deps = set(subprocess.check_output(["go", "list", "-deps", "./application"], cwd=ROOT, env=env, text=True).splitlines())
         forbidden = deps.intersection({"net", "net/http", "os/exec", "plugin"})
         if forbidden:
-            raise AssertionError(f"conversion binary gained a network, subprocess or plugin API: {sorted(forbidden)}")
+            raise AssertionError(f"core/application gained a network, subprocess or plugin API: {sorted(forbidden)}")
         subprocess.run(["go", "build", "-o", exe, "./cmd/fumiloom"], cwd=ROOT, env=env, check=True)
         # Book paths authorize only the named inputs; this sibling must stay private.
         private = folder / "unrelated-private-file"

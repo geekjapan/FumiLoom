@@ -15,8 +15,8 @@ import (
 	"time"
 
 	"github.com/geekjapan/FumiLoom"
+	"github.com/geekjapan/FumiLoom/application"
 	"github.com/geekjapan/FumiLoom/document"
-	"github.com/geekjapan/FumiLoom/format"
 	"github.com/geekjapan/FumiLoom/gaiji"
 	"github.com/geekjapan/FumiLoom/internal/contextio"
 	"github.com/geekjapan/FumiLoom/internal/fileio"
@@ -30,6 +30,9 @@ const usage = `Usage:
   fumiloom inspect INPUT --from FORMAT [--format json]
   fumiloom validate INPUT --from FORMAT
   fumiloom batch --output-dir DIRECTORY --to FORMAT [--jobs N] [--input-dir DIR | FILE...]
+  fumiloom serve --token-file FILE [--listen 127.0.0.1:0]
+  fumiloom studio --token-file FILE [--listen 127.0.0.1:0]
+  fumiloom mcp --input-root DIR --output-root DIR
   fumiloom formats
   fumiloom version
   fumiloom help
@@ -56,6 +59,8 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	command := args[0]
 	args = args[1:]
 	switch command {
+	case "serve", "studio", "mcp":
+		return runService(ctx, command, args, stdout, stderr)
 	case "formats", "version", "help", "--help", "-h":
 		if len(args) != 0 {
 			fmt.Fprint(stderr, usage)
@@ -63,19 +68,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		}
 		var err error
 		if command == "formats" {
-			err = json.NewEncoder(stdout).Encode(map[string][]format.Profile{"readers": format.Readers(), "writers": format.Writers()})
+			err = json.NewEncoder(stdout).Encode(application.Formats())
 		} else if command == "version" {
-			version := releaseVersion
-			if version == "" {
-				version = "(devel)"
-				if build, ok := debug.ReadBuildInfo(); ok && build.Main.Version != "" {
-					version = build.Main.Version
-				}
-			}
-			if sourceCommit != "" {
-				version += " " + sourceCommit
-			}
-			_, err = fmt.Fprintln(stdout, "fumiloom", version)
+			_, err = fmt.Fprintln(stdout, "fumiloom", version())
 		} else {
 			_, err = fmt.Fprint(stdout, usage)
 		}
@@ -246,7 +241,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	stopRead := context.AfterFunc(ctx, func() { input.Close() })
 	defer stopRead()
 	convert := func(w io.Writer) error {
-		diagnostics, err := fumiloom.Convert(ctx, input, w, opts)
+		diagnostics, err := application.ConvertStream(ctx, input, w, opts)
 		// The final context error is reported after temporary output cleanup.
 		if code := contextio.ErrorCode(err); code != "" && len(diagnostics) > 0 && diagnostics[len(diagnostics)-1].Code == code {
 			diagnostics = diagnostics[:len(diagnostics)-1]
@@ -270,6 +265,24 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return operationError(err)
 	}
 	return 0
+}
+
+func productVersion() string {
+	version := releaseVersion
+	if version == "" {
+		version = "(devel)"
+		if build, ok := debug.ReadBuildInfo(); ok && build.Main.Version != "" {
+			version = build.Main.Version
+		}
+	}
+	return version
+}
+
+func version() string {
+	if sourceCommit == "" {
+		return productVersion()
+	}
+	return productVersion() + " " + sourceCommit
 }
 
 func mapExitCode(err error) int {
