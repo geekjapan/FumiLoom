@@ -5,7 +5,7 @@
 ## 要求と結果
 
 - `GET /v1/formats` は `readers` と `writers` を返す。`GET /v1/version` は `version` を返す。API v1、製品版、IR スキーマ版は独立して識別する。
-- `POST /v1/validate` と `POST /v1/inspect` は同期要求。結果は `diagnostics` と `total`、失敗時には `error_code`、inspect が成功したときは `document` に IR JSON を返す。先頭50件の診断と全件数を返す。inspect の IR 出力は4 MiBまで。
+- `POST /v1/validate` と `POST /v1/inspect` は同期要求。結果は `diagnostics` と `total`、失敗時には `error_code`、inspect が成功したときは `document` に IR JSON を返す。先頭50件の診断と全件数を返す。inspect の IR 出力は4 MiBまで。同期要求はアップロード開始から60秒で期限切れとなり、HTTP 書込期限に達する前に504を返す。
 - `POST /v1/jobs` は入力を保管後に202とジョブを返す。受理済みのジョブはクライアントの切断後も実行する。`GET /v1/jobs/{id}` で状態を取得し、`POST /v1/jobs/{id}/cancel` と `DELETE /v1/jobs/{id}` で取消・終了済みジョブの削除を行う。
 - 診断は `GET /v1/jobs/{id}/diagnostics?offset=0&limit=50`。limit は1〜100、既定50。offset は0以上。応答の total は診断全件数。保管上限を超えた末尾には空配列を返す。位置は元原稿内の UTF-8 等のバイト範囲を開始以上・終了未満で表す。
 - `GET /v1/jobs/{id}/artifacts` は空または1要素の配列を返す。成功済み成果物のみ `GET /v1/artifacts/{id}` で取得できる。応答の Content-Type、Content-Length、Content-Disposition、Content-Digest で種別・長さ・ダウンロード・SHA-256 を確認できる。Content-Digest は `sha-256=:BASE64:`、ジョブの `artifact.sha256` は16進表記。HTML も添付として提供する。
@@ -31,4 +31,4 @@ HTTP 本文全体は81 MiBと256 KiBまで。原稿は書庫48 MiB、その他8 
 
 新規接続は同時に32以下、ヘッダーは net/http の16 KiB設定、ヘッダー読取3秒、全体読取30秒、書込90秒（ダウンロード30秒）、アイドル15秒。終了時は要求の取消と最大5秒の HTTP 終了待ちを行う。変換の予算と成果物の保管は Application Service が別に管理する。
 
-失敗応答は汎用 `error_code` を返す。400は要求の誤り、401は認証、403はアクセス境界、404は未対応のメソッド・URI または存在しない ID、409は状態の衝突、413は容量超過、422は文書不正または strict 警告、429は容量・同時処理枠の不足、500は処理失敗、503はサービス終了、504は期限切れ。429は `Retry-After: 1` を伴う。文書の入力・組版・変換損失に関する詳細は共通診断を参照する。
+失敗応答は汎用 `error_code` を返す。400は要求の誤り、401は認証、403はアクセス境界、404は未対応のメソッド・URI、存在しない ID または保持期限切れ、408は要求の取消、409は状態の衝突、413は容量超過、422は文書不正または strict 警告、429は容量・同時処理枠の不足、500は処理失敗、503はサービス終了、504は期限切れ。429は `Retry-After: 1` を伴う。文書の入力・組版・変換損失に関する詳細は共通診断を参照する。

@@ -24,6 +24,7 @@ import (
 const (
 	maxUploads    = 2
 	maxInspection = 4 << 20
+	syncTimeout   = 60 * time.Second
 	defaultPage   = 50
 )
 
@@ -172,6 +173,11 @@ type inspectionResponse struct {
 }
 
 func (h *handler) upload(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/v1/jobs" {
+		ctx, cancel := context.WithTimeout(r.Context(), syncTimeout)
+		defer cancel()
+		r = r.WithContext(ctx)
+	}
 	select {
 	case h.uploads <- struct{}{}:
 		defer func() { <-h.uploads }()
@@ -217,6 +223,9 @@ func (h *handler) inspect(w http.ResponseWriter, r *http.Request, req applicatio
 	} else {
 		result, runErr := h.manager.Validate(r.Context(), req)
 		ds, err = result.Diagnostics, runErr
+	}
+	if timeout := r.Context().Err(); timeout != nil {
+		err = timeout
 	}
 	status, code := errorStatus(err)
 	if status == http.StatusTooManyRequests {

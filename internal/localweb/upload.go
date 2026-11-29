@@ -59,7 +59,7 @@ func readUpload(w http.ResponseWriter, r *http.Request) (application.Request, fu
 			break
 		}
 		if err != nil {
-			return req, nil, malformedInput(err)
+			return req, nil, uploadError(r, err)
 		}
 		if part.Header.Get("Content-Transfer-Encoding") != "" {
 			return req, nil, errUpload
@@ -71,7 +71,7 @@ func readUpload(w http.ResponseWriter, r *http.Request) (application.Request, fu
 			}
 			raw, err := io.ReadAll(io.LimitReader(part, maxOptions+1))
 			if err != nil {
-				return req, nil, malformedInput(err)
+				return req, nil, uploadError(r, err)
 			}
 			if len(raw) > maxOptions {
 				return req, nil, application.ErrLimit
@@ -103,7 +103,7 @@ func readUpload(w http.ResponseWriter, r *http.Request) (application.Request, fu
 		}
 		n, err := io.Copy(file, io.LimitReader(part, limit+1))
 		if err != nil {
-			return req, nil, malformedInput(err)
+			return req, nil, uploadError(r, err)
 		}
 		if n > limit {
 			return req, nil, application.ErrLimit
@@ -121,7 +121,7 @@ func readUpload(w http.ResponseWriter, r *http.Request) (application.Request, fu
 		}
 	}
 	if _, err := io.Copy(io.Discard, r.Body); err != nil {
-		return req, nil, malformedInput(err)
+		return req, nil, uploadError(r, err)
 	}
 	if !options || req.Input.Reader == nil {
 		return req, nil, errUpload
@@ -130,7 +130,10 @@ func readUpload(w http.ResponseWriter, r *http.Request) (application.Request, fu
 	return req, cleanup, nil
 }
 
-func malformedInput(err error) error {
+func uploadError(r *http.Request, err error) error {
+	if canceled := r.Context().Err(); canceled != nil {
+		return canceled
+	}
 	var larger *http.MaxBytesError
 	if errors.As(err, &larger) {
 		return application.ErrLimit
