@@ -21,6 +21,7 @@ TABLES = {
     "internal/grapheme/nfc-name.bin": "Unicode 17.0.0",
     "internal/grapheme/properties.bin": "Unicode 17.0.0",
 }
+STUDIO = {"internal/studio/index.html", "internal/studio/studio.css", "internal/studio/studio.js"}
 LICENSES = {
     "LICENSE": "7c2ef7f0ab04a72b051afa18b61418294c5ad190742c627a3a9f276efe2dbfaa",
     "GO-LICENSE.txt": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
@@ -107,7 +108,7 @@ def metadata(args):
                "./cmd/fumiloom", env=env)
     embedded = {f"{pkg.removeprefix(MODULE + '/')}/{file}"
                 for line in embed.splitlines() for pkg, *files in [line.split()] for file in files}
-    require(embedded == TABLES.keys(), "review new or missing embedded material")
+    require(embedded == TABLES.keys() | STUDIO, "review new or missing embedded material")
     binary_name = "fumiloom.exe" if args.goos == "windows" else "fumiloom"
     packages = [package("Binary", binary_name, args.version, "NOASSERTION", "NOASSERTION",
                         "See LICENSE and THIRD_PARTY_NOTICES.txt", sha),
@@ -129,6 +130,13 @@ def metadata(args):
         packages.append(package(key, path, version, REPO + "/blob/" + commit + "/" + path,
                                 "Unicode-3.0", "Copyright Unicode, Inc.", digest(table)))
         links.append(("SPDXRef-Binary", "CONTAINS", "SPDXRef-" + key))
+    for path in sorted(STUDIO):
+        asset = (ROOT / path).read_bytes()
+        require(asset in binary, "Studio asset bytes not present in binary: " + path)
+        key = "Studio-" + Path(path).name.replace(".", "-")
+        packages.append(package(key, path, commit, REPO + "/blob/" + commit + "/" + path,
+                                "MIT", "Copyright (c) 2026 geekjapan", digest(asset)))
+        links.append(("SPDXRef-Binary", "CONTAINS", "SPDXRef-" + key))
     sbom = {"SPDXID": "SPDXRef-DOCUMENT", "spdxVersion": "SPDX-2.3", "dataLicense": "CC0-1.0",
             "name": f"FumiLoom-{args.version}-{target}",
             "documentNamespace": REPO + "/sbom/" + commit + "/" + sha,
@@ -147,6 +155,7 @@ def metadata(args):
                   "target": target, "binary": {"name": binary_name, "sha256": sha},
                   "buildSettings": [row[1] for row in records if row[0] == "build"],
                   "buildRecipe": "scripts/m5_dist.py", "signed": False,
+                  "embeddedMaterialsSHA256": {path: digest((ROOT / path).read_bytes()) for path in sorted(embedded)},
                   "materialsSHA256": {**{name: digest(path.read_bytes()) for name, path in manuals.items()},
                                       **{key: digest(data) for key, data in files.items()}}}
     files["provenance.json"] = encode(provenance)
@@ -184,7 +193,7 @@ def main():
             path.write_bytes(data)
         else:
             require(path.read_bytes() == data, "distribution metadata mismatch: " + name)
-    print(f"{args.command} {args.goos}/{args.goarch}: executable, six embedded tables, SBOM and unsigned build record")
+    print(f"{args.command} {args.goos}/{args.goarch}: executable, embedded Unicode and Studio assets, SBOM and unsigned build record")
 
 
 if __name__ == "__main__":

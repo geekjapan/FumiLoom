@@ -11,8 +11,11 @@ import sys
 import tempfile
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
+sys.dont_write_bytecode = True
+from m6_package_smoke import smoke_ecosystem
+
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = "0.1.0-rc.1"
+VERSION = "0.1.0-rc.2"
 GO = "go1.26.11"
 TARGETS = [f"{system}-{arch}" for system in ("linux", "darwin", "windows") for arch in ("amd64", "arm64")]
 METADATA = {"sbom.spdx.json", "provenance.json", "THIRD_PARTY_NOTICES.txt", "GO-LICENSE.txt", "GO-PATENTS.txt", "UNICODE-LICENSE.txt"}
@@ -30,12 +33,14 @@ def smoke(binary, stage, commit):
         raise ValueError("candidate version or revision mismatch")
     if len(json.loads(cli("formats"))["readers"]) != 8:
         raise ValueError("candidate format registry mismatch")
-    (stage / "smoke.md").write_bytes("# 波止場\n\n潮を待つ。\n".encode())
+    manuscript = "# 波止場\n\n潮を待つ。\n".encode()
+    (stage / "smoke.md").write_bytes(manuscript)
     cli("convert", "smoke.md", "--from", "markdown", "--to", "epub", "--strict", "-o", "smoke.epub")
     with ZipFile(stage / "smoke.epub") as book:
         if book.read("mimetype") != b"application/epub+zip" or not any(
                 "潮を待つ。".encode() in book.read(name) for name in book.namelist() if name.endswith(".xhtml")):
             raise ValueError("packaged CLI produced an incomplete book")
+    smoke_ecosystem(binary, stage, manuscript, (stage / "smoke.epub").read_bytes(), VERSION)
 
 
 def build(checkout, work, commit, target, env, native):

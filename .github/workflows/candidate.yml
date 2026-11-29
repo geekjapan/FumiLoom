@@ -1,7 +1,7 @@
 name: Unpublished candidate
 on:
   push:
-    branches: [m5/production-quality]
+    branches: [m6/ecosystem]
   workflow_dispatch:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
         with:
           go-version: '1.26.11'
           cache: false
-      - name: Verify two clean candidate builds and run the packaged CLI
+      - name: Verify two clean candidate builds and exercise packaged CLI, Server, Studio and MCP
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
