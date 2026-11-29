@@ -1,0 +1,49 @@
+macOS arm64 / Go 1.26.11; scripts/verify.sh exit 0 (GOMAXPROCS=4)
+go version go1.26.11 darwin/arm64
+go version go1.26.11 darwin/arm64
+FuzzRead: 6.033s measured after seed coverage; 675416 executions
+FuzzReadEncoded: 16.028s measured after seed coverage; 430276 executions
+FuzzDecode: 15.791s measured after seed coverage; 755903 executions
+FuzzPublishingRead: 6.270s measured after seed coverage; 551653 executions
+FuzzDocument: 6.016s measured after seed coverage; 1215777 executions
+FuzzResource: 6.007s measured after seed coverage; 1115714 executions
+FuzzGrapheme: 6.808s measured after seed coverage; 1004118 executions
+FuzzClusterOffsets: 79.100s measured after seed coverage; 526512 executions
+FuzzAdvancedInline: 6.022s measured after seed coverage; 726273 executions
+FuzzGaiji: 6.029s measured after seed coverage; 1004096 executions
+FuzzMarkdown: 6.018s measured after seed coverage; 658262 executions
+FuzzMarkup: 6.035s measured after seed coverage; 499452 executions
+FuzzReadIRJSON: 6.362s measured after seed coverage; 741725 executions
+FuzzRead: 6.385s measured after seed coverage; 1113357 executions
+FuzzMultiformatIR: 6.023s measured after seed coverage; 927233 executions
+FuzzCBZ: 6.023s measured after seed coverage; 786488 executions
+FuzzBatchState: 6.006s measured after seed coverage; 550587 executions
+FuzzJobState: 6.959s measured after seed coverage; 8240 executions
+FuzzUpload: 6.118s measured after seed coverage; 374311 executions
+FuzzAccessBoundary: 6.660s measured after seed coverage; 98314 executions
+FuzzRequest: 6.003s measured after seed coverage; 752724 executions
+No vulnerabilities found.
+JSON, HTML, and EPUB agree with the original fixture.
+メッセージ: 0 件の致命的エラー / 0 件のエラー / 0 件の警告 / 0 件の情報
+Extended M6 targets; single worker; requested 60 seconds each
+m6-FuzzAccessBoundary-long.log
+fuzz: elapsed: 1m0s, execs: 594766 (0/sec), new interesting: 7 (total: 17)
+PASS
+ok  	github.com/geekjapan/FumiLoom/internal/localweb	60.294s
+m6-FuzzJobState-long.log
+fuzz: elapsed: 1m0s, execs: 53780 (0/sec), new interesting: 45 (total: 85)
+PASS
+ok  	github.com/geekjapan/FumiLoom/application	60.355s
+m6-FuzzRequest-long.log
+fuzz: elapsed: 1m1s, execs: 2197218 (0/sec), new interesting: 42 (total: 60)
+PASS
+ok  	github.com/geekjapan/FumiLoom/internal/mcpstdio	61.244s
+m6-FuzzUpload-long.log
+fuzz: elapsed: 1m0s, execs: 1280649 (0/sec), new interesting: 131 (total: 149)
+PASS
+ok  	github.com/geekjapan/FumiLoom/internal/localweb	60.299s
+packaged CLI/REST/MCP EPUB bytes agree; Studio HTML, CSS and JavaScript served
+server, Studio and MCP passed process-level offline checks
+34 manuscripts, 102 conversions, EPUBCheck=0 for all
+885a723305e7b6e2b713a69565f7e64d8b97b8992343927e9333eedc8d2c952e
+885a723305e7b6e2b713a69565f7e64d8b97b8992343927e9333eedc8d2c952e
