@@ -1,5 +1,5 @@
-# M5 Production Quality
+# M6 Ecosystem
 
-対象ブランチは `m5/production-quality`、基点は M4 の `9784067`、未公開候補版は `0.1.0-rc.1`。M5-01〜M5-10 の実装・独立レビュー・ローカル検証を完了した。各 Issue の受入結果に最終 SHA の Ubuntu・Windows 回帰 CI と6ネイティブ環境の配布検証を記録し、[M5-09](https://github.com/geekjapan/FumiLoom/issues/59)で候補のハッシュを照合できる。
+M5 の固定基点、Ubuntu・Windows CI、6ターゲットの候補 CI を確認した。main の包含範囲を照合し、固定基点から `m6/ecosystem` を作成した。[要求と受入条件](M6_BACKLOG.md)
 
-[要求別証跡](verification/M5.md)に性能、資源上限・並列性、実書籍、fuzz、セキュリティ、読書互換性、配布・SBOMの結果と制約を集約した。次に必要な判断は [maintainer による公開前確認](RELEASE_CHECKLIST.md)。M6 の着手は別途承認を要する。[引継ぎ事項](ROADMAP.md)
+共通サービス、容量制限付きジョブ、REST、Studio、MCP の実装と統合検証を進める。次に各入口を実行し、同じ原稿・設定での成果物と診断を照合する。
