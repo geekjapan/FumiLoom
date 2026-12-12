@@ -5,9 +5,12 @@ import (
 	"compress/zlib"
 	"context"
 	"encoding/binary"
-	"github.com/geekjapan/FumiLoom/internal/contextio"
+	"encoding/xml"
 	"image/jpeg"
 	"io"
+	"unicode/utf8"
+
+	"github.com/geekjapan/FumiLoom/internal/contextio"
 )
 
 // DecodeConfig has already verified the signature. Check every chunk boundary
@@ -62,6 +65,7 @@ func pngContainer(ctx context.Context, data []byte, width, height int) error {
 // DecodeConfig has verified SOI; frame and table payloads are checked by Decode.
 func jpegContainer(ctx context.Context, data []byte) error {
 	frameComponents := 0
+	hasXMP := false
 	for pos := 2; len(data)-pos >= 4; {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -81,6 +85,11 @@ func jpegContainer(ctx context.Context, data []byte) error {
 			if pos != 2 || len(p) != 14 || string(p[:5]) != "JFIF\x00" || p[5] != 1 || p[6] > 2 || p[7] > 2 || p[12] != 0 || p[13] != 0 {
 				return ErrContent
 			}
+		case 0xe1:
+			if hasXMP || frameComponents != 0 || !standardXMP(data[pos+4:end]) {
+				return ErrContent
+			}
+			hasXMP = true
 		case 0xc0:
 			if frameComponents != 0 || size < 8 {
 				return ErrContent
@@ -101,6 +110,55 @@ func jpegContainer(ctx context.Context, data []byte) error {
 		pos = end
 	}
 	return ErrContent
+}
+
+// Check only the packet envelope. The original JPEG, including metadata, is preserved.
+func standardXMP(segment []byte) bool {
+	packet, ok := bytes.CutPrefix(segment, []byte("http://ns.adobe.com/xap/1.0/\x00"))
+	if !ok || !utf8.Valid(packet) {
+		return false
+	}
+	packet = bytes.TrimPrefix(packet, []byte("\uFEFF"))
+	decoder := xml.NewDecoder(bytes.NewReader(packet))
+	rdf := xml.Name{Space: "http://www.w3.org/1999/02/22-rdf-syntax-ns#", Local: "RDF"}
+	meta := xml.Name{Space: "adobe:ns:meta/", Local: "xmpmeta"}
+	depth := 0
+	var root xml.Name
+	foundRDF := false
+	for {
+		token, err := decoder.Token()
+		if err == io.EOF {
+			return foundRDF && depth == 0
+		}
+		if err != nil {
+			return false
+		}
+		switch t := token.(type) {
+		case xml.StartElement:
+			switch {
+			case depth == 0:
+				if root.Local != "" || (t.Name != meta && t.Name != rdf) {
+					return false
+				}
+				root = t.Name
+				foundRDF = root == rdf
+			case depth == 1 && root == meta:
+				if foundRDF || t.Name != rdf {
+					return false
+				}
+				foundRDF = true
+			}
+			depth++
+		case xml.EndElement:
+			depth--
+		case xml.Directive:
+			return false
+		case xml.CharData:
+			if (depth == 0 || depth == 1 && root == meta) && len(bytes.TrimSpace(t)) != 0 {
+				return false
+			}
+		}
+	}
 }
 
 func jpegScan(ctx context.Context, data []byte, start int) error {

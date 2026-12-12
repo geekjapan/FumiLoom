@@ -386,7 +386,9 @@ func TestRootIdentity(t *testing.T) {
 
 func FuzzResource(f *testing.F) {
 	f.Add("a.png", sample(f, "png"))
-	f.Add("a.jpg", sample(f, "jpg"))
+	j := sample(f, "jpg")
+	f.Add("a.jpg", j)
+	f.Add("xmp.jpg", parts(j[:2], app1(xmpHeader+xmpPacket), j[2:]))
 	f.Add("../a.png", []byte("bad"))
 	f.Fuzz(func(t *testing.T, p string, data []byte) {
 		d := doc(p)
@@ -513,5 +515,71 @@ func TestBlockTraversalDepth(t *testing.T) {
 	d.Blocks = []document.Block{{Children: d.Blocks}}
 	if _, err := Resolve(t.Context(), d, nil); !errors.Is(err, ErrLimit) {
 		t.Fatal(err)
+	}
+}
+
+const xmpHeader = "http://ns.adobe.com/xap/1.0/\x00"
+const xmpPacket = `<?xpacket begin="" id="test"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about=""/></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`
+
+func app1(payload string) []byte {
+	return parts(binary.BigEndian.AppendUint16([]byte{0xff, 0xe1}, uint16(len(payload)+2)), []byte(payload))
+}
+
+func TestJPEGXMP(t *testing.T) {
+	j := sample(t, "jpg")
+	jfif := []byte{0xff, 0xe0, 0, 16, 'J', 'F', 'I', 'F', 0, 1, 1, 0, 0, 1, 0, 1, 0, 0}
+	plain := parts(j[:2], jfif, j[2:])
+	marker := app1(xmpHeader + xmpPacket)
+	at := 2 + len(jfif)
+	with := parts(plain[:at], marker, plain[at:])
+	clean := parts(with[:at], with[at+len(marker):])
+	if !bytes.Equal(plain, clean) {
+		t.Fatal("removing XMP changed the JPEG")
+	}
+	for name, data := range map[string][]byte{"plain": plain, "xmp": with, "clean": clean, "no-jfif": parts(j[:2], marker, j[2:])} {
+		t.Run(name, func(t *testing.T) {
+			d := doc("art.jpg")
+			ds, err := Resolve(t.Context(), d, memory(data))
+			if err != nil || len(ds) != 0 {
+				t.Fatal(ds, err)
+			}
+			r := d.Resources[0]
+			if !bytes.Equal(r.Data, data) || r.SHA256 != fmt.Sprintf("%x", sha256.Sum256(data)) || r.Width != 19 || r.Height != 12 {
+				t.Fatal("image or descriptor changed")
+			}
+			if err := ValidateResolved(t.Context(), d.Resources); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+	scan := bytes.Index(j, []byte{0xff, 0xda})
+	if scan < 0 {
+		t.Fatal("missing JPEG scan")
+	}
+	if _, err := Resolve(t.Context(), doc("late.jpg"), memory(parts(j[:scan], marker, j[scan:]))); !errors.Is(err, ErrContent) {
+		t.Fatalf("XMP after frame: %v", err)
+	}
+	for name, seg := range map[string][]byte{
+		"no RDF":        app1(xmpHeader + `<x:xmpmeta xmlns:x="adobe:ns:meta/"/>`),
+		"invalid UTF-8": app1(xmpHeader + xmpPacket + "\xff"),
+		"exif":          app1("Exif\x00\x00" + xmpPacket),
+		"extended":      app1("http://ns.adobe.com/xmp/extension/\x00" + xmpPacket),
+		"duplicate":     parts(marker, marker),
+		"empty":         app1(xmpHeader),
+		"no terminator": app1(xmpHeader[:len(xmpHeader)-1] + xmpPacket),
+		"binary":        app1(xmpHeader + xmpPacket + "\x00"),
+		"other XML":     app1(xmpHeader + "<doc/>"),
+		"DTD":           app1(xmpHeader + "<!DOCTYPE doc>" + xmpPacket),
+		"two roots":     app1(xmpHeader + xmpPacket + xmpPacket),
+		"broken XML":    app1(xmpHeader + "<x:xmpmeta>"),
+		"truncated":     []byte{0xff, 0xe1, 0xff, 0xff},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := doc("art.jpg")
+			ds, err := Resolve(t.Context(), d, memory(parts(j[:2], seg, j[2:])))
+			if !errors.Is(err, ErrContent) || len(ds) != 1 || ds[0].Code != "resource-content" || ds[0].Span != d.Blocks[0].Inlines[0].Span || d.Resources[0].Data != nil {
+				t.Fatal(ds, err)
+			}
+		})
 	}
 }

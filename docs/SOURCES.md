@@ -12,6 +12,10 @@
 | 静的解析・脆弱性 DB 照合 | [Staticcheck](https://github.com/dominikh/go-tools) v0.8.2、[govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) v1.10.0 | MIT、BSD-3-Clause。検証時のみ取得・実行。脆弱性データの内容は実行日に依存 |
 | CI | [actions/checkout](https://github.com/actions/checkout) v6.0.2、[actions/setup-go](https://github.com/actions/setup-go) v6.3.0 | MIT。ワークフローに commit SHA を固定、contents: read。製品への同梱なし |
 
+## JPEG の標準 XMP
+
+[Adobe XMP Specification Part 3, Storage in Files（2020 年 1 月）](https://github.com/adobe/XMP-Toolkit-SDK/blob/main/docs/XMPSpecificationPart3.pdf) の JPEG 節から APP1 の識別子・配置・符号化を確認した。Adobe 著作権表示のある仕様書を参照し、本文・作例・SDK コードは転載していない。[受入範囲](RESOURCES.md)の検査コードと試験用 XML は AI 支援で自作し、Go 標準ライブラリで生成した試験画像とともにプロジェクトの MIT License を適用する。
+
 ## Web 小説の注記と表紙
 
 [Issue #72](https://github.com/geekjapan/FumiLoom/issues/72) の機能要件と上記 EPUB 3.3 の manifest プロパティ `cover-image` を参照した。拡張記法の解釈は[本プロジェクトの定義](WEB_NOVEL.md)に従う。試験原稿と検証コードは AI 支援で自作し、画像は M2 の自作素材を再利用した。いずれもプロジェクトの MIT License を適用する。外部作品と連携先のコードは使用していない。
