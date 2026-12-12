@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export GOWORK=off
-export GOTOOLCHAIN=go1.26.11
+export GOTOOLCHAIN=go1.26.12
 
 go version
 unformatted=$("$(go env GOROOT)/bin/gofmt" -l .)

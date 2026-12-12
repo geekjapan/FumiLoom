@@ -4,7 +4,7 @@ M4 の比較点は `9784067ded3248d5b8bff41f254c8e15f956096e`。M5 では EPUB �
 
 ## 再実行
 
-macOS または Linux、Python 3.12 以降、Go 1.26.11 を使用する。固定 M4 コミットを含む checkout のルートで以下を実行する。
+macOS または Linux、Python 3.12 以降、Go 1.26.12 を使用する。固定 M4 コミットを含む checkout のルートで以下を実行する。
 
 ```sh
 python3 scripts/m5_perf.py --stages > stages.txt

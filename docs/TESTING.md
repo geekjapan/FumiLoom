@@ -8,7 +8,7 @@ scripts/verify.sh
 
 Bash、Go、Python 3.8 以降、Java、EPUBCheck 5.3.0 を用意する。EPUBCheck は PATH 上の `epubcheck`、または `EPUBCHECK_JAR` に指定した展開済み配布物の `epubcheck.jar` を使う。スクリプトはバージョンを確認し、警告も失敗にする。CI は W3C のリリース ZIP の SHA-256 を照合して展開する。[EPUBCheck 5.3.0 配布元](https://github.com/w3c/epubcheck/releases/tag/v5.3.0)
 
-検証環境では Go 1.26.11 を指定する。初回のツール取得と脆弱性データベース照会にはネットワークが必要。製品依存とライセンスは [SOURCES.md](SOURCES.md) に記載する。
+検証環境では Go 1.26.12 を指定する。初回のツール取得と脆弱性データベース照会にはネットワークが必要。製品依存とライセンスは [SOURCES.md](SOURCES.md) に記載する。
 
 ## M0 回帰試験
 
@@ -66,7 +66,7 @@ python3 scripts/m2_verify.py --artifacts /tmp/fumiloom-m2-books
 | EPUB 適合性 | 3 文字コード × 2 方向で生成した全 6 冊に EPUBCheck 5.3.0 を実行し、各 JSON 報告のメッセージ配列が空であることを検査する |
 | 性能 | M1 の固定コミット `78295ce` からビルドした CLI と現在の CLI に同じ 12 章の UTF-8 原稿を渡す。現在の CLI では同じ原稿に 2 枚の画像注記だけを加えた試験も実行する。3 条件を交互に各 5 回実行し、入力・画像・EPUB のバイト数、経過時間、最大 RSS の中央値と範囲を記録する。各条件の再生成物は計測前の同条件の EPUB とハッシュ一致を要求する |
 
-既定の性能測定はローカル Git オブジェクトから M1 ソースを一時ディレクトリに展開するため、M1 のコミットが必要。既に同一コミット・Go 1.26.11 でビルドした実行ファイルを使う場合は `--m1-binary PATH` で指定できる。HTML・EPUB の保持先には `utf-8-vertical.html`、`utf-8-horizontal.epub` などが並ぶ。
+既定の性能測定はローカル Git オブジェクトから M1 ソースを一時ディレクトリに展開するため、M1 のコミットが必要。既に同一コミット・Go 1.26.12 でビルドした実行ファイルを使う場合は `--m1-binary PATH` で指定できる。HTML・EPUB の保持先には `utf-8-vertical.html`、`utf-8-horizontal.epub` などが並ぶ。
 
 GitHub Actions の Ubuntu ジョブは M0、M1 回帰と M2 の全 18 組を検査する。Windows Server 2025 の独立ジョブは `go test -v ./...` とネイティブ CLI ビルドを行い、自作画像 2 枚を含む縦書き EPUB を生成する。各 OS のスキップは verbose ログで確認する。ブラウザーや電子書籍リーダーの表示結果は別途記録する。
 

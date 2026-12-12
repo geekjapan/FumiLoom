@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export GOWORK=off GOTOOLCHAIN=go1.26.11
+export GOWORK=off GOTOOLCHAIN=go1.26.12
 case "${1:-short}" in
   short) seconds=6; workers=default ;;
   extended) seconds=60; workers=1 ;;

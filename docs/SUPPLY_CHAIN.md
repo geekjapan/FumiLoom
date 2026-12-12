@@ -5,7 +5,7 @@
 | 配布対象 | 由来・確認 |
 | --- | --- |
 | FumiLoom のコード | MIT。ソースコミットを固定し、CLI に版と SHA を埋め込む。製品 Go module は1個。依存する外部 Go module は0個。 |
-| Go ランタイム・標準ライブラリ | Go 1.26.11。実行ファイルの build info と対象別の標準パッケージ一覧を照合。Go の BSD-3-Clause 許諾と追加特許許諾を同梱。AMD64 の memmove に含まれる Lucent・Vita Nuova の MIT 表示、math の Sun・Moshier の表示も添付。[Go の許諾](https://go.dev/LICENSE)・[配布用の表示](../THIRD_PARTY_NOTICES.txt) |
+| Go ランタイム・標準ライブラリ | Go 1.26.12。実行ファイルの build info と対象別の標準パッケージ一覧を照合。Go の BSD-3-Clause 許諾と追加特許許諾を同梱。AMD64 の memmove に含まれる Lucent・Vita Nuova の MIT 表示、math の Sun・Moshier の表示も添付。[Go の許諾](https://go.dev/LICENSE)・[配布用の表示](../THIRD_PARTY_NOTICES.txt) |
 | Studio の UI 資源 | プロジェクト内で作成した HTML・CSS・JavaScript。MIT の同じ権利表示を適用し、埋め込み資源と SPDX 台帳に3ファイルを収録する。外部フォント・スクリプト・画像は使用しない。 |
 | Shift_JIS・CP932 対応表 | Unicode が公開する独立資料から生成した2表。JIS 第1面の組み込み外字は同じ承認済み Shift_JIS 表を使用する。個別条件、取得元、版、元・生成バイトのハッシュは[符号化の台帳](encoding.md)・[外字の照合記録](GAIJI.md)。 |
 | Unicode 属性・書記素・IVS・ZIP 名の検査表 | Unicode 17.0.0 および IVD 2026-08-03。4表。Unicode License v3 と著作権表示を配布。原資料8点、生成物、試験専用ベクトルを区別して管理。[Unicode 台帳](UNICODE.md)・[データ利用条件](https://www.unicode.org/copyright.html) |

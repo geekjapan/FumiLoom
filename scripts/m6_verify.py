@@ -343,7 +343,7 @@ def main():
         directory = Path(temp)
         suffix = ".exe" if os.name == "nt" else ""
         binary, embed, rest_executable = [directory / (name + suffix) for name in ("fumiloom", "embed", "rest-client")]
-        env = {**os.environ, "GOWORK": "off", "GOTOOLCHAIN": "go1.26.11"}
+        env = {**os.environ, "GOWORK": "off", "GOTOOLCHAIN": "go1.26.12"}
         for destination, command in ((binary, "./cmd/fumiloom"), (embed, "./examples/m6/embed"),
                                      (rest_executable, "./examples/m6/go-client")):
             subprocess.run(["go", "build", "-o", destination, command], check=True, cwd=ROOT, env=env)

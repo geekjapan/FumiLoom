@@ -330,7 +330,7 @@ def main():
             folder = args.artifacts.resolve()
             folder.mkdir()
         binary = folder / ("fumiloom.exe" if os.name == "nt" else "fumiloom")
-        env = {**os.environ, "GOWORK": "off", "GOTOOLCHAIN": "go1.26.11"}
+        env = {**os.environ, "GOWORK": "off", "GOTOOLCHAIN": "go1.26.12"}
         subprocess.run(["go", "build", "-o", binary, "./cmd/fumiloom"], cwd=ROOT, env=env, check=True)
         verify(folder, binary, checker)
         adverse(folder, binary)
