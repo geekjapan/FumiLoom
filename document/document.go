@@ -44,6 +44,7 @@ type Document struct {
 }
 
 type Block struct {
+	Role      string       `json:"role,omitempty"`
 	Source    string       `json:"source,omitempty"`
 	Children  []Block      `json:"children,omitempty"`
 	Ordered   bool         `json:"ordered,omitempty"`
@@ -236,7 +237,7 @@ func (b Block) validShape(m2, m4 bool) bool {
 		return false
 	}
 	if l := b.Layout; l != nil && (!m2 || !validWritingMode(l.WritingMode) || l.Indent < 0 || l.Indent > 99 ||
-		l.Raise < 0 || l.Raise > 99 || (l.Align != "" && l.Align != "end")) {
+		l.Raise < 0 || l.Raise > 99 || (l.Align != "" && l.Align != "end" && !(m4 && l.Align == "center"))) {
 		return false
 	}
 	switch b.Type {

@@ -72,7 +72,7 @@ func jsonFieldVersion(t reflect.Type, name string) int {
 		}
 	case "gaiji", "marks":
 		return 4
-	case "source", "href", "ordered":
+	case "source", "href", "ordered", "role":
 		return 5
 	case "start":
 		if t == reflect.TypeFor[document.Block]() {
