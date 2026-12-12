@@ -44,6 +44,7 @@ fumiloom convert saved.json --from json --resource-root images --to txt -o book.
 | `--modified` | 文書の最終更新日時を UTC の `YYYY-MM-DDTHH:MM:SSZ`（年は 0001〜9999）で指定する。JSON は `metadata.modified`、EPUB は `dcterms:modified`、HTML は `<meta name="dcterms.modified">` に記録する。省略すると EPUB は固定値 `1980-01-01T00:00:00Z` を使う。 |
 | `--entry` / `--entry-format` | ZIP 内の原稿を相対パスと入力形式で指定する。ZIP は両方と `--encoding` が必須。 |
 | `--encoding` | `utf-8`（既定）、`shift_jis`、`cp932` のいずれかを指定する。自動判定は行わず、不正・未定義・途中で切れたバイト列は終了コード 3。 |
+| `--web-novel` | 青空文庫入力で[Web 小説の注記と表紙](WEB_NOVEL.md)を有効にする。既定は無効。 |
 | `--writing-mode` | 本文の既定の書字方向。横書きは `horizontal`（既定）、縦書きは `vertical`。原稿の部分的な方向指定を保持する。 |
 | `--resource-root` | 原稿が参照できる画像ディレクトリ。convert、inspect、validate 共通。画像のパスはこのディレクトリに対する相対パスで指定する。 |
 | `--gaiji-policy` | `resolve`（既定）または `preserve`。解決できる文字外字を置換するか、原注記を表示するか指定する。 |

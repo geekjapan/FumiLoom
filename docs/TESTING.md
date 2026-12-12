@@ -110,6 +110,10 @@ python3 scripts/m4_offline.py
 
 `--artifacts DIR` で新しいディレクトリに原稿・出力・EPUBCheck 報告を残せる。Ubuntu ジョブは性能比較とオフライン試験を含めて実行する。Windows ジョブは `--books-only` で 40 組、異常系、全 8 冊の EPUBCheck を実行する。Markdown・HTML・CBZ のブラウザー表示は `scripts/m4_render.py` で別途確認する。
 
+## Web 小説と EPUB 表紙
+
+M0 と同じ環境で `python3 scripts/web_novel_verify.py` を実行する。[自作原稿](../testdata/web-novel/)で IR、HTML、EPUB の本文・目次・表紙、保存 IR と ZIP からの再生成、警告と strict、画像エラーの元位置を照合し、EPUBCheck のメッセージが 0 件であることを確認する。
+
 ## M5 の品質ゲート
 
 通常の CI は `scripts/verify.sh`、M1〜M4 の全書籍試験と `scripts/m5_supply.py audit` を実行する。macOS・Linux のオフライン試験は8入力と並列バッチを扱い、診断や生成物に合成した秘密マーカーが混入していないことを検査する。Linux は外部プロセス・IP ソケット・無関係なファイルの読み込みもトレースする。

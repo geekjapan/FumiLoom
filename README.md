@@ -26,6 +26,8 @@ go build -o fumiloom ./cmd/fumiloom
 
 M3 は外字・IVS、装飾を含むルビ、割り注、訓点、複数ノードの縦中横を扱います。未解決の外字には原注記と位置付き診断を残します。[対応記法](docs/ADVANCED_ANNOTATIONS.md)・[外字マップ](docs/GAIJI.md)
 
+青空文庫の Web 小説で前後書き・柱・区切り線を扱い、EPUB 表紙を指定するには `--web-novel` を使います。[対応表と CLI 例](docs/WEB_NOVEL.md)
+
 ## 対応形式
 
 入力は青空文庫、プレーンテキスト、Markdown、HTML、XHTML、IR JSON、ZIP 原稿、CBZ 画像書籍。出力は EPUB、HTML、IR JSON、Markdown、TXT です。各形式の保持範囲と代替表現は [能力行列](docs/FORMATS.md) に記載しています。
