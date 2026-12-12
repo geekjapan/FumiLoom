@@ -124,6 +124,6 @@ M0 と同じ環境で `python3 scripts/web_novel_verify.py` を実行する。[�
 
 `python3 scripts/m6_verify.py` は CLI、Go 埋め込み、HTTP と MCP の各40経路を実行し、成果物・診断・strict を比較する。HTTP と MCP は外部クライアント用の実ポートと stdio で試験する。`--measure` は macOS/Linux で同一原稿の CLI と REST の処理時間・RSS を測定する。
 
-`scripts/m6_studio.py` は新しい Chrome プロファイルで Studio の実画面を起動する。操作、出力バイト、縦書きプレビュー、画面幅とテーマを照合し、PNG と JSON を保存する。`scripts/m6_offline.py` は macOS の外向きネットワーク禁止、または Linux の接続トレースで Server、Studio、MCP を確認する。CLI の既存オフライン試験は M6 でも実行する。
+`scripts/m6_studio.py` は新しい Chrome プロファイルで Studio の実画面を起動する。対応機能の行見出しを同じバイナリの `formats` と照合し、`block-role` の表示を確認する。操作、出力バイト、縦書きプレビュー、画面幅とテーマを照合し、PNG と JSON を保存する。`scripts/m6_offline.py` は macOS の外向きネットワーク禁止、または Linux の接続トレースで Server、Studio、MCP を確認する。CLI の既存オフライン試験は M6 でも実行する。
 
 短時間 fuzz は従来17対象に、ジョブ状態、HTTP アップロード、HTTP アクセス境界、MCP メッセージを追加する。候補 CI は6プラットフォームでパッケージから CLI・REST・MCP を起動し、Studio の HTML・CSS・JS の配信を確かめる。[M6 受入記録](verification/M6.md)
