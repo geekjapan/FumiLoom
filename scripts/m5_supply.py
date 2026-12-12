@@ -12,7 +12,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = "github.com/geekjapan/FumiLoom"
 REPO = "https://" + MODULE
-TOOLCHAIN = "go1.26.11"
+TOOLCHAIN = "go1.26.12"
 TABLES = {
     "internal/decode/shift_jis.bin": "SHIFTJIS.TXT v2.0",
     "internal/decode/cp932.bin": "CP932.TXT v2.01",

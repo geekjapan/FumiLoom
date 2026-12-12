@@ -97,7 +97,7 @@ def compare_images(folder, revision):
 
 
 def main():
-    os.environ.update(GOTOOLCHAIN="go1.26.11", GOWORK="off")
+    os.environ.update(GOTOOLCHAIN="go1.26.12", GOWORK="off")
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", type=Path, help="measure an already built comparison binary")
     parser.add_argument("--compare-images", metavar="M5_COMMIT", help="compare fixed M4 and committed M5 image conversions")

@@ -16,7 +16,7 @@ from m6_package_smoke import smoke_ecosystem
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.1.0"
-GO = "go1.26.11"
+GO = "go1.26.12"
 TARGETS = [f"{system}-{arch}" for system in ("linux", "darwin", "windows") for arch in ("amd64", "arm64")]
 METADATA = {"sbom.spdx.json", "provenance.json", "THIRD_PARTY_NOTICES.txt", "GO-LICENSE.txt", "GO-PATENTS.txt", "UNICODE-LICENSE.txt"}
 

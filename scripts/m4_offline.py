@@ -16,7 +16,7 @@ def main():
     with tempfile.TemporaryDirectory() as temp:
         folder = Path(temp)
         exe = folder / "fumiloom"
-        env = {**os.environ, "GOTOOLCHAIN": "go1.26.11", "GOWORK": "off"}
+        env = {**os.environ, "GOTOOLCHAIN": "go1.26.12", "GOWORK": "off"}
         deps = set(subprocess.check_output(["go", "list", "-deps", "./application"], cwd=ROOT, env=env, text=True).splitlines())
         forbidden = deps.intersection({"net", "net/http", "os/exec", "plugin"})
         if forbidden:

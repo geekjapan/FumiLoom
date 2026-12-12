@@ -19,7 +19,7 @@ def main():
         folder = Path(name)
         binary = folder / "fumiloom"
         wrapper = folder / "isolated-fumiloom"
-        env = {**os.environ, "GOTOOLCHAIN": "go1.26.11", "GOWORK": "off"}
+        env = {**os.environ, "GOTOOLCHAIN": "go1.26.12", "GOWORK": "off"}
         subprocess.run(["go", "build", "-trimpath", "-ldflags=-X main.releaseVersion=m6-offline",
                         "-o", binary, "./cmd/fumiloom"], cwd=ROOT, env=env, check=True)
         if sys.platform == "darwin":

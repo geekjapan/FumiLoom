@@ -16,7 +16,7 @@ M5 = "acb4a9b468a6e05ab8138c8735ceeef7580864c3"
 
 
 def main():
-    env = {**os.environ, "GOWORK":"off", "GOTOOLCHAIN":"go1.26.11", "GOMAXPROCS":"4"}
+    env = {**os.environ, "GOWORK":"off", "GOTOOLCHAIN":"go1.26.12", "GOMAXPROCS":"4"}
     with tempfile.TemporaryDirectory() as tmp:
         where = Path(tmp)
         base = where / "m5"

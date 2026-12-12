@@ -252,7 +252,7 @@ def main():
         folder = Path(temp)
         binary = folder / "fumiloom"
         subprocess.run(["go", "build", "-o", binary, "./cmd/fumiloom"], check=True,
-                       env={**os.environ, "GOWORK": "off", "GOTOOLCHAIN": "go1.26.11"})
+                       env={**os.environ, "GOWORK": "off", "GOTOOLCHAIN": "go1.26.12"})
         accepted = verify(folder, binary, checker)
         benchmark(accepted, folder)
 

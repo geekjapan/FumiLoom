@@ -376,7 +376,7 @@ def main():
         if args.artifacts:
             folder = args.artifacts.resolve()
             folder.mkdir()
-        env = {**os.environ, "GOWORK": "off", "GOTOOLCHAIN": "go1.26.11"}
+        env = {**os.environ, "GOWORK": "off", "GOTOOLCHAIN": "go1.26.12"}
         if baseline is None:
             old_tree = Path(temp) / "baseline"
             old_tree.mkdir()

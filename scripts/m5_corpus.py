@@ -233,7 +233,7 @@ def main():
         folder = Path(temp)
         binary = folder / ("fumiloom.exe" if os.name == "nt" else "fumiloom")
         subprocess.run(["go", "build", "-o", binary, "./cmd/fumiloom"], cwd=ROOT, check=True,
-                       env={**os.environ, "GOWORK": "off", "GOTOOLCHAIN": "go1.26.11"})
+                       env={**os.environ, "GOWORK": "off", "GOTOOLCHAIN": "go1.26.12"})
         def convert(work):
             return audit(work, manuscript(work, args.cache, False), binary, checker, folder)
         with ThreadPoolExecutor(args.workers) as pool:

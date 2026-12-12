@@ -19,7 +19,7 @@ from m1_verify import ROOT, book
 from m4_verify import prepare
 
 BASE = "9784067ded3248d5b8bff41f254c8e15f956096e"
-ENV = {**os.environ, "GOMAXPROCS": "4", "GOWORK": "off", "GOTOOLCHAIN": "go1.26.11"}
+ENV = {**os.environ, "GOMAXPROCS": "4", "GOWORK": "off", "GOTOOLCHAIN": "go1.26.12"}
 
 
 def measure(args, expected=0):
