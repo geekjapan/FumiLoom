@@ -437,6 +437,15 @@ func (p *parser) publishInlines(ctx context.Context, d *document.Document, b *do
 		if alt, path, w, h, ok, err := imageDeclaration(body); err != nil {
 			return p.publishingError(b.Span.Start, n.Span, "invalid-resource-path", "invalid image resource path", handled, problems)
 		} else if ok {
+			if p.webNovel && alt == "表紙" && n.Span == b.Span && b.Type == "paragraph" {
+				if p.hasCover {
+					problems[n.Span] = "only one cover image is allowed"
+					out = append(out, n)
+					continue
+				}
+				p.hasCover = true
+				b.Role = "cover"
+			}
 			id, ok := addResource(path, d, resources)
 			if !ok {
 				return p.publishingError(b.Span.Start, n.Span, "resource-limit", "image resource count exceeds limit", handled, problems)

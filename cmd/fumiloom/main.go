@@ -40,6 +40,7 @@ const usage = `Usage:
 Common options: --strict, --timeout DURATION, --encoding {utf-8|shift_jis|cp932}, --diagnostics-format {text|json}
                 --writing-mode {horizontal|vertical}, --resource-root DIRECTORY
                 --gaiji-policy {resolve|preserve}, --gaiji-map FILE
+Aozora options: --web-novel
 ZIP options: --entry PATH --entry-format FORMAT --encoding ENCODING (all required)
 Metadata options: --title TITLE, --author AUTHOR (repeatable), --language LANG, --identifier ID,
                   --modified YYYY-MM-DDTHH:MM:SSZ
@@ -94,6 +95,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	flags.Usage = func() { fmt.Fprint(stderr, usage) }
 	var opts fumiloom.Options
+	flags.BoolVar(&opts.WebNovel, "web-novel", false, "enable Web novel annotations for aozora")
 	flags.StringVar(&opts.From, "from", "", "input format")
 	timeout := flags.Duration("timeout", 0, "maximum conversion time (0 disables)")
 	flags.BoolVar(&opts.Strict, "strict", false, "fail on warnings")

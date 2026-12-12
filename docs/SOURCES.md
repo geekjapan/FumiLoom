@@ -12,6 +12,10 @@
 | 静的解析・脆弱性 DB 照合 | [Staticcheck](https://github.com/dominikh/go-tools) v0.8.2、[govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) v1.10.0 | MIT、BSD-3-Clause。検証時のみ取得・実行。脆弱性データの内容は実行日に依存 |
 | CI | [actions/checkout](https://github.com/actions/checkout) v6.0.2、[actions/setup-go](https://github.com/actions/setup-go) v6.3.0 | MIT。ワークフローに commit SHA を固定、contents: read。製品への同梱なし |
 
+## Web 小説の注記と表紙
+
+[Issue #72](https://github.com/geekjapan/FumiLoom/issues/72) の機能要件と上記 EPUB 3.3 の manifest プロパティ `cover-image` を参照した。拡張記法の解釈は[本プロジェクトの定義](WEB_NOVEL.md)に従う。試験原稿と検証コードは AI 支援で自作し、画像は M2 の自作素材を再利用した。いずれもプロジェクトの MIT License を適用する。外部作品と連携先のコードは使用していない。
+
 ## 自作物と判断権限
 
 M0 の Go コード、ZIP 内の固定マークアップ、原稿 testdata/lantern.txt、期待値、検証スクリプトはこの開発で AI 支援を用いて作成した。仕様確認には上記資料を利用し、対象外実装のコード・テーブル・テンプレート・テスト・生成結果を取得せずに設計した。追加のフォント、画像、外字データは同梱していない。変更来歴は Git の各コミットで追える。

@@ -32,12 +32,31 @@ func (v *inlineValidation) blocks(bs []Block, parent Span, source, parentType st
 	}
 	prev := parent.Start
 	var entries map[string]int
+	cover := false
 	for i, b := range bs {
 		if err := v.ctx.Err(); err != nil {
 			return err
 		}
 		if (v.legacy && b.Level != 0) || b.Level < 0 || b.Level > maxLevel || (b.Type != "heading" && b.Level != 0) {
 			return fmt.Errorf("%w: heading level", ErrInvalid)
+		}
+		if b.Role != "" {
+			if !v.m4 || depth != 1 {
+				return fmt.Errorf("%w: role requires a top-level 0.5 block", ErrInvalid)
+			}
+			switch b.Role {
+			case "cover":
+				if cover || b.Type != "image" {
+					return fmt.Errorf("%w: expected a single cover image", ErrInvalid)
+				}
+				cover = true
+			case "preface", "afterword", "running-head":
+				if b.Type != "paragraph" {
+					return fmt.Errorf("%w: expected a paragraph for %s", ErrInvalid, b.Role)
+				}
+			default:
+				return fmt.Errorf("%w: unknown block role", ErrInvalid)
+			}
 		}
 		entry := source
 		if b.Source != "" {

@@ -23,7 +23,8 @@
 | list | — | — | ◎ | ◎ | ◎ | ◎ | △ | — |
 | quote | — | — | ◎ | ◎ | ◎ | ◎ | △ | — |
 | code | — | — | ◎ | ◎ | ◎ | ◎ | △ | — |
-| rule | — | — | ◎ | ◎ | ◎ | ◎ | △ | — |
+| rule | △ | — | ◎ | ◎ | ◎ | ◎ | △ | — |
+| block-role | △ | — | — | — | — | ◎ | △ | — |
 | emphasis | — | — | ◎ | ◎ | ◎ | ◎ | △ | — |
 | strong | △ | — | ◎ | ◎ | ◎ | ◎ | △ | — |
 | link | — | — | △ | △ | △ | ◎ | △ | — |
@@ -52,6 +53,7 @@
 | quote | ◎ | ◎ | ◎ | ◎ | 代 |
 | code | ◎ | ◎ | ◎ | △ | 代 |
 | rule | ◎ | ◎ | ◎ | ◎ | 代 |
+| block-role | △ | △ | ◎ | 欠 | 欠 |
 | emphasis | ◎ | ◎ | ◎ | △ | 代 |
 | strong | ◎ | ◎ | ◎ | △ | 代 |
 | link | △ | △ | ◎ | △ | 代 |
@@ -69,6 +71,8 @@
 | image-bytes | △ | △ | 欠 | 欠 | 欠 |
 
 ## 入力条件
+
+青空文庫の `rule` と `block-role` は [Web 小説の拡張](WEB_NOVEL.md)で有効になる。HTML と EPUB は役割をクラスで表し、柱を一度だけ表示する。Markdown と TXT は役割を省略し `FL-W-OUTPUT-ROLE` を返す。
 
 - `paragraph` は本文の段落、`hard-break` と `soft-break` は段落内の明示改行と折り返しを示す。HTML/XHTML は段落・見出し内のソース改行をソフト改行にする。コードや文字参照の改行は文字列として保持する。plaintext は行単位で段落を作る。先頭の `#!fumiloom` 書誌ヘッダーは plaintext、aozora、markdown に共通する。
 - aozora の見出しは大・中・小の 3 段階。太字は組版指定で保持する。傍点や縦中横・字下げは `layout`、改ページ・改丁・改段は `boundary` に含む。外字は原注記から解決方針と対応表に従って処理する。[対応注記](ADVANCED_ANNOTATIONS.md)

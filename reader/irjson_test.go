@@ -29,6 +29,7 @@ func TestReadIRJSONTokenLocations(t *testing.T) {
 		{strings.Replace(emptyJSON, `"雲"`, `null`, 1), "null", false},
 		{strings.Replace(emptyJSON, `"0.4"`, `"0.6"`, 1), `"0.6"`, false},
 		{strings.Replace(emptyJSON, `,"blocks":[]`, `,"blocks":[],"source":""`, 1), `"source"`, false},
+		{strings.Replace(emptyJSON, `"blocks":[]`, `"blocks":[{"role":"","type":"paragraph","inlines":[],"span":{"start":0,"end":0}}]`, 1), `"role"`, false},
 		{strings.Replace(emptyJSON, `,"blocks":[]`, ``, 1), "}", true},
 		{emptyJSON + "  true", "t", true},
 		{emptyJSON[:len(emptyJSON)-1], "", true},

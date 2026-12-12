@@ -65,19 +65,28 @@ func writeHead(b *bytes.Buffer, d *document.Document, modern, epub bool) {
 	b.WriteString("</head>")
 }
 
-func writeBlockLayout(b *bytes.Buffer, l *document.BlockLayout) {
-	if mode := modeClass(l.WritingMode); mode != "" {
-		fmt.Fprintf(b, ` class="%s"`, mode)
+func writeBlockLayout(b *bytes.Buffer, role string, l *document.BlockLayout) {
+	if l == nil {
+		l = &document.BlockLayout{}
+	}
+	if classes := strings.TrimSpace(role + " " + modeClass(l.WritingMode)); classes != "" {
+		fmt.Fprintf(b, ` class="%s"`, classes)
 	}
 	var style strings.Builder
+	switch role {
+	case "preface", "afterword":
+		style.WriteString("font-size:0.9em;")
+	case "running-head":
+		style.WriteString("font-weight:bold;")
+	}
 	if l.Indent > 0 {
 		fmt.Fprintf(&style, "margin-inline-start:%dem;", l.Indent)
 	}
 	if l.Raise > 0 {
 		fmt.Fprintf(&style, "margin-inline-end:%dem;", l.Raise)
 	}
-	if l.Align == "end" {
-		style.WriteString("text-align:end;")
+	if l.Align != "" {
+		fmt.Fprintf(&style, "text-align:%s;", l.Align)
 	}
 	if style.Len() > 0 {
 		fmt.Fprintf(b, ` style="%s"`, style.String())
@@ -207,8 +216,8 @@ func (p *pageRenderer) block(block document.Block, anchor string, spread bool) e
 	if block.Ordered && block.Start != 1 {
 		fmt.Fprintf(b, ` start="%d"`, block.Start)
 	}
-	if block.Layout != nil {
-		writeBlockLayout(b, block.Layout)
+	if block.Layout != nil || block.Role != "" {
+		writeBlockLayout(b, block.Role, block.Layout)
 	}
 	b.WriteByte('>')
 	if tag == "pre" {
@@ -475,6 +484,12 @@ func Diagnostics(format string, d *document.Document) []document.Diagnostic {
 			mode := d.WritingMode
 			if b.Layout != nil && b.Layout.WritingMode != "" {
 				mode = b.Layout.WritingMode
+			}
+			if b.Layout != nil && b.Layout.Align == "center" {
+				diagnostics = append(diagnostics, document.Diagnostic{Code: "FL-W-OUTPUT-PAGE-CENTER", Severity: "warning", Message: "page centering represented by inline-axis text alignment", Span: b.Span})
+			}
+			if b.Role == "running-head" {
+				diagnostics = append(diagnostics, document.Diagnostic{Code: "FL-W-OUTPUT-RUNNING-HEAD", Severity: "warning", Message: "running head shown once in reading order", Span: b.Span})
 			}
 			inlineDiagnostics(b.Inlines, mode)
 			if b.Type != "boundary" {

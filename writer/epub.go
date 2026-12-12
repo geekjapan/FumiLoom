@@ -149,9 +149,20 @@ func writeEPUB(dst output, d *document.Document, plan document.Navigation) error
 		manifest.WriteString(`<item id="css" href="book.css" media-type="text/css"/>`)
 		navCSS = `<link rel="stylesheet" href="book.css"/>`
 		entries = append(entries, epubEntry{"EPUB/book.css", []byte(bookcss.Publication(advancedStyle(d)))})
+		coverID := ""
+		for i := range d.Blocks {
+			if d.Blocks[i].Role == "cover" {
+				coverID = d.Blocks[i].Inlines[0].ResourceID
+				break
+			}
+		}
 		for i, r := range d.Resources {
 			href := resourceHref(r)
-			fmt.Fprintf(&manifest, `<item id="image-%d" href="%s" media-type="%s"/>`, i+1, href, r.MediaType)
+			properties := ""
+			if r.ID == coverID {
+				properties = ` properties="cover-image"`
+			}
+			fmt.Fprintf(&manifest, `<item id="image-%d" href="%s" media-type="%s"%s/>`, i+1, href, r.MediaType, properties)
 			entries = append(entries, epubEntry{"EPUB/" + href, r.Data})
 			digest.Write([]byte(r.SHA256))
 		}

@@ -160,3 +160,42 @@ func FuzzDocument(f *testing.F) {
 		}
 	})
 }
+
+func TestWebNovelBlocks(t *testing.T) {
+	d := publication()
+	d.Blocks[0].Role = "cover"
+	d.Blocks[2].Role = "running-head"
+	d.Blocks[2].Layout = &BlockLayout{Align: "center"}
+	if err := d.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	for name, mutate := range map[string]func(*Document){
+		"unknown role":    func(d *Document) { d.Blocks[2].Role = "style" },
+		"cover paragraph": func(d *Document) { d.Blocks[2].Role = "cover" },
+		"preface image":   func(d *Document) { d.Blocks[0].Role = "preface" },
+		"old role":        func(d *Document) { d.SchemaVersion = "0.4" },
+		"old center": func(d *Document) {
+			d.SchemaVersion = "0.4"
+			d.Blocks[0].Role, d.Blocks[2].Role = "", ""
+		},
+		"duplicate cover": func(d *Document) {
+			second := d.Blocks[0]
+			second.Span = Span{30, 42}
+			second.Inlines = []Inline{second.Inlines[0]}
+			second.Inlines[0].Span = second.Span
+			d.Blocks = append(d.Blocks, second)
+		},
+		"nested cover": func(d *Document) {
+			d.Blocks = []Block{{Type: "quote", Children: d.Blocks, Span: Span{0, 30}}}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			book := d
+			book.Blocks = append([]Block(nil), d.Blocks...)
+			mutate(&book)
+			if !errors.Is(book.Validate(), ErrInvalid) {
+				t.Fatal("accepted invalid role or alignment")
+			}
+		})
+	}
+}

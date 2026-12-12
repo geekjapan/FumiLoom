@@ -61,3 +61,5 @@ if [[ "$status" != 3 || -e "$tmp/strict.epub" ]]; then
   exit 1
 fi
 grep -Fq unknown-annotation "$tmp/strict.log"
+
+python3 scripts/web_novel_verify.py

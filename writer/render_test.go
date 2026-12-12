@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/xml"
 	"fmt"
 	"image"
 	"image/png"
@@ -256,5 +257,108 @@ func TestWarichuBreakFormattingContext(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestWebNovelRoles(t *testing.T) {
+	d := &document.Document{SchemaVersion: document.SchemaVersion, Metadata: document.Metadata{Title: "章", Language: "ja"}}
+	for i, role := range []string{"running-head", "preface", "", "afterword"} {
+		span := document.Span{Start: i * 4, End: i*4 + 3}
+		d.Blocks = append(d.Blocks, document.Block{
+			Type: "paragraph", Role: role, Span: span,
+			Inlines: []document.Inline{{Type: "text", Text: "文", Span: span}},
+		})
+	}
+	d.Blocks[0].Layout = &document.BlockLayout{Align: "center", WritingMode: "horizontal"}
+	for _, format := range []string{"html", "epub"} {
+		ds := writer.Diagnostics(format, d)
+		if len(ds) != 2 || ds[0].Code != "FL-W-OUTPUT-PAGE-CENTER" || ds[1].Code != "FL-W-OUTPUT-RUNNING-HEAD" ||
+			ds[0].Span != d.Blocks[0].Span || ds[1].Span != d.Blocks[0].Span {
+			t.Fatalf("%s diagnostics: %+v", format, ds)
+		}
+		body := render(t, format, d)
+		if format == "epub" {
+			z, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, err = fs.ReadFile(z, "EPUB/content.xhtml")
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, want := range []string{`class="running-head horizontal-tb"`, "text-align:center;", `class="preface"`, "<p>文</p>", `class="afterword"`} {
+			if !bytes.Contains(body, []byte(want)) {
+				t.Errorf("%s missing %q", format, want)
+			}
+		}
+	}
+	for _, format := range []string{"markdown", "txt"} {
+		ds := writer.Diagnostics(format, d)
+		if len(ds) != 4 || ds[3].Code != "FL-W-OUTPUT-ROLE" || ds[3].Span != d.Blocks[3].Span {
+			t.Errorf("%s diagnostics: %+v", format, ds)
+		}
+	}
+}
+
+func TestEPUBCoverUsesExistingManifestItem(t *testing.T) {
+	var pngData bytes.Buffer
+	if err := png.Encode(&pngData, image.NewGray(image.Rect(0, 0, 3, 2))); err != nil {
+		t.Fatal(err)
+	}
+	d := sample()
+	d.Blocks = nil
+	for i, path := range []string{"illustration.png", "cover.png"} {
+		r := document.Resource{ID: document.ResourceID(path), Path: path, MediaType: "image/png", Width: 3, Height: 2, Data: pngData.Bytes(), SHA256: fmt.Sprintf("%x", sha256.Sum256(pngData.Bytes()))}
+		d.Resources = append(d.Resources, r)
+		span := document.Span{Start: i, End: i + 1}
+		in := document.Inline{Type: "image", ResourceID: r.ID, Text: "絵", Span: span}
+		d.Blocks = append(d.Blocks, document.Block{Type: "image", Inlines: []document.Inline{in}, Span: span})
+	}
+	for _, role := range []string{"", "cover"} {
+		d.Blocks[1].Role = role
+		book := render(t, "epub", d)
+		z, err := zip.NewReader(bytes.NewReader(book), int64(len(book)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		container, err := fs.ReadFile(z, "META-INF/container.xml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var index struct {
+			Package struct {
+				Path string `xml:"full-path,attr"`
+			} `xml:"rootfiles>rootfile"`
+		}
+		if err := xml.Unmarshal(container, &index); err != nil {
+			t.Fatal(err)
+		}
+		pkg, err := fs.ReadFile(z, index.Package.Path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var opf struct {
+			Items []struct {
+				Href       string `xml:"href,attr"`
+				Properties string `xml:"properties,attr"`
+			} `xml:"manifest>item"`
+		}
+		if err := xml.Unmarshal(pkg, &opf); err != nil {
+			t.Fatal(err)
+		}
+		href := "images/" + d.Resources[1].ID + ".png"
+		found := 0
+		for _, item := range opf.Items {
+			if item.Href == href {
+				found++
+			}
+			if (item.Properties == "cover-image") != (role == "cover" && item.Href == href) {
+				t.Errorf("role %q, unexpected cover property: %+v", role, item)
+			}
+		}
+		if found != 1 {
+			t.Errorf("role %q, got %d manifest entries for %s", role, found, href)
+		}
 	}
 }

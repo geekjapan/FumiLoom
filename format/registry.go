@@ -28,7 +28,7 @@ type Profile struct {
 var features = []string{
 	"paragraph", "heading", "list", "quote", "code", "rule", "emphasis", "strong",
 	"link", "ruby", "gaiji", "warichu", "kanbun", "layout", "boundary", "image",
-	"metadata", "unknown", "source-span", "source-entry", "image-bytes", "hard-break", "soft-break",
+	"metadata", "unknown", "source-span", "source-entry", "image-bytes", "hard-break", "soft-break", "block-role",
 }
 
 func profile(id string, encodings, resources []string, groups map[Support][]string) Profile {
@@ -56,7 +56,7 @@ var markup = map[Support][]string{
 var readers = []Profile{
 	profile("aozora", textEncodings, local, map[Support][]string{
 		Full:        {"paragraph", "ruby", "warichu", "kanbun", "layout", "boundary", "metadata", "unknown", "source-span", "hard-break"},
-		Conditional: {"heading", "gaiji", "image", "strong"},
+		Conditional: {"heading", "gaiji", "image", "strong", "rule", "block-role"},
 	}),
 	profile("plaintext", textEncodings, noResources, map[Support][]string{
 		Full: {"paragraph", "metadata", "source-span"},
@@ -69,12 +69,12 @@ var readers = []Profile{
 	profile("html", textEncodings, []string{"explicit-resolver", "embedded-image"}, markup),
 	profile("xhtml", textEncodings, []string{"explicit-resolver", "embedded-image"}, markup),
 	profile("json", utf8, local, map[Support][]string{
-		Full:        {"paragraph", "heading", "list", "quote", "code", "rule", "emphasis", "strong", "link", "ruby", "gaiji", "warichu", "kanbun", "layout", "boundary", "metadata", "unknown", "source-span", "source-entry", "hard-break", "soft-break"},
+		Full:        {"paragraph", "heading", "list", "quote", "code", "rule", "emphasis", "strong", "link", "ruby", "gaiji", "warichu", "kanbun", "layout", "boundary", "metadata", "unknown", "source-span", "source-entry", "hard-break", "soft-break", "block-role"},
 		Conditional: {"image"},
 	}),
 	profile("zip", textEncodings, []string{"archive-entry"}, map[Support][]string{
 		Full:        {"source-entry"},
-		Conditional: {"paragraph", "heading", "list", "quote", "code", "rule", "emphasis", "strong", "link", "ruby", "gaiji", "warichu", "kanbun", "layout", "boundary", "image", "metadata", "unknown", "source-span", "image-bytes", "hard-break", "soft-break"},
+		Conditional: {"paragraph", "heading", "list", "quote", "code", "rule", "emphasis", "strong", "link", "ruby", "gaiji", "warichu", "kanbun", "layout", "boundary", "image", "metadata", "unknown", "source-span", "image-bytes", "hard-break", "soft-break", "block-role"},
 	}),
 	profile("cbz", []string{}, []string{"archive-entry"}, map[Support][]string{
 		Full:        {"image", "source-span", "source-entry", "image-bytes"},
@@ -84,7 +84,7 @@ var readers = []Profile{
 
 var rendered = map[Support][]string{
 	Full:        {"paragraph", "heading", "list", "quote", "code", "rule", "emphasis", "strong", "ruby", "kanbun", "metadata", "hard-break", "soft-break"},
-	Conditional: {"link", "gaiji", "warichu", "layout", "boundary", "image", "image-bytes"},
+	Conditional: {"link", "gaiji", "warichu", "layout", "boundary", "image", "image-bytes", "block-role"},
 	Fallback:    {"unknown"},
 	Loss:        {"source-span", "source-entry"},
 }
@@ -93,20 +93,20 @@ var writers = []Profile{
 	profile("epub", utf8, []string{"packaged-image"}, rendered),
 	profile("html", utf8, []string{"embedded-image"}, rendered),
 	profile("json", utf8, []string{"image-descriptor"}, map[Support][]string{
-		Full: {"paragraph", "heading", "list", "quote", "code", "rule", "emphasis", "strong", "link", "ruby", "gaiji", "warichu", "kanbun", "layout", "boundary", "image", "metadata", "unknown", "source-span", "source-entry", "hard-break", "soft-break"},
+		Full: {"paragraph", "heading", "list", "quote", "code", "rule", "emphasis", "strong", "link", "ruby", "gaiji", "warichu", "kanbun", "layout", "boundary", "image", "metadata", "unknown", "source-span", "source-entry", "hard-break", "soft-break", "block-role"},
 		Loss: {"image-bytes"},
 	}),
 	profile("markdown", utf8, []string{"image-label"}, map[Support][]string{
 		Full:        {"quote", "rule"},
 		Conditional: {"paragraph", "heading", "metadata", "list", "code", "hard-break", "soft-break", "emphasis", "strong", "link", "layout"},
 		Fallback:    {"ruby", "gaiji", "warichu", "kanbun", "boundary", "image", "unknown"},
-		Loss:        {"source-span", "source-entry", "image-bytes"},
+		Loss:        {"source-span", "source-entry", "image-bytes", "block-role"},
 	}),
 	profile("txt", utf8, []string{"image-label"}, map[Support][]string{
 		Full:        {"paragraph"},
 		Conditional: {"metadata"},
 		Fallback:    {"hard-break", "soft-break", "heading", "list", "quote", "code", "rule", "emphasis", "strong", "link", "ruby", "gaiji", "warichu", "kanbun", "boundary", "image", "unknown"},
-		Loss:        {"layout", "source-span", "source-entry", "image-bytes"},
+		Loss:        {"layout", "source-span", "source-entry", "image-bytes", "block-role"},
 	}),
 }
 
