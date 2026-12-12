@@ -432,6 +432,9 @@ func textDiagnostics(format string, d *document.Document) []document.Diagnostic 
 			source = top.Source
 		}
 		for b := range document.WalkBlocks([]document.Block{top}) {
+			if b.Role != "" {
+				warn("ROLE", b.Role+" role omitted", b.Span)
+			}
 			if l := b.Layout; l != nil && (l.WritingMode == "vertical" || l.Indent != 0 || l.Raise != 0 || l.Align != "") {
 				warn("LAYOUT", "block typography flattened", b.Span)
 			}
