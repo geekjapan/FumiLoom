@@ -317,3 +317,30 @@ func TestExplicitMappingReplacesSavedGaijiWarning(t *testing.T) {
 		t.Fatal(err, ds, out.String())
 	}
 }
+
+func TestWebNovelOptIn(t *testing.T) {
+	const rule = "［＃区切り線］"
+	for _, enabled := range []bool{false, true} {
+		var out bytes.Buffer
+		ds, err := f.Convert(t.Context(), strings.NewReader(rule), &out, f.Options{
+			From: "aozora", To: "json", WebNovel: enabled,
+		})
+		var d document.Document
+		if err != nil || json.Unmarshal(out.Bytes(), &d) != nil || len(d.Blocks) != 1 {
+			t.Fatalf("opt-in %v: %v %v %s", enabled, err, ds, out.String())
+		}
+		if enabled {
+			if len(ds) != 0 || d.Blocks[0].Type != "rule" {
+				t.Fatal(d, ds)
+			}
+		} else if len(ds) != 1 || ds[0].Code != "unknown-annotation" || d.Blocks[0].Inlines[0].Text != rule {
+			t.Fatal(d, ds)
+		}
+	}
+	for _, from := range []string{"plaintext", "markdown", "json", "cbz"} {
+		opts := f.Options{From: from, WebNovel: true}
+		if !errors.Is(opts.Validate(), f.ErrInvalidOptions) {
+			t.Errorf("accepted web novel option for %s", from)
+		}
+	}
+}

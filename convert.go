@@ -40,6 +40,7 @@ type Options struct {
 	From        string
 	To          string // Empty validates the document without writing.
 	Strict      bool
+	WebNovel    bool
 	Transforms  []Transform // Applied in slice order.
 }
 
@@ -102,6 +103,9 @@ func (opts Options) ValidateFormats() error {
 		}
 	} else if opts.Entry != "" || opts.EntryFormat != "" {
 		return fmt.Errorf("%w: entry options require zip", ErrInvalidOptions)
+	}
+	if opts.WebNovel && profile.ID != "aozora" {
+		return fmt.Errorf("%w: --web-novel requires aozora input", ErrInvalidOptions)
 	}
 	if opts.Encoding != "" && !slices.Contains(profile.Encodings, opts.Encoding) {
 		return fmt.Errorf("%w: unsupported encoding %q for %s", ErrInvalidOptions, opts.Encoding, profile.ID)
@@ -175,7 +179,11 @@ func convert(ctx context.Context, r io.Reader, w io.Writer, opts Options) ([]doc
 		}
 	}
 	if d == nil {
-		d, ds, err = reader.ReadEncoded(ctx, r, sourceFormat, opts.Encoding)
+		if opts.WebNovel {
+			d, ds, err = reader.ReadWebNovel(ctx, r, opts.Encoding)
+		} else {
+			d, ds, err = reader.ReadEncoded(ctx, r, sourceFormat, opts.Encoding)
+		}
 		if opts.From == "zip" {
 			for i := range ds {
 				if ds[i].Source == "" && (sourceFormat != "json" || err != nil) {

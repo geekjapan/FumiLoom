@@ -35,15 +35,24 @@ func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*do
 		}
 		return ReadJSON(ctx, r)
 	case "plaintext", "aozora":
+		return readText(ctx, r, format, encoding, false)
 	default:
 		return nil, nil, fmt.Errorf("%w: unsupported input format", document.ErrInvalid)
 	}
+}
+
+// ReadWebNovel parses Aozora text with the optional Web novel annotations.
+func ReadWebNovel(ctx context.Context, r io.Reader, encoding string) (*document.Document, []document.Diagnostic, error) {
+	return readText(ctx, r, "aozora", encoding, true)
+}
+
+func readText(ctx context.Context, r io.Reader, format, encoding string, webNovel bool) (*document.Document, []document.Diagnostic, error) {
 	src, ds, err := decode.Read(ctx, r, encoding)
 	if err != nil {
 		return nil, ds, err
 	}
 	d := &document.Document{SchemaVersion: "0.3", Metadata: document.Metadata{Title: "Untitled", Language: "ja"}, Blocks: []document.Block{}}
-	p := parser{source: src, warnings: ds}
+	p := parser{source: src, warnings: ds, webNovel: webNovel}
 	at, literalEnd, headerDS, err := readMetadata(ctx, src.Text, 0, d)
 	for _, diag := range headerDS {
 		diag.Span = p.span(diag.Span.Start, diag.Span.End)
@@ -165,6 +174,12 @@ func ReadEncoded(ctx context.Context, r io.Reader, format, encoding string) (*do
 		slices.SortStableFunc(p.warnings, func(a, b document.Diagnostic) int { return cmp.Compare(a.Span.Start, b.Span.Start) })
 	}
 
+	if webNovel {
+		d.SchemaVersion = document.SchemaVersion
+		if err := p.webNovelBlocks(ctx, d); err != nil {
+			return nil, p.warnings, err
+		}
+	}
 	if err := d.ValidateContext(ctx); err != nil {
 		return nil, p.warnings, err
 	}
@@ -299,9 +314,10 @@ func (p *parser) quotedHeading(b *document.Block) {
 }
 
 type parser struct {
-	source   decode.Source
-	nodes    int
-	warnings []document.Diagnostic
+	webNovel, hasCover bool
+	source             decode.Source
+	nodes              int
+	warnings           []document.Diagnostic
 }
 
 func (p *parser) span(start, end int) document.Span {
