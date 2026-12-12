@@ -178,7 +178,10 @@ def run(tab, proc, binary, work, out):
     wait(lambda: tab.eval("document.querySelector('#connection-status').dataset.label === 'connected'"), "connect")
     assert tab.eval("document.querySelector('#token').value === '' && localStorage.length === 0 && sessionStorage.length === 0")
     tab.set("#from", "markdown")
-    assert tab.eval("document.querySelector('#capabilities').rows.length") == 23
+    profiles = json.loads(subprocess.check_output([binary, "formats"]))
+    markdown = next(p for p in profiles["readers"] if p["id"] == "markdown")
+    features = tab.eval("Array.from(document.querySelectorAll('#capabilities th'), th => th.textContent)")
+    assert "block-role" in features and features == sorted(markdown["features"]), features
     manuscript = ROOT / "testdata/m4/harbor.md"
     tab.files("#manuscripts", [manuscript])
     tab.image(out / "studio-light.png")
@@ -340,7 +343,8 @@ def run(tab, proc, binary, work, out):
     assert proc.wait(timeout=15) == 0
     tab.click("#validate")
     wait(lambda: tab.eval("document.querySelector('#connection-status').dataset.label === 'offline'"), "shutdown is displayed")
-    return {"formats": outputs, "matrix": matrix, "savedGaiji": mapped, "features": 23, "preview": rendered, "diagnosticsRetained": seen,
+    return {"formats": outputs, "matrix": matrix, "savedGaiji": mapped, "features": len(features),
+            "preview": rendered, "diagnosticsRetained": seen,
             "batchResourceSnapshot": True, "keyboardSkipLink": True, "cancel": "canceled", "serverStop": "offline",
             "browser": tab.call("Browser.getVersion")["product"]}
 
