@@ -8,7 +8,7 @@ FumiLoom は、注記付きテキストを解析・構造化し、文書の意�
 
 ## Status
 
-初回正式版 `0.1.0` は Linux・macOS・Windows 向けの ZIP で配布します。[ダウンロード](https://github.com/geekjapan/FumiLoom/releases)・[インストール手順](docs/DISTRIBUTION.md)・[リリースノート](docs/RELEASE_NOTES.md)
+正式版 `0.1.1` は Linux・macOS・Windows 向けの ZIP で配布します。[ダウンロード](https://github.com/geekjapan/FumiLoom/releases/tag/v0.1.1)・[インストール手順](docs/DISTRIBUTION.md)・[リリースノート](docs/RELEASE_NOTES.md)
 
 FumiLoom は UTF-8、Shift_JIS、Windows CP932 の原稿を読み、書誌情報、段落、明示・暗黙ルビ、単一行・複数行見出しを EPUB 3.3、HTML、IR JSON に変換します。未知注記は元バイト位置とともに保持します。strict モードでは警告がある原稿の出力を確定しません。
 

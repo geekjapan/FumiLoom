@@ -1,14 +1,18 @@
-# FumiLoom 0.1.0
+# FumiLoom 0.1.1
 
-FumiLoom の初回正式版です。日本語の注記付き原稿をオフラインで変換できる CLI、Studio、ローカル REST API、stdio MCP と、組み込み用の Go ライブラリを提供します。8入力・5出力、IR 0.1〜0.5 の読み取り、位置付き診断、strict モードの既存出力保護を `0.1.0-rc.2` から引き継ぎます。[対応形式](FORMATS.md)
+[0.1.0](https://github.com/geekjapan/FumiLoom/releases/tag/v0.1.0) からの変更点です。配布バイナリを Go 1.26.12 で再ビルドしました。旧版からの更新には、OS と CPU に合う ZIP をお選びください。
 
-- 認証付きのループバック REST API、二言語の Studio、stdio MCP を単一バイナリで利用できます。Studio は HTML の隔離プレビューを備えています。[利用ガイド](INTEGRATION.md)
-- REST はアクセス境界または認証で拒否した接続を閉じます。MCP は停止シグナルを受けると、取り消した呼び出しの一時ファイルの後片付けを待ちます。[REST](REST_API.md)・[MCP](MCP.md)
-- 非同期変換には有界キュー、キャンセル、期限、ハッシュ付き成果物を提供します。Go のストリーム契約と従来の CLI バッチも利用できます。[アプリケーション契約](adr/0008-ecosystem.md)
-- 複数原稿を CLI と Go の `Batch` から有界並列で変換できる。入力形式の混在、ディレクトリ列挙、ジョブ別診断、継続・fail-fast が利用できる。[バッチ仕様](BATCH.md)
-- `--timeout` で処理期限を指定できる。容量上限、画像再掲時のメモリ増幅、キャンセルと一時ファイルの責任範囲を実測した。[資源管理](RESOURCE_BUDGETS.md)
-- 参照型注記の処理で不要な文字列とインライン配列の割当を削減した。[性能測定](PERFORMANCE.md)
-- Linux・macOS・Windows の amd64/arm64 に対して再現可能な候補を生成する。配布版の `version` は候補版とソースコミットを返す。[導入・更新・削除](DISTRIBUTION.md)
+## 変換の変更点
+
+- 青空文庫形式で `--web-novel` を指定すると、前書き・後書き、柱、区切り線、ページの左右中央、EPUB の表紙指定を扱えます。既定の注記の解釈は従来どおりです。柱と左右中央は代替表示になり、警告が出ます。[対応表と変換例](WEB_NOVEL.md)（[#72](https://github.com/geekjapan/FumiLoom/issues/72)）
+- 挿絵や表紙に、標準 XMP を 1 件含むベースライン JPEG を使えるようになりました。Exif と拡張 XMP は引き続き対象外です。画像のメタデータは EPUB と HTML に残るため、公開したくない作者名や位置情報は変換前に削除してください。[画像の条件](RESOURCES.md)（[#74](https://github.com/geekjapan/FumiLoom/issues/74)）
+
+Web 小説の拡張で保存した [IR 0.5](DOCUMENT_IR.md) の `role` や中央寄せの指定は、旧版では読み込めない場合があります。再変換には 0.1.1 をお使いください。
+
+## ビルドと検証
+
+- Go 標準ライブラリの脆弱性に対応するため、配布と CI のツールチェーンを 1.26.11 から 1.26.12 に更新しました。ソースからビルドする場合も、修正を含む Go をお使いください。（[#75](https://github.com/geekjapan/FumiLoom/issues/75)）
+- Windows CI で EPUBCheck の ZIP を検証後に Python で展開し、書籍の変換試験を実行できるようにしました。（[#76](https://github.com/geekjapan/FumiLoom/issues/76)）
 
 ## 既知の制約
 
