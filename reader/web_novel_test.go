@@ -121,3 +121,24 @@ func TestWebNovelCover(t *testing.T) {
 		t.Fatal(old, ds, err)
 	}
 }
+
+func TestWebNovelSectionAlignment(t *testing.T) {
+	const source = "［＃ここから前書き］\n［＃ページの左右中央］\n序文\n［＃ここで前書き終わり］"
+	d, ds, err := ReadWebNovel(t.Context(), strings.NewReader(source), "")
+	if err != nil || len(ds) != 0 || len(d.Blocks) != 1 {
+		t.Fatal(d, ds, err)
+	}
+	b := d.Blocks[0]
+	if b.Role != "preface" || b.Layout == nil || b.Layout.Align != "center" || b.Span != (document.Span{End: len(source)}) {
+		t.Fatal(b)
+	}
+}
+
+func TestWebNovelWarningsBeforeError(t *testing.T) {
+	const prefix = "［＃区切り線］\n［＃ここから前書き］\n序文\n［＃ここで前書き終わり］\n"
+	const source = prefix + "［＃表紙（../a.png）入る］"
+	_, ds, err := ReadWebNovel(t.Context(), strings.NewReader(source), "")
+	if err == nil || len(ds) != 1 || ds[0].Code != "invalid-resource-path" || ds[0].Span != (document.Span{Start: len(prefix), End: len(source)}) {
+		t.Fatal(ds, err)
+	}
+}

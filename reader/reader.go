@@ -61,21 +61,70 @@ func readText(ctx context.Context, r io.Reader, format, encoding string, webNove
 	if err != nil {
 		return nil, p.warnings, err
 	}
+	parseErr := p.readBlocks(ctx, d, format, at, literalEnd)
+	if webNovel {
+		if err := p.webNovelBlocks(ctx, d); err != nil {
+			return nil, p.warnings, err
+		}
+	}
+	if parseErr != nil {
+		return nil, p.warnings, parseErr
+	}
+	for at, r := range src.Text {
+		if !document.ValidRune(r) {
+			span := p.span(at, at+utf8.RuneLen(r))
+			// Parsing may have reached later lines before character validation.
+			p.warnings = slices.DeleteFunc(p.warnings, func(d document.Diagnostic) bool { return d.Span.Start > span.Start })
+			p.warnings = append(p.warnings, document.Diagnostic{Code: "invalid-character", Severity: "error", Message: "character outside XML character range", Span: span})
+			return nil, p.warnings, fmt.Errorf("%w: invalid character at byte %d", document.ErrInvalid, span.Start)
+		}
+	}
+	newWarnings := false
+	for v := range grapheme.Variations(src.Text) {
+		d.SchemaVersion = "0.4"
+		if v.Status == grapheme.Registered {
+			continue
+		}
+		if err := p.count(v.Start, v.End); err != nil {
+			return nil, p.warnings, err
+		}
+		p.warnings = append(p.warnings, document.Diagnostic{Code: "ivs-" + v.Status, Severity: "warning", Message: "ideographic variation selector is " + v.Status, Span: p.span(v.Start, v.End)})
+		newWarnings = true
+	}
+	if newWarnings {
+		slices.SortStableFunc(p.warnings, func(a, b document.Diagnostic) int { return cmp.Compare(a.Span.Start, b.Span.Start) })
+	}
+
+	if webNovel {
+		d.SchemaVersion = document.SchemaVersion
+	}
+	if err := d.ValidateContext(ctx); err != nil {
+		return nil, p.warnings, err
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, p.warnings, err
+	}
+	return d, p.warnings, nil
+}
+
+func (p *parser) readBlocks(ctx context.Context, d *document.Document, format string, at, literalEnd int) error {
+	src := p.source
+	var err error
 	var plan publishingPlan
 	var layout document.BlockLayout
 	resourceIndex := map[string]int{}
 	if format == "aozora" {
 		plan, err = p.planPublishing(ctx, max(at, literalEnd))
 		if err != nil {
-			return nil, p.warnings, err
+			return err
 		}
 	}
 	for at < len(src.Text) {
 		if err := ctx.Err(); err != nil {
-			return nil, p.warnings, err
+			return err
 		}
 		if err := p.count(at, at); err != nil {
-			return nil, p.warnings, err
+			return err
 		}
 		end, next := lineBounds(src.Text, at)
 		line := src.Text[at:end]
@@ -105,7 +154,7 @@ func readText(ctx context.Context, r io.Reader, format, encoding string, webNove
 			if level != 0 {
 				closeAt, closeEnd, afterClose, err = multiClose(ctx, src.Text, next, level)
 				if err != nil {
-					return nil, p.warnings, err
+					return err
 				}
 			}
 			if afterClose != 0 {
@@ -113,11 +162,11 @@ func readText(ctx context.Context, r io.Reader, format, encoding string, webNove
 				for bodyAt := next; bodyAt < closeAt; {
 					bodyEnd, bodyNext := lineBounds(src.Text, bodyAt)
 					if err = p.parseLine(ctx, &b, src.Text[bodyAt:bodyEnd], bodyAt); err != nil {
-						return nil, p.warnings, err
+						return err
 					}
 					if bodyNext < closeAt {
 						if err = p.count(bodyEnd, bodyNext); err != nil {
-							return nil, p.warnings, err
+							return err
 						}
 						b.Inlines = append(b.Inlines, document.Inline{Type: "break", Text: "\n", Span: p.span(bodyEnd, bodyNext)})
 					}
@@ -125,13 +174,13 @@ func readText(ctx context.Context, r io.Reader, format, encoding string, webNove
 				}
 				next = afterClose
 			} else if err = p.parseBlockLine(ctx, &b, line[prefix:], at+prefix); err != nil {
-				return nil, p.warnings, err
+				return err
 			}
 			if err = p.parsePublishingInline(ctx, d, &b, resourceIndex); err != nil {
-				return nil, p.warnings, err
+				return err
 			}
 			if err = p.parseAdvancedInline(ctx, d, &b, resourceIndex); err != nil {
-				return nil, p.warnings, err
+				return err
 			}
 			p.quotedHeading(&b)
 			for _, n := range b.Inlines {
@@ -142,51 +191,14 @@ func readText(ctx context.Context, r io.Reader, format, encoding string, webNove
 			}
 		} else if line != "" {
 			if err := p.count(at, end); err != nil {
-				return nil, p.warnings, err
+				return err
 			}
 			b.Inlines = append(b.Inlines, document.Inline{Type: "text", Text: line, Span: b.Span})
 		}
 		d.Blocks = append(d.Blocks, b)
 		at = next
 	}
-	for at, r := range src.Text {
-		if !document.ValidRune(r) {
-			span := p.span(at, at+utf8.RuneLen(r))
-			// Parsing may have reached later lines before character validation.
-			p.warnings = slices.DeleteFunc(p.warnings, func(d document.Diagnostic) bool { return d.Span.Start > span.Start })
-			p.warnings = append(p.warnings, document.Diagnostic{Code: "invalid-character", Severity: "error", Message: "character outside XML character range", Span: span})
-			return nil, p.warnings, fmt.Errorf("%w: invalid character at byte %d", document.ErrInvalid, span.Start)
-		}
-	}
-	newWarnings := false
-	for v := range grapheme.Variations(src.Text) {
-		d.SchemaVersion = "0.4"
-		if v.Status == grapheme.Registered {
-			continue
-		}
-		if err := p.count(v.Start, v.End); err != nil {
-			return nil, p.warnings, err
-		}
-		p.warnings = append(p.warnings, document.Diagnostic{Code: "ivs-" + v.Status, Severity: "warning", Message: "ideographic variation selector is " + v.Status, Span: p.span(v.Start, v.End)})
-		newWarnings = true
-	}
-	if newWarnings {
-		slices.SortStableFunc(p.warnings, func(a, b document.Diagnostic) int { return cmp.Compare(a.Span.Start, b.Span.Start) })
-	}
-
-	if webNovel {
-		d.SchemaVersion = document.SchemaVersion
-		if err := p.webNovelBlocks(ctx, d); err != nil {
-			return nil, p.warnings, err
-		}
-	}
-	if err := d.ValidateContext(ctx); err != nil {
-		return nil, p.warnings, err
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, p.warnings, err
-	}
-	return d, p.warnings, nil
+	return nil
 }
 
 func lineBounds(s string, at int) (end, next int) {

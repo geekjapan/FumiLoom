@@ -31,8 +31,6 @@ func runningHead(nodes []document.Inline) bool {
 func (p *parser) webNovelBlocks(ctx context.Context, d *document.Document) error {
 	handled := make(map[document.Span]bool)
 	blocks := d.Blocks
-	var start, depth int
-	var role, closeName string
 	for i := range blocks {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -47,9 +45,31 @@ func (p *parser) webNovelBlocks(ctx context.Context, d *document.Document) error
 		if b.Type == "paragraph" && runningHead(nodes) {
 			handled[nodes[0].Span], handled[nodes[len(nodes)-1].Span] = true, true
 			b.Role, b.Inlines = "running-head", nodes[1:len(nodes)-1]
+		}
+	}
+	for i := 1; i < len(blocks); i++ {
+		mark, b := &blocks[i-1], &blocks[i]
+		if standalone(*mark) != "ページの左右中央" || (b.Type != "paragraph" && b.Type != "heading") ||
+			len(b.Inlines) == 0 || b.Inlines[0].Type == "unknown" || (b.Layout != nil && b.Layout.Align != "") {
 			continue
 		}
-
+		if b.Layout == nil {
+			b.Layout = &document.BlockLayout{}
+		}
+		b.Layout.Align = "center"
+		handled[mark.Span] = true
+		b.Span.Start = mark.Span.Start
+		mark.Type = ""
+	}
+	blocks = slices.DeleteFunc(blocks, func(b document.Block) bool { return b.Type == "" })
+	var start, depth int
+	var role, closeName string
+	for i := range blocks {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		b := &blocks[i]
+		nodes := b.Inlines
 		for j, n := range nodes {
 			name := annotation(n)
 			switch name {
@@ -75,20 +95,6 @@ func (p *parser) webNovelBlocks(ctx context.Context, d *document.Document) error
 				}
 			}
 		}
-	}
-	for i := 1; i < len(blocks); i++ {
-		mark, b := &blocks[i-1], &blocks[i]
-		if standalone(*mark) != "ページの左右中央" || (b.Type != "paragraph" && b.Type != "heading") ||
-			len(b.Inlines) == 0 || b.Inlines[0].Type == "unknown" || (b.Layout != nil && b.Layout.Align != "") {
-			continue
-		}
-		if b.Layout == nil {
-			b.Layout = &document.BlockLayout{}
-		}
-		b.Layout.Align = "center"
-		handled[mark.Span] = true
-		b.Span.Start = mark.Span.Start
-		mark.Type = ""
 	}
 	d.Blocks = slices.DeleteFunc(blocks, func(b document.Block) bool { return b.Type == "" })
 	p.updatePublishingWarnings(0, handled, nil)
