@@ -65,7 +65,7 @@ func pngContainer(ctx context.Context, data []byte, width, height int) error {
 // DecodeConfig has verified SOI; frame and table payloads are checked by Decode.
 func jpegContainer(ctx context.Context, data []byte) error {
 	frameComponents := 0
-	hasXMP := false
+	var hasXMP, hasExif bool
 	for pos := 2; len(data)-pos >= 4; {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -86,10 +86,21 @@ func jpegContainer(ctx context.Context, data []byte) error {
 				return ErrContent
 			}
 		case 0xe1:
-			if hasXMP || frameComponents != 0 || !standardXMP(data[pos+4:end]) {
+			if frameComponents != 0 {
 				return ErrContent
 			}
-			hasXMP = true
+			p := data[pos+4 : end]
+			if tiff, ok := bytes.CutPrefix(p, []byte("Exif\x00\x00")); ok {
+				if hasExif || !validExif(tiff) {
+					return ErrContent
+				}
+				hasExif = true
+			} else {
+				if hasXMP || !standardXMP(p) {
+					return ErrContent
+				}
+				hasXMP = true
+			}
 		case 0xc0:
 			if frameComponents != 0 || size < 8 {
 				return ErrContent

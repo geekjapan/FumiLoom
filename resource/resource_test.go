@@ -389,6 +389,8 @@ func FuzzResource(f *testing.F) {
 	j := sample(f, "jpg")
 	f.Add("a.jpg", j)
 	f.Add("xmp.jpg", parts(j[:2], app1(xmpHeader+xmpPacket), j[2:]))
+	exif := exifSegment(f, "49492a0008000000000000000000")
+	f.Add("exif.jpg", parts(j[:2], exif, j[2:]))
 	f.Add("../a.png", []byte("bad"))
 	f.Fuzz(func(t *testing.T, p string, data []byte) {
 		d := doc(p)
