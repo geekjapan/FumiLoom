@@ -16,6 +16,17 @@
 
 [Adobe XMP Specification Part 3, Storage in Files（2020 年 1 月）](https://github.com/adobe/XMP-Toolkit-SDK/blob/main/docs/XMPSpecificationPart3.pdf) の JPEG 節から APP1 の識別子・配置・符号化を確認した。Adobe 著作権表示のある仕様書を参照し、本文・作例・SDK コードは転載していない。[受入範囲](RESOURCES.md)の検査コードと試験用 XML は AI 支援で自作し、Go 標準ライブラリで生成した試験画像とともにプロジェクトの MIT License を適用する。
 
+## JPEG の Exif とプログレッシブ符号化
+
+[CIPA DC-X008-2019](https://www.cipa.jp/std/documents/e/DC-X008-Translation-2019-E.pdf) 4.6、4.7.2 の TIFF・APP1 構造と、[ITU-T T.81（1992）](https://www.w3.org/Graphics/JPEG/itu-t81.pdf) 附属書 B、G のマーカー、帯域選択、逐次近似を参照した。各団体の著作権表示のある規格を機能の確認に用い、本文、図表、画像は転載していない。[対応範囲](RESOURCES.md)はプロジェクトが定めた。
+
+実装、試験用の Exif・XMP、スキャン境界用の単色画像、次のグラデーション画像と検証コードは AI 支援による自作で、プロジェクトの MIT License を適用する。ベースライン画像は M2 の自作素材と Go 標準ライブラリを使う。グラデーションの生成時のみ [ImageMagick 6.9.12-98 Q16](https://legacy.imagemagick.org/script/license.php) を使用した。製品への同梱や実行時の依存はない。
+
+```sh
+convert -size 19x13 gradient:white-black -strip -interlace Plane resource/testdata/gray.jpg
+convert -size 19x13 gradient:red-blue -strip -interlace Plane resource/testdata/color.jpg
+```
+
 ## Web 小説の注記と表紙
 
 [Issue #72](https://github.com/geekjapan/FumiLoom/issues/72) の機能要件と上記 EPUB 3.3 の manifest プロパティ `cover-image` を参照した。拡張記法の解釈は[本プロジェクトの定義](WEB_NOVEL.md)に従う。試験原稿と検証コードは AI 支援で自作し、画像は M2 の自作素材を再利用した。いずれもプロジェクトの MIT License を適用する。外部作品と連携先のコードは使用していない。
