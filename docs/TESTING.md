@@ -47,6 +47,12 @@ macOS または Linux で Go、Python 3、EPUBCheck 5.3.0 と `/usr/bin/time` �
 
 性能計測は 計時コマンド起動から CLI の EPUB ファイル確定・終了までの経過時間と、CLI プロセスの最大常駐メモリを記録する。適合性を確認済みの入力を使い、三文字コードを交互に各 5 回実行する。毎回の出力を検証済み EPUB の SHA-256 と照合し、時間（ms）と最大 RSS（MiB）の中央値・範囲を表示する。ビルド、EPUBCheck、ハッシュ照合は計時対象外。OS のキャッシュが温まった状態での単一 CLI の参考値であり、性能の合否閾値は設けていない。
 
+## JPEG の表紙と挿絵
+
+`go test ./resource` で APP1 の長さ、Exif の参照、スキャンの順序・精度、16 件と 17 件の境界、破損時の位置付き診断を検査する。
+
+`python3 scripts/jpeg_verify.py /tmp/fumiloom-jpeg` は Exif 単独、Exif と標準 XMP、プログレッシブの白黒とカラーを表紙と挿絵に使う。EPUBCheck、表紙宣言、元バイトとの一致、Chrome での復号・寸法・表示領域を確認し、指定先に画面を保存する。破損時と容量超過時は新規出力を作らず、`--force` でも既存出力を保つことを確認する。`EPUBCHECK_JAR` と `CHROME` で実行環境を指定できる。[検証用ツール](SUPPLY_CHAIN.md)の Python websockets を使用する。
+
 ## M2 書籍単位の受入試験
 
 ```sh
