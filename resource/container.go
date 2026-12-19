@@ -61,11 +61,13 @@ func pngContainer(ctx context.Context, data []byte, width, height int) error {
 	return ErrContent
 }
 
-// The supported JPEG profile has one baseline frame and one scan.
 // DecodeConfig has verified SOI; frame and table payloads are checked by Decode.
 func jpegContainer(ctx context.Context, data []byte) error {
-	frameComponents := 0
-	var hasXMP, hasExif bool
+	var frame []byte
+	var progressive, hasXMP, hasExif bool
+	var scans progression
+	var tables quantizationTables
+	var cuts []int
 	for pos := 2; len(data)-pos >= 4; {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -79,17 +81,16 @@ func jpegContainer(ctx context.Context, data []byte) error {
 			return ErrContent
 		}
 		end := pos + 2 + size
+		p := data[pos+4 : end]
 		switch marker {
 		case 0xe0: // JFIF with no thumbnail
-			p := data[pos+4 : end]
 			if pos != 2 || len(p) != 14 || string(p[:5]) != "JFIF\x00" || p[5] != 1 || p[6] > 2 || p[7] > 2 || p[12] != 0 || p[13] != 0 {
 				return ErrContent
 			}
 		case 0xe1:
-			if frameComponents != 0 {
+			if frame != nil {
 				return ErrContent
 			}
-			p := data[pos+4 : end]
 			if tiff, ok := bytes.CutPrefix(p, []byte("Exif\x00\x00")); ok {
 				if hasExif || !validExif(tiff) {
 					return ErrContent
@@ -101,20 +102,52 @@ func jpegContainer(ctx context.Context, data []byte) error {
 				}
 				hasXMP = true
 			}
-		case 0xc0:
-			if frameComponents != 0 || size < 8 {
+		case 0xc0, 0xc2:
+			if frame != nil || len(p) < 6 || p[0] != 8 || (p[5] != 1 && p[5] != 3) || len(p) != 6+3*int(p[5]) {
 				return ErrContent
 			}
-			frameComponents = int(data[pos+9])
-			if frameComponents != 1 && frameComponents != 3 {
+			frame, progressive = p, marker == 0xc2
+		case 0xdb:
+			if len(cuts) != 0 || !tables.add(p) {
 				return ErrContent
 			}
-		case 0xc4, 0xdb, 0xdd: // Huffman tables, quantization tables, restart interval
+		case 0xc4, 0xdd: // Huffman tables, restart interval
 		case 0xda:
-			if frameComponents == 0 || size < 3 || int(data[pos+4]) != frameComponents {
+			if frame == nil || len(p) == 0 {
 				return ErrContent
 			}
-			return jpegScan(ctx, data, end)
+			if len(cuts) == 0 && !tables.cover(frame) {
+				return ErrContent
+			}
+			if progressive {
+				if len(cuts) >= maxProgressiveScans {
+					return ErrLimit
+				}
+				if !scans.add(frame, p) {
+					return ErrContent
+				}
+			} else if p[0] != frame[5] {
+				return ErrContent
+			}
+			next, err := jpegScanEnd(ctx, data, end)
+			if err != nil {
+				return err
+			}
+			cut := next - 1
+			if cut > end && data[cut-1] == 0xff {
+				cut--
+			}
+			cuts = append(cuts, cut)
+			if data[next+1] == 0xd9 {
+				if next+2 != len(data) || progressive && !scans.complete(frame) {
+					return ErrContent
+				}
+				return checkScanEnds(ctx, data, cuts)
+			}
+			if !progressive {
+				return ErrContent
+			}
+			end = next
 		default:
 			return ErrContent
 		}
@@ -172,41 +205,66 @@ func standardXMP(segment []byte) bool {
 	}
 }
 
-func jpegScan(ctx context.Context, data []byte, start int) error {
+type quantizationTables [4]bool
+
+func (tables *quantizationTables) add(segment []byte) bool {
+	if len(segment) == 0 {
+		return false
+	}
+	for len(segment) > 0 {
+		id, precision := segment[0]&15, segment[0]>>4
+		size := 1 + 64*(1+int(precision))
+		if int(id) >= len(tables) || precision > 1 || len(segment) < size {
+			return false
+		}
+		tables[id] = true
+		segment = segment[size:]
+	}
+	return true
+}
+
+func (tables quantizationTables) cover(frame []byte) bool {
+	for i := 8; i < len(frame); i += 3 {
+		if id := frame[i]; int(id) >= len(tables) || !tables[id] {
+			return false
+		}
+	}
+	return true
+}
+
+func jpegScanEnd(ctx context.Context, data []byte, start int) (int, error) {
 	for pos := start; pos < len(data); {
+		if err := ctx.Err(); err != nil {
+			return 0, err
+		}
+		delta := bytes.IndexByte(data[pos:], 0xff)
+		if delta < 0 || pos+delta+1 >= len(data) {
+			return 0, ErrContent
+		}
+		pos += delta
+		marker := data[pos+1]
+		if marker != 0 && (marker < 0xd0 || marker > 0xd7) {
+			if pos == start {
+				return 0, ErrContent
+			}
+			return pos, nil
+		}
+		pos += 2
+	}
+	return 0, ErrContent
+}
+
+// Go's JPEG decoder ignores surplus bytes after the last MCU of each scan.
+// Ending the image one coded byte early must make that scan fail to decode.
+func checkScanEnds(ctx context.Context, data []byte, cuts []int) error {
+	for _, cut := range cuts {
+		short := io.MultiReader(bytes.NewReader(data[:cut]), bytes.NewReader(data[len(data)-2:]))
+		if _, err := jpeg.Decode(contextio.Reader(ctx, short)); err == nil {
+			return ErrContent
+		}
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		delta := bytes.IndexByte(data[pos:], 0xff)
-		if delta < 0 {
-			return ErrContent
-		}
-		pos += delta
-		if pos+1 >= len(data) {
-			return ErrContent
-		}
-		marker := data[pos+1]
-		switch {
-		case marker == 0 || (marker >= 0xd0 && marker <= 0xd7):
-			pos += 2
-		case marker == 0xd9:
-			if pos+2 != len(data) || pos == start {
-				return ErrContent
-			}
-			// The standard decoder tolerates ignored bytes after the final MCU.
-			// A valid single scan requires its last coded byte to decode fully.
-			cut := pos - 1
-			if cut > start && data[cut-1] == 0xff {
-				cut--
-			}
-			short := io.MultiReader(bytes.NewReader(data[:cut]), bytes.NewReader(data[pos:]))
-			if _, err := jpeg.Decode(contextio.Reader(ctx, short)); err == nil {
-				return ErrContent
-			}
-			return ctx.Err()
-		default:
-			return ErrContent
-		}
 	}
-	return ErrContent
+	return nil
 }
