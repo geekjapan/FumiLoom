@@ -81,3 +81,11 @@ Go 標準ライブラリの追加表示、文字対応表の版・ハッシュ�
 MCP stdio、初期化、ツール、キャンセルは Model Context Protocol 2025-11-25。HTTP での成果物ダイジェストは RFC 9530。通信仕様の記述を参照して独立実装し、Studio の HTML・CSS・JavaScript と試験原稿は本プロジェクトで作成した。[MCP](https://modelcontextprotocol.io/specification/2025-11-25)・[RFC 9530](https://www.rfc-editor.org/rfc/rfc9530)
 
 実クライアント・ブラウザ検証で使う Python MCP SDK と Google Chrome / Chrome DevTools Protocol の版、取得元、利用条件は[供給網の記録](SUPPLY_CHAIN.md)を参照。[Chrome DevTools Protocol](https://chromedevtools.github.io/devtools-protocol/)
+
+## CLI 検証スキル
+
+[verify-fumiloom](../.agents/skills/verify-fumiloom/SKILL.md) は AI 支援で作成した本プロジェクトの検証用コード（MIT）。docs/CLI.md と自作の testdata/lantern.txt を基準に scripts/check_outputs.py を再利用する。ローカルの Go と Python 3 標準ライブラリのみを使い、追加データや外部パッケージは同梱しない。
+
+## ジョブ確定時の順序検証
+
+[verify-job-commit](../.agents/skills/verify-job-commit/SKILL.md) は ADR 0008 と application/jobs.go に基づく AI 支援の自作検証コード（MIT）。application/jobs_test.go のヘルパーと自作の短い入力を使う。Go 標準のテストと一時オーバーレイ、Python 3 標準ライブラリで実行し、外部モデルや実書籍を使用しない。
